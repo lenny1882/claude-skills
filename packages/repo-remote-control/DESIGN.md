@@ -424,8 +424,13 @@ hook and the commit guard; `SKILL.md` and the README. Build decisions:
 A refused server exits with
 status 1, so `Restart=on-failure` retries it (`confirm.sh refused-exit`).
 The update watcher watches `~/.local/bin`.
+In a real server session the
+`SessionStart` hook detaches HEAD and the commit guard blocks a commit, and
+a busy server is left running while the orchestrator pane gets the `[rrc]`
+message.
 
-1. `test/docker/integration.sh --app` tests the hooks in a real server session,
-   and the `[rrc]` message for a busy server.
-2. Add a `pre_uninstall` hook point to the package kit.
-3. Install: `./test/run-tests.sh && ./install.sh --link` (outside the sandbox).
+1. `pre_uninstall`: a hook point in the kit's
+   `uninstall.sh` in kit v1.3.0. With that kit, run the kit's
+   `upgrade-package.sh <package-dir> --apply`; `manifest.sh` needs no change.
+2. Install: `./test/run-tests.sh && ./install.sh --link`, in your own terminal
+   or with `!`.
