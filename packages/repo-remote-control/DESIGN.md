@@ -420,7 +420,9 @@ hook and the commit guard; `SKILL.md` and the README. Build decisions:
 
 1. `test/docker/confirm.sh refused-exit` (needs nobody in the app) checks that a
    refused server exits with an error, so `Restart=on-failure` retries it.
-2. `test/docker/integration.sh` tests the real `rrc` in the container, including
-   the update watcher firing on a real `claude` update.
+2. `test/docker/integration.sh` tests the real
+   `rrc` installed in the container, including the update watcher firing on a
+   real `claude install`. `--app` adds the parts that need you: the hooks in a
+   real server session, and the `[rrc]` message for a busy server.
 3. Add a `pre_uninstall` hook point to the package kit.
 4. Install: `./test/run-tests.sh && ./install.sh --link` (outside the sandbox).
