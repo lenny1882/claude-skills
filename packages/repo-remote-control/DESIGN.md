@@ -69,7 +69,7 @@ disconnected.
   [Service]
   WorkingDirectory=/%I
   ExecStart=%h/.local/bin/claude remote-control --spawn worktree
-  Restart=on-failure
+  Restart=always
   RestartSec=30
 
   [Install]
@@ -163,6 +163,31 @@ the sessions open in it.
   own, which `rrc` never sees. `rrc start` waits up to 2 minutes for the URL in
   the output file, then reports it or the last error. This relies on a
   refused server exiting with an error, which it does (status 1).
+
+  **`Restart=always`.** A server that loses its network, as
+  `remote-control-systemd-test.sh
+  offline` simulates, exits with status 0 after about 10 minutes
+  (`Result=success`), so `Restart=on-failure` never restarts it, and it stays
+  down after the network comes back. `Restart=always` covers that and
+  still retries a refused server; `systemctl stop`, which `rrc stop` uses, is
+  never followed by a restart. On that exit the server releases its
+  worktree locks, removes worktrees without changes, and keeps one with
+  uncommitted changes ("kept worktree … · uncommitted changes").
+
+  **`rrc tidy`, as the unit's `ExecStartPre`.** A server killed
+  by a reboot gets no such exit. Its sessions' worktrees stay locked with
+  `claude agent bridge-… (pid N start T)`, naming the dead server, and
+  `git worktree prune` skips them, so every Sunday maintenance reboot would
+  leave a worktree and a `worktree-bridge-*` branch per open session. Before
+  each start, `tidy` releases a lock whose PID isn't running with start time
+  T (field 22 of `/proc/PID/stat`, so a PID reused after the reboot doesn't
+  count), removes a server worktree with no uncommitted changes and no
+  commits that no other branch or remote has, deletes its generated branch,
+  and keeps the rest, unlocked. Another tool's lock is left alone. It logs to
+  `state/logs/tidy.log`, because the unit's output file is emptied for the
+  server. It takes no `rrc` lock: `rrc start` holds that while it waits for
+  this very server. The `-` in `ExecStartPre=-` means a failed tidy never
+  stops the server starting.
 
 ### Session mode
 
