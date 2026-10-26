@@ -75,6 +75,27 @@
     `maestro-remote-mac` BACKLOG item 82 is the same problem: the
     cost shows up there; the fix belongs here.
 
+17. **An empty `FLAVOR` turns the flavour off.**
+    `SKILL.md` says `FLAVOR` is "empty for an unflavoured build", so
+    `bin/lib.sh` defaults it with `: "${FLAVOR=dev}"` (no colon): `:=` would
+    replace an empty value as well as an unset one, so an empty `FLAVOR`
+    would still build with
+    `--flavor dev`.
+
+18. **`start.sh` kills every `flutter run` on the Mac, not just its own.**
+    `start.sh:39` runs `pkill -f frun.py; pkill -f 'flutter_tools.snapshot run'`.
+    The Mac is shared by several sessions and projects, and that pattern matches
+    all of them. Two sessions launching onto one simulator each kill the
+    other's app ("Termination requested by simulator host" in
+    SpringBoard's log).
+    The fixed paths make it worse: `bin/lib.sh:69-73` sets `/tmp/frun.py`,
+    `/tmp/frun.in`, `/tmp/frun.log`, `/tmp/frun.err` and `/tmp/frun-shot.png`,
+    one each per Mac (`remote/frun.py:38-39` hard-codes the fifo and log too),
+    so another session's `start.sh` takes over the first's fifo and log.
+    *Fix:* record the PID `frun.py` starts in a per-device state file and kill
+    only that; key the fifo/log/script paths by UDID (which item 8 needs anyway).
+
+
 ## Scope
 
 14. **Plumbing this skill shares with `maestro-remote-mac`.**
