@@ -41,9 +41,11 @@ and linger with them.
   a slug needs it set in `state/config`.
 - **Messages** from the update watcher start `[rrcd]`.
 
-### Open design choices
+### Design choices for the split
 
-Each item below is a design choice still to be settled.
+The items below give design choices of the two packages and their reasons.
+The Docker tests for the split
+(item 8) are still open.
 
 1. **Linger.** The installer checks `loginctl show-user -p Linger`
    and runs `loginctl enable-linger`.
@@ -107,15 +109,56 @@ Each item below is a design choice still to be settled.
    `pre_uninstall` strips the exclusions before `uninstall.sh` asks
    "Remove … entries?", so answering no still strips them. Only
    `--keep-settings` stops it.
+
+   `pre_uninstall` running before the settings
+   question has no
+   practical effect: uninstalling removes what installing added, and a
+   reinstall after answering no adds the same entries back. Not worth it: a
+   second question in each package, and a kit `settings_unmerge` hook point
+   under the kit's question, each only to make "no" keep entries that do
+   nothing once the package is gone.
 6. **`rrc list` and servers.** `rrc list` shows one-off
    sessions only; servers are `rrcd list`.
+
+   Servers and
+   their state live in the server package, so each list shows its own
+   kind. No program runs either list; a person or a Claude does,
+   and each knows which kind it is asking about. Both skill descriptions name
+   the other package, so a Claude asked about everything runs both.
+   Neither list runs the other, and `rrc list` has no pointer line.
 7. **Hook names.** The installed hooks are named
    `repo-remote-control-server-*.sh`, so the `settings.json` hook entries
    change path.
+
+   The kit names
+   installed scripts after their package, and these follow it.
+   It costs nothing extra: the settings.json paths change because the
+   package directory has a new name, whatever the scripts are called.
+   The `repo-remote-control` uninstaller matches that name as a
+   whole word, so it leaves the new entries alone.
+
 8. **Docker scripts.** `confirm.sh`'s
    `sandbox-rrc` now uses `"rrc *"` and calls `rrc session`;
    `integration.sh` installs both packages and uses `rrcd`.
+
+   **The Docker scripts run from a terminal outside the sandbox,**
+   because Claude's Bash tool cannot reach the
+   Docker socket. They cover the shared library,
+   linger at install, kit 1.3.0, the shared ~/.claude.json lock and the
+   dropped `rrcd url` exclusion against real systemd and Claude
+   Code. Both scripts log their full output to
+   `results/<time>/run.log`. The order: `confirm.sh sandbox-rrc`, `integration.sh`
+   and `integration.sh --app`.
+
 9. **Other details.** The error says "no URL", without naming the kind.
+
+   **"no URL" stays.** The wait loop is
+   in the shared code, which also waits for a one-off session's
+   `https://claude.ai/code/ses{.}sion_…` URL, and that is not an environment
+   URL. The last error and the output path in the same message say why it
+   failed, so naming the kind of URL would add nothing.
+
+
 
 
 ## What it's for
