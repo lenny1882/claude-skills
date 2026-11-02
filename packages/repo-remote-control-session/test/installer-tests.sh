@@ -5,6 +5,11 @@
 # package's own tests in run-tests.sh. Expects REPO, TMP, CLAUDE_DIR and the ok
 # and no functions to be set already.
 
+# pre_install and post_install change the real machine, not the throwaway HOME.
+# Exported here as well as in run-tests.sh, so it holds even for a run-tests.sh
+# that does not export it.
+export KIT_SKIP_MACHINE_HOOKS=1
+
 echo "sanity"
 for f in "$REPO"/*.sh "$REPO"/hooks/*.sh "$REPO"/lib/*.sh; do
   [ -f "$f" ] || continue

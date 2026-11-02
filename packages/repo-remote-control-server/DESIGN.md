@@ -45,6 +45,15 @@ Each item below is a design choice still to be settled.
 
 1. **Linger.** The installer checks `loginctl show-user -p Linger`
    and runs `loginctl enable-linger`.
+
+   **Why the installer.** Only checking, and leaving
+   the user to run `enable-linger`, does not work: on a remote box nothing
+   starts at boot until someone logs in. It needs kit 1.3.0, which has a
+   `post_install` hook point, skipped on `--dry-run` and when
+   `KIT_SKIP_MACHINE_HOOKS=1` (the tests set it). `manifest.sh`'s
+   `post_install` turns linger on, says so, and fails the install if it
+   can't; `rrcd` does not touch linger. Kit 1.3.0 also skips
+   `pre_uninstall` in the tests, so they call `strip_excluded` on its own.
 2. **How `rrcd` reaches `rrc`'s code.** Calling `rrc` on `PATH` as a
    command, or sourcing `rrc` as a library, means the two must stay in
    step function by function, and an `rrc` without a sourcing guard
