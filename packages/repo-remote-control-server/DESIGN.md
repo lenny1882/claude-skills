@@ -45,7 +45,8 @@ and linger with them.
 
 The items below give design choices of the two packages and their reasons.
 The Docker tests for the split
-(item 8) are still open.
+(item 8) cover linger at install; see
+"Docker checks".
 
 1. **Linger.** The installer checks `loginctl show-user -p Linger`
    and runs `loginctl enable-linger`.
@@ -565,16 +566,53 @@ failed only because a session in default mode can't see its own mode.
 Run any check as `test/docker/confirm.sh <check>`; `start` restarts a stopped
 container, `down` removes it.
 
+## Docker checks
+
+These checks cover the split packages, with the shared library, linger at
+install, kit 1.3.0, the shared `~/.claude.json` lock and no `rrcd url *`
+exclusion: `confirm.sh sandbox-rrc`, then `integration.sh --app`, which
+installs both packages from the checkout into the box.
+Each run's `run.log` under `test/docker/results/` has its whole
+output.
+
+| Check | What it does | Expected |
+| --- | --- | --- |
+| sandbox-rrc | A sandboxed `claude -p` runs the bare call `rrc session /home/dev/repos/demo`, then with `excludedCommands: ["rrc *"]` | Sandboxed: user bus, unit dir and `~/.claude.json` all blocked. Excluded: all three work. |
+| install | Session package, then server package, `install.sh --yes` | Both probes pass; each adds its own `excludedCommands` entries. |
+| start, start-again, list | `rrcd start` on two repos, again on one, then `rrcd list` | Root and environment URL printed; unit active and enabled; watcher enabled; a repeat start gives the same URL without restarting; list shows both idle with URLs. |
+| session-refused | `rrc session` in a repo with a server | Refused, with the server's URL from `rrcd url`, which runs without an exclusion of its own. |
+| restart | `rrcd restart` | New URL. |
+| update | `claude install` of another version | The path unit fires, the idle server restarts on the new binary, the busy one keeps running and the orchestrator pane gets the `[rrcd]` message. |
+| hook-detached, guard-blocked | A session opened from the app in a server | HEAD detached with no branch name; `git commit` blocked with "Create the task's branch first". |
+| remove, teardown | `rrcd remove`, then `rrcd teardown` and `rrc teardown` | Server disabled and its trust cleared; no `rrc-*` unit left loaded. |
+
+If the box's user already has linger, `post_install` takes its
+already-on path, so `integration.sh` turns linger off before the install,
+and a `linger` check passes only if the install printed "turned on linger"
+and `loginctl` then says `Linger=yes`. A user turns on their own linger
+through polkit, which the box lacks, so the script installs polkitd,
+reloads systemd and D-Bus and starts polkit first.
+
+- With polkitd installed but not yet known to systemd,
+  `loginctl enable-linger dev` fails with "Connection timed out".
+  `post_install` warns, gives the command to run, and the install fails, as
+  designed; so the script reloads systemd and D-Bus first.
+- With polkit running, the install prints "turned on
+  linger for dev" and `linger` passes, as does every check without the app.
+
+Not covered: two writers to `~/.claude.json` at once; that is covered only
+by the session package's tests.
+
 ## Still open
 
 1. **Cloning from the box:** confirm `git@ssh.bitbucket.org` works with the
    box's key and the added host keys. Waits for the box.
 2. **On the box, once it exists:** confirm its sandbox blocks `rrcd` the way
    Docker's did, and that the installers' `excludedCommands` entries fix it
-   there too, with `confirm.sh sandbox-rrc` and `integration.sh`,
-   which cover the split packages.
-3. **repo-remote-control 1.1.0 on the box:** if it is installed or running,
-   migrate it as the README's "Uninstall" section says.
+   there too.
+
+repo-remote-control 1.1.0 has no migration path: a machine that has it
+gets it uninstalled and the new packages installed fresh.
 
 ## What the dev box's setup.sh needs
 
