@@ -20,7 +20,7 @@ and linger with them.
   `repo-remote-control-server` is `rrcd`: start, clone, list, url,
   restart, restart-all, stop, disable, remove, tidy, on-update and teardown,
   the `rrc-server@` and `rrc-update` units, and both hooks.
-- **Shared code once.** Finding the repo, trust, the lock and reading the
+- **Shared code once.** Finding the repo, trust, locking and reading the
   output are in the session package's `skill/lib/rrc-lib.sh`, which `rrc`
   and `rrcd` both source. `rrcd` loads it from the session skill's directory,
   not `PATH`, and checks `RRC_LIB_VERSION` (see item 2 below).
@@ -89,6 +89,20 @@ Each item below is a design choice still to be settled.
 4. **Separate locks.** Each package locks its own
    `state/.lock`, so an `rrc session` and an `rrcd start` running at once can
    race on `~/.claude.json` without a shared lock.
+
+   **A second lock, shared, around the `~/.claude.json` edit
+   only.** Each package's lock is a file in its own
+   state directory, so the packages do not share it.
+   Each package keeps its own lock for its own state.
+   `editClaudeJson` in the library also takes `~/.claude/.rrc-claude-json.lock`
+   with `flock` for the backup, `jq` and `mv` (about 40 ms) and closes it
+   straight after. `flock` is released by the kernel when the process exits,
+   however it exits, so a leftover file never blocks anyone. Taken after the
+   package lock, with nothing else taken while held, so no deadlock. Alternatives:
+   one lock for everything, which would make `rrc session` wait behind an
+   `rrcd start` waiting up to 2 minutes for its URL and fail at the 60 s
+   timeout; and a write, settle, check, random-backoff retry, which costs a
+   wait on every edit to detect a clash the lock prevents.
 5. **The uninstall strip ignores the confirm prompt.**
    `pre_uninstall` strips the exclusions before `uninstall.sh` asks
    "Remove … entries?", so answering no still strips them. Only
