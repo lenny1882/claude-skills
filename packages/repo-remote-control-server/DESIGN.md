@@ -15,11 +15,13 @@ any machine, not rely on another project's setup script. And a machine that
 only wants one-off sessions should not get servers' hooks, units, update watcher
 and linger with them.
 
-- **Two packages.** `repo-remote-control-session` is `rrc`:
-  `session`, `list`, `teardown`, the `rrc-session@` unit, and no hooks.
-  `repo-remote-control-server` is `rrcd`: start, clone, list, url,
-  restart, restart-all, stop, disable, remove, tidy, on-update and teardown,
-  the `rrc-server@` and `rrc-update` units, and both hooks.
+- **Two packages.** `repo-remote-control-session` is `rrc`: `session`,
+  `list`, `teardown`, and no hooks. Each session is a detached
+  process with a PID file, not an `rrc-session@` unit
+  (see "Session mode"). `repo-remote-control-server` is `rrcd`: start,
+  clone, list, url, restart, restart-all, stop, disable, remove, tidy,
+  on-update, serve and teardown, the `rrc-server@` and `rrc-update` units,
+  and both hooks.
 - **Shared code once.** Finding the repo, trust, locking and reading the
   output are in the session package's `skill/lib/rrc-lib.sh`, which `rrc`
   and `rrcd` both source. `rrcd` loads it from the session skill's directory,
@@ -35,8 +37,8 @@ and linger with them.
   `rrcd restart *` does not match `restart-all`: the space before `*` makes
   it a whole word. Each package's `pre_uninstall` takes its own entries out,
   because `uninstall.sh` only knows about hooks; `--keep-settings` skips it.
-- **Linger** is turned on by the first `rrcd start`, not by the installer,
-  which has no step for it.
+- **Linger** is turned on by the server package's installer, in
+  `manifest.sh`'s `post_install`, which needs kit 1.3.0.
 - **No built-in clone host.** `CLONE_BASE` has no default;
   a slug needs it set in `state/config`.
 - **Messages** from the update watcher start `[rrcd]`.
@@ -782,6 +784,8 @@ Also needed:
 
 ## Build status (single package)
 
+The single `repo-remote-control` package.
+
 The package has, with tests (`test/run-tests.sh`): `rrc` start, list,
 stop, disable, remove, clone, session, restart, restart-all, on-update and
 teardown; the server, session and update-watcher units; the `SessionStart`
@@ -790,12 +794,14 @@ hook and the commit guard; `SKILL.md` and the README. Build decisions:
 - `rrc clone --name <folder>` picks the folder name, and clone warns when
   another repo under `~/repos` has the same folder name.
 - `rrc session --name` titles keep their spaces:
+  the flags go to `claude` as an
+  array, not through a unit's `$RRC_ARGS`.
 - `rrc restart <dir>` restarts one server; the `[rrc]` message from the
   update watcher points at it and at `restart-all`.
 - `rrc teardown` undoes everything in systemd. `uninstall.sh` runs it through
   `manifest.sh`'s `pre_uninstall` before removing anything (kit v1.2.1 or later).
 
-## Next steps
+## Single-package behaviour
 
 A refused server exits with
 status 1, so `Restart=on-failure` retries it (`confirm.sh refused-exit`).
@@ -806,5 +812,4 @@ a busy server is left running while the orchestrator pane gets the `[rrc]`
 message. The package is built on kit v1.2.1, whose `uninstall.sh`
 runs `pre_uninstall`, so uninstalling runs `rrc teardown` first.
 
-1. Install: `./test/run-tests.sh && ./install.sh --link`, in your own terminal
-   or with `!`.
+Open items are under "Still open".
