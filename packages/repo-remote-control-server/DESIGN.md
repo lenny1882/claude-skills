@@ -20,9 +20,11 @@ and linger with them.
   `repo-remote-control-server` is `rrcd`: start, clone, list, url,
   restart, restart-all, stop, disable, remove, tidy, on-update and teardown,
   the `rrc-server@` and `rrc-update` units, and both hooks.
-- **Shared code once.** `rrcd` sources the `rrc` on `PATH` for finding the
-  repo, trust, the lock and reading the output; `rrc` runs nothing when it is
-  sourced. The server install's `verify_probe` fails without it. `rrc session`
+- **Shared code once.** Finding the repo, trust, the lock and reading the
+  output are in the session package's `skill/lib/rrc-lib.sh`, which `rrc`
+  and `rrcd` both source. `rrcd` loads it from the session skill's directory,
+  not `PATH`, and checks `RRC_LIB_VERSION` (see item 2 below).
+  The server install's `verify_probe` fails without it. `rrc session`
   asks `rrcd url` for the server's URL when it is refused beside one.
 - **Each install adds its own exclusions.** An entry with no wildcard matches
   only the bare command, so `["rrc"]` (as in "Sandbox" below) would leave
@@ -58,6 +60,20 @@ Each item below is a design choice still to be settled.
    command, or sourcing `rrc` as a library, means the two must stay in
    step function by function, and an `rrc` without a sourcing guard
    runs its `main` inside `rrcd`.
+
+   **A library of its own.** Calling `rrc` as a command would mean
+   adding about 15 subcommands for what are internal functions, and
+   it costs more:
+   `"rrc *"` would let any Claude session run
+   those subcommands unsandboxed, trust edits included, and the lock `rrcd
+   start` holds across several steps cannot be held across separate `rrc`
+   processes. Sourcing `rrc` with a version check does not work either: the
+   old guardless `rrc` runs its commands while being sourced, before any
+   check after it. So the shared functions and settings are in the
+   session package's `skill/lib/rrc-lib.sh`, which defines things and runs
+   nothing. `rrc` sources it from its own skill; `rrcd` from the session
+   skill's directory, never `PATH`, then refuses any `RRC_LIB_VERSION` but the
+   one it needs. The setting is `RRCD_RRC_LIB`.
 3. **`rrcd url` and its `rrcd url *` exclusion.** `rrcd url` exists so
    `rrc session` can put the server's URL in its "has a server" refusal.
 4. **Separate locks.** Each package locks its own
