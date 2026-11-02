@@ -29,8 +29,8 @@ and linger with them.
 - **Each install adds its own exclusions.** An entry with no wildcard matches
   only the bare command, so `["rrc"]` (as in "Sandbox" below) would leave
   every real call sandboxed. The session package adds `"rrc *"`. The server
-  package adds `rrcd start *`, `rrcd clone *`, `rrcd list`, `rrcd url *`,
-  `rrcd restart *` and `rrcd stop *`. `remove`, `restart-all`, `disable` and
+  package adds `rrcd start *`, `rrcd clone *`, `rrcd list`,
+  `rrcd restart *` and `rrcd stop *` (no `rrcd url *`; see item 3). `remove`, `restart-all`, `disable` and
   `teardown` stay sandboxed, so they fail from Claude and the user runs them.
   `rrcd restart *` does not match `restart-all`: the space before `*` makes
   it a whole word. Each package's `pre_uninstall` takes its own entries out,
@@ -76,6 +76,16 @@ Each item below is a design choice still to be settled.
    one it needs. The setting is `RRCD_RRC_LIB`.
 3. **`rrcd url` and its `rrcd url *` exclusion.** `rrcd url` exists so
    `rrc session` can put the server's URL in its "has a server" refusal.
+
+   **`rrcd url` stays; its exclusion does not.** The
+   server's output, which holds its URL, is in the server
+   package's state directory, which `rrc` does not read.
+   The command stays, so only
+   the server package reads its own files. The exclusion goes: `rrc` runs
+   outside the sandbox through `"rrc *"`, and the `rrcd url` it starts runs
+   outside with it; Claude gets URLs from `rrcd list`. `rrcd url` is off
+   SKILL.md's command list, because sandboxed it would report a running
+   server as "not running".
 4. **Separate locks.** Each package locks its own
    `state/.lock`, so an `rrc session` and an `rrcd start` running at once can
    race on `~/.claude.json` without a shared lock.
