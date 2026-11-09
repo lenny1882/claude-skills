@@ -118,6 +118,7 @@ there is no short way to ask for a comparison of things already on screen.
 Built as `packages/one-by-one`, for lists whose bundling is not a fault
 (`mate` splits those that are).
 It takes one item per reply, waiting for the answer before the next.
+`/individually` and `/separately` are aliases.
 
 **What.** A skill that takes several questions or items already asked and
 deals with each on its own, adding the context the list left out: what it is,
