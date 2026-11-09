@@ -752,6 +752,28 @@ exit however it exits, and waits for the user's systemd to answer
 
 `rrc session` waits up to 300 seconds, longer than any refusal after a session stops.
 
+## The servers' PATH
+
+Putting a fixed `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin` in
+the unit, so sessions can run `rrcd` by name, does not work: systemd
+can't expand `$PATH` in `Environment=`, so it replaces the user manager's
+PATH: no `/usr/sbin`, `/sbin` or `/snap/bin`, and nothing from `~/.profile`
+or `~/.bashrc` (nvm's node, SDKs, asdf shims) for the servers' sessions or
+anything they start. So the unit has no such line, and
+`rrcd serve` runs `bash -l -i` once per start and takes its PATH, with
+`~/.local/bin` first. Alternatives that fall short: a fixed list of directories
+in `state/config` (kept up by hand), the caller's PATH stored at
+`rrcd start` (stale after `nvm` changes the default, and empty from cron),
+and `EnvironmentFile=` or drop-ins (systemd replaces `PATH`, never adds to
+it, and runs no shell code). The login shell adds a short delay to each
+start. BACKLOG.md item 1 has what the dev box's setup has to change.
+
+A running server's `/proc/<pid>/environ` holds
+`~/.local/bin` first, a line added below `.bashrc`'s interactive check,
+`/usr/sbin`, and finds `rrcd` by name. `~/.local/bin` can appear several
+times (`rrcd serve`, the user's `.profile`, and the shell), so `rrcd serve`
+drops repeats, keeping each directory at its first place.
+
 ## Still open
 
 1. **Cloning from the box:** confirm `git@ssh.bitbucket.org` works with the
@@ -759,6 +781,8 @@ exit however it exits, and waits for the user's systemd to answer
 2. **On the box, once it exists:** confirm its sandbox blocks `rrcd` the way
    Docker's did, and that the installers' `excludedCommands` entries fix it
    there too.
+3. **The login-shell PATH:** the release and the
+   change to the dev box's setup are still to do (BACKLOG.md item 1).
 
 repo-remote-control 1.1.0 has no migration path: a machine that has it
 gets it uninstalled and the new packages installed fresh.
