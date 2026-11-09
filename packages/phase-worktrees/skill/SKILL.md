@@ -68,7 +68,8 @@ plans of a wave running one at a time, check for a symlinked `.claude` first.
 Agent worktrees under the main checkout's `.claude/worktrees/` are normal, not
 a symptom. Claude Code roots subagent worktrees at the main checkout even when
 the session is started in a phase worktree, and merges a wave's agents into the
-phase branch, with the main checkout's branch untouched.
+phase branch they fork from,
+with the main checkout's branch untouched.
 
 ## What else the script sets up
 

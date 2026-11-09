@@ -71,8 +71,11 @@ them.
 **How `/gsd:execute-phase` behaves in a phase worktree** (two plans in wave 1,
 `workflow.use_worktrees: true`):
 
-- **Each plan runs as a subagent in its own worktree** and makes
-  its two commits on a `worktree-agent-<id>` branch, and the orchestrator
+- **Plans run as background subagents**
+  with `isolation="worktree"`, dispatched in separate messages, so a plan
+  can commit before the next agent starts; overlap between agents is
+  measured by item 2's probes instead.
+  Each agent makes its commits on a `worktree-agent-<id>` branch, and the orchestrator
   merges them into the phase branch, which ends ahead of
   `main`. `main` does not move.
 - **Where the subagent worktrees go:** `<repo>/.claude/worktrees/agent-<id>`,
@@ -87,13 +90,37 @@ them.
   `.planning/HANDOFF.json` for `/gsd:resume-work`. The main checkout is
   clean. None of this is phase-worktrees' doing, but `--remove` hits it:
   without `--force` it refuses a worktree holding those two files.
-- **Open: which commit the agents fork from,** the phase branch or `main`.
-  Telling them apart needs the phase
-  branch one commit ahead of
-  `main`.
-- **Also open:** the reason given for copying `.claude/` rather than
+
+Item 2 covers three related behaviours outside this item.
+
+## 2. Agent worktrees under execute-phase — **OPEN**
+
+These apply to `/gsd:execute-phase` in a session started inside a phase
+worktree.
+
+- **Which commit the agents fork from: the phase
+  branch.** An agent worktree holds the phase branch's commits, which
+  survive the merges, even with a symlinked `.claude`;
+  and `main` does not move.
+- **Whether `.claude/` needs copying: it does not,
+  for agent worktrees.** Copied or symlinked, `.claude` makes no difference
   to them: agent worktrees are created and a wave's plans run in parallel
-  session's writable area. Agent worktrees are created outside the
-  phase session's working directory without trouble, because Claude Code
-  creates them itself, not through sandboxed Bash. The copy may no longer be
-  needed for that reason; untested.
+  either way, with the phase branch one commit ahead of `main`:
+
+  | | copied `.claude/` | symlink to main's |
+  |---|---|---|
+  | plans overlap | yes | yes |
+  | agent worktrees in | main checkout's `.claude/worktrees/` | the same |
+  | forked from | the phase branch | the phase branch |
+  | `main` moved | no | no |
+
+  Claude Code creates the agent worktrees itself, outside the Bash sandbox,
+  and roots them at the main checkout either way, so the symlink changes
+  nothing there. Still to decide: whether to switch to a symlink. That is a
+  design choice with its own costs — a `.claude/` tracked in git, and
+  sessions sharing one `settings.local.json` — not a fault.
+- **`--remove` refuses GSD's own leftovers.** After a run the phase worktree
+  holds a modified `.planning/config.json` (GSD adds
+  `"_auto_chain_active": false` and a final newline) and an untracked
+  `.planning/HANDOFF.json`. `--remove` counts those as uncommitted work and
+  refuses without `--force`, and `--force` would also discard real work.
