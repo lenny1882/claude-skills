@@ -62,9 +62,13 @@ So the script creates a real `.claude` directory in each worktree and copies
 `settings.json` and `settings.local.json` into it. The cost is that permission
 approvals no longer carry between worktrees. That is the correct trade.
 
-If worktree isolation is reported as failing in the sandbox, or agent
-worktrees appearing under the main checkout, check for a symlinked `.claude`
-first.
+If worktree isolation is reported as failing in the sandbox, or the
+plans of a wave running one at a time, check for a symlinked `.claude` first.
+
+Agent worktrees under the main checkout's `.claude/worktrees/` are normal, not
+a symptom. Claude Code roots subagent worktrees at the main checkout even when
+the session is started in a phase worktree, and merges a wave's agents into the
+phase branch, with the main checkout's branch untouched.
 
 ## What else the script sets up
 
@@ -72,8 +76,9 @@ first.
   `01-new-settings-page-abc-123` becomes
   `unit/ABC-123-new-settings-page-phase`. Phases with no ticket id in the
   directory name fall back to `gsd/phase-<n>-<slug>`.
-- Worktrees at `<repo-parent>/<repo-name>-worktrees/p<n>-<slug>`, outside the
-  repo so git never sees them.
+- Worktrees at `<repo>/.worktrees/p<n>-<slug>`, inside the repo so a sandboxed
+  session can create them, with `/.worktrees/` in `.git/info/exclude` so git
+  status in the main checkout does not list them.
 - Symlinks to gitignored build directories that exist in the main checkout —
   `vendor`, `node_modules`, `.venv`, `target`, `build` — so they are shared
   rather than duplicated.

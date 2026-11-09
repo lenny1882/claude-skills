@@ -68,6 +68,32 @@ them.
 - `.git/info/exclude` is writable.
 - With `.worktrees/` not excluded, `git status` lists it as untracked.
 
-Still untested: a real `/gsd:execute-phase` run in a session started inside a
-phase worktree, where Claude Code creates the subagent worktrees itself rather
-than through Bash.
+**How `/gsd:execute-phase` behaves in a phase worktree** (two plans in wave 1,
+`workflow.use_worktrees: true`):
+
+- **Each plan runs as a subagent in its own worktree** and makes
+  its two commits on a `worktree-agent-<id>` branch, and the orchestrator
+  merges them into the phase branch, which ends ahead of
+  `main`. `main` does not move.
+- **Where the subagent worktrees go:** `<repo>/.claude/worktrees/agent-<id>`,
+  in the main checkout, not `<phase worktree>/.claude/worktrees/`. Claude Code
+  roots them at the main checkout. Agent worktrees under the main checkout
+  are normal, not a symptom of a symlinked `.claude`.
+- **When the session ends,** GSD deletes both
+  `worktree-agent-<id>` branches and their directories, but `git worktree
+  list` still shows both as detached at `0000000` until `git worktree prune`.
+  The phase worktree has `.planning/config.json` modified (GSD adds
+  `"_auto_chain_active": false` and a final newline) and an untracked
+  `.planning/HANDOFF.json` for `/gsd:resume-work`. The main checkout is
+  clean. None of this is phase-worktrees' doing, but `--remove` hits it:
+  without `--force` it refuses a worktree holding those two files.
+- **Open: which commit the agents fork from,** the phase branch or `main`.
+  Telling them apart needs the phase
+  branch one commit ahead of
+  `main`.
+- **Also open:** the reason given for copying `.claude/` rather than
+  to them: agent worktrees are created and a wave's plans run in parallel
+  session's writable area. Agent worktrees are created outside the
+  phase session's working directory without trouble, because Claude Code
+  creates them itself, not through sandboxed Bash. The copy may no longer be
+  needed for that reason; untested.
