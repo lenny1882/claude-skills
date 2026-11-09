@@ -776,10 +776,7 @@ drops repeats, keeping each directory at its first place.
 
 ## Still open
 
-1. **The login-shell PATH:** the release and the
-   change to the dev box's setup are still to do (BACKLOG.md item 1).
-
-Cloning over `git@ssh.bitbucket.org` from the box, and the sandbox blocking
+Nothing in this package. Cloning over `git@ssh.bitbucket.org` from the box, and the sandbox blocking
 `rrcd` there with the installers' `excludedCommands` fixing it, are tests on
 the dev box itself, tracked with that box's own setup.
 

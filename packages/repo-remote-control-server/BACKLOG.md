@@ -5,7 +5,7 @@ Further open items are in
 
 ---
 
-## 1. Servers' sessions get the user's login-shell PATH — **IN PROGRESS**
+## 1. Servers' sessions get the user's login-shell PATH
 
 **Problem.** A unit that sets
 `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`, so that a
@@ -35,9 +35,12 @@ with `~/.local/bin` first. Cost: the user's whole `.bashrc` runs at every
 server start, including the 30-second retries while a folder is refused;
 loading nvm is about half a second.
 
-**Still to do, in order:**
+**Release and checks:**
 
-1. Release (`/release repo-remote-control-server`).
+1. Release with `/release repo-remote-control-server`; the tag is
+   listed in `versions.txt`. Push tags one at a time:
+   GitHub creates no push events, so no workflow runs, when
+   more than three tags are pushed at once.
 2. Docker checks, on Ubuntu
    24.04: `confirm.sh sandbox-rrc`, `integration.sh --app`, and a check of a
    running server's `/proc/<pid>/environ`:
@@ -45,8 +48,7 @@ loading nvm is about half a second.
    present, `/usr/sbin` present, `rrcd` runnable by name. `rrcd serve` keeps
    each directory on the PATH once, so `~/.local/bin` is not repeated;
    the same check covers that.
-3. **Provisioning changes**, for a setup that adds the PATH drop-in, are made
-   there. Its side:
+3. What a setup that adds the PATH drop-in changes:
    - Remove `setup.sh`'s `server-path` step (`body_server_path`,
      `scripts/setup.sh:926`) and delete `50-path.conf` on boxes that have it.
      Left in place it sets the starting PATH to its own short list, so
