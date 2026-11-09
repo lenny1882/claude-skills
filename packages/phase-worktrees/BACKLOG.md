@@ -123,8 +123,8 @@ worktree.
   `real_changes` leaves an untracked `.planning/HANDOFF.json` and a
   `config.json` that differs only in `_auto_chain_active` or formatting out of
   the count; with only those present, `--remove` says it is discarding them and
-  removes the worktree. After a run, the phase worktree
-  holds a modified `.planning/config.json` (GSD adds
-  `"_auto_chain_active": false` and a final newline) and an untracked
-  `.planning/HANDOFF.json`. `--remove` counts those as uncommitted work and
-  refuses without `--force`, and `--force` would also discard real work.
+  removes the worktree. A phase worktree that GSD has run in holds
+  a modified `.planning/config.json` (GSD adds `"_auto_chain_active": false`
+  and a final newline) and an untracked `.planning/HANDOFF.json`. `--remove`
+  would otherwise count those as uncommitted work and refuse without `--force`,
+  `--force` also discards real work.
