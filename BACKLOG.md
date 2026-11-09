@@ -33,8 +33,9 @@ decision ids, requirement ids.
 
 **Why.** It gives a question set or list again in full when asked.
 A `Stop` hook that blocks bare
-references is being built in `claude-hooks`' `claude-guard-hooks`; `/again`
-repairs a reply that has already gone out.
+references ships in `claude-hooks`' `claude-guard-hooks` as
+`check-bare-references.sh`; `/again` repairs a reply that has already gone
+out.
 
 ## 3. The `mate` skill — redo the last answer that missed the point — **OPEN**
 
@@ -117,40 +118,3 @@ before the next.
 
 **Why.** Taken separately, each question or point in a list gets the detail
 it needs; taken together, each gets too little.
-
-## 6. Recurring faults to consider for hooks — **OPEN**
-
-**What.** Faults outside `mate`'s scope, listed as
-candidates for hooks that stop them before the reply goes out. Most already
-have a rule in `~/.claude/CLAUDE.md`, but a rule alone does not stop them.
-
-- **An answer with steps left out.** For example,
-  a command given without how to get the key it needs. `/owl` repairs it
-  after the fact. A hook would have to spot a command for the user with no
-  "where it runs" or no key step.
-- **Parked or dropped items raised again.** For example,
-  a dropped option offered again, or an item marked as waiting flagged
-  again. A hook could check replies against a per-project list of parked and
-  dropped items.
-- **Destructive or state-changing actions nobody asked for**: removing,
-  amending, reverting, or starting a session hours after the request. A
-  `PreToolUse` hook on `git commit --amend`, `rm`, and edits to planning docs
-  could ask first.
-- **Not watching a run the user starts**, when asked to say when it
-  finishes, for a script that logs where Claude can read it. A
-  `Stop` hook could block a reply that hands over a logging command without
-  arming a monitor.
-- **Giving up on a sandbox write error when the machine notes say how to get
-  round it**. A `PostToolUse` hook on a failed
-  Bash call naming a write path could point at
-  `~/.claude/reference/this-machine.md`.
-- **A stop for approval when the step can be done.**
-- **A remaining-work list that differs each time it is given.**
-  The full-sweep rule exists. A hook could require the reply to name what was
-  swept.
-- **A script handed over that does not log where Claude can read it.**
-  A `PreToolUse` hook on writing a script for the user could check
-  for a log path.
-
-**Why.** A rule in `~/.claude/CLAUDE.md` alone does not prevent these; a
-hook can stop them before the reply goes out.
