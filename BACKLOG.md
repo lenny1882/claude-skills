@@ -65,8 +65,8 @@ which of four faults it has, and redoes the answer to fix that fault:
    The redo takes them one per reply and waits for the answer before the next.
    A run of commands meant to be pasted as one is not split.
 
-This takes in item 5's splitting. Whether item 5 goes altogether, or stays
-for its "more detail per item" part, is still to decide.
+This covers item 5's splitting when the bundling is a fault; `/one-by-one`
+(item 5) is for lists where it is not.
 
 **Why.** One word fixes any of the four faults in a single redo. The
 faults in detail:
@@ -113,7 +113,11 @@ still to choose (`/compare`, `/side-by-side`).
 **Why.** The writing rule says what side-by-side looks like when asked for, but
 there is no short way to ask for a comparison of things already on screen.
 
-## 5. Go through a list one item at a time, with more detail — **OPEN**
+## 5. Go through a list one item at a time, with more detail
+
+Built as `packages/one-by-one`, for lists whose bundling is not a fault
+(`mate` splits those that are).
+It takes one item per reply, waiting for the answer before the next.
 
 **What.** A skill that takes several questions or items already asked and
 deals with each on its own, adding the context the list left out: what it is,
