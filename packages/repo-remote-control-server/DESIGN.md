@@ -776,13 +776,12 @@ drops repeats, keeping each directory at its first place.
 
 ## Still open
 
-1. **Cloning from the box:** confirm `git@ssh.bitbucket.org` works with the
-   box's key and the added host keys. Waits for the box.
-2. **On the box, once it exists:** confirm its sandbox blocks `rrcd` the way
-   Docker's did, and that the installers' `excludedCommands` entries fix it
-   there too.
-3. **The login-shell PATH:** the release and the
+1. **The login-shell PATH:** the release and the
    change to the dev box's setup are still to do (BACKLOG.md item 1).
+
+Cloning over `git@ssh.bitbucket.org` from the box, and the sandbox blocking
+`rrcd` there with the installers' `excludedCommands` fixing it, are tests on
+the dev box itself, tracked with that box's own setup.
 
 repo-remote-control 1.1.0 has no migration path: a machine that has it
 gets it uninstalled and the new packages installed fresh.
@@ -804,7 +803,8 @@ Also needed:
 7. `"excludedCommands": ["rrc"]` in the sandbox settings, merged alongside
    item 1 (see "Sandbox"). No longer needed from setup.sh: the installers add
    their own, and `["rrc"]` would not have matched a call with arguments.
-8. Confirm cloning over `ssh.bitbucket.org` from the box (open item 1).
+8. Confirm cloning over `ssh.bitbucket.org` from the box (tracked in its setup's
+   REMAINING-TESTS.md item 15).
 
 ## Build status (single package)
 
