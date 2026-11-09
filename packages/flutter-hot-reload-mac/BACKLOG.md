@@ -8,14 +8,34 @@
    `claude-package-kit/skill/bin/new-package.sh --name flutter-hot-reload-mac
    --kind skill --no-release` scaffolds the lot; the payload then moves into
    the generated `skill/`.
+   Status: **DONE.** `install.sh` (with `--link`),
+   `uninstall.sh`, `manifest.sh` and `update.sh` are in the package; it is
+   installed from its release tarball at
+   `<tools-dir>/flutter-hot-reload-mac`.
+
 2. **Tests.** The parts testable without a Mac are
    conf discovery in `lib.sh`, `_pick_host`'s
    cache, the `find -newer` detection in `watch.sh`, and `frun.py`'s command
    assembly with a stubbed `subprocess`.
+   `test/run-tests.sh`
+   covers conf discovery, `_pick_host`'s single-host, cached and
+   first-answer cases, `frun.py`'s command assembly with a fake flutter, and
+   `reload.sh`, against an ssh stub.
+
 3. **Git.**
+   The package lives in `claude-skills`, at
+   `packages/flutter-hot-reload-mac`.
+
 4. **A hand copy at `~/.claude/skills/flutter-hot-reload-mac`.**
+   The installer replaces a hand copy at
+   `~/.claude/skills/flutter-hot-reload-mac` (a test covers "installing over a
+   hand copy replaces it"), and `update.sh` keeps the installed copy in step
+   with releases.
+
 5. **No execute bits** on `skill/bin/*.sh` — they cannot be set from Claude's
    Bash, so callers use `bash <script>`. An installer would fix this properly.
+   `install.sh` sets execute bits only on `FILES`, which this package leaves
+   empty, so the mode comes from git.
 
 ## Behaviour
 
@@ -23,27 +43,45 @@
    each save so the harness wakes Claude to post the screenshot; a save landing
    between the exit and the relaunch is not seen. A queue file the next run
    drains would close it.
+
 7. **Only `lib/**/*.dart` is watched.** Assets, translation JSON, `pubspec.yaml`
    and iOS native code are neither synced nor reloaded — the last two need a
    full rebuild, not a reload, and nothing says so when they change.
+
 8. **One simulator.** `DEV` picks a single device; the iPad booted alongside it
    is ignored. Reloading both would mean two `flutter run`s, so two fifos and
    two logs.
+   Status: **OPEN.**
+
 9. **`start.sh` waits up to ten minutes** in ten-second SSH polls. A cold build
    is minutes, so this is right, but each poll is a fresh connection.
+   Status: **OPEN.**
+
 10. **Nothing notices when `flutter run` dies.** The log gets
     `[frun] flutter run exited`; the watcher keeps syncing into a dead app and
     the screenshots simply stop changing.
+    Status: **OPEN.** `start.sh` checks the log for `exited` only while waiting
+    for the launch; `watch.sh` never checks.
 
 ## Wanted
 
 11. **A `.maestro-mac.conf` block** for `FLUTTER_BIN`, `FLAVOR`, `TARGET` and
     `WATCH_DIR`, written by an `init.sh` like the maestro skill's, so the
     defaults are not silently assumed.
+    Status: **PARTLY DONE.** `FLUTTER_BIN`, `FLAVOR`, `TARGET` and `WATCH_DIR`
+    are read from the per-project conf, now `.maestro-drive.conf`
+    (`bin/lib.sh:38`), and their defaults are listed in `SKILL.md`. No `init.sh`
+    writes them.
+
 12. **Cropping to a region** for UI work on one widget — the whole 1206×2622
     frame is mostly chrome when the change is a banner.
+    Status: **OPEN.**
+
 13. **Reading `flutter run`'s exceptions back** into the conversation rather
     than just the reload line, so a save that throws is visible immediately.
+    Status: **PARTLY DONE.** After each reload `watch.sh` prints the last two
+    log lines matching `Reloaded`, `reload failed/rejected`, `Error` or
+    `Exception`; the exception text itself is not read back.
 
 15. **`--flavor` goes before `-d`, so device selection works.**
     `frun.py` splices it in at `cmd[2:2]`: at `cmd[3:3]` it would land between
@@ -74,6 +112,7 @@
 
     `maestro-remote-mac` BACKLOG item 82 is the same problem: the
     cost shows up there; the fix belongs here.
+    Status: **OPEN.**
 
 17. **An empty `FLAVOR` turns the flavour off.**
     `SKILL.md` says `FLAVOR` is "empty for an unflavoured build", so
@@ -95,6 +134,9 @@
     *Fix:* record the PID `frun.py` starts in a per-device state file and kill
     only that; key the fifo/log/script paths by UDID (which item 8 needs anyway).
 
+    A pattern `pkill` in `start.sh` or `stop.sh` would match every run, and
+    fixed `/tmp/frun.*` paths would be shared by every run on the Mac, so
+    each run has its own state.
 
 ## Scope
 
@@ -110,3 +152,4 @@
     whether the conf lookup should be the one place that's actually shared, and
     whether the SSH/host-picking layer should be dropped in favour of calling
     into `maestro-remote-mac` rather than maintaining a second, drifting copy.
+    Status: **OPEN.**
