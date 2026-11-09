@@ -37,7 +37,10 @@ references ships in `claude-hooks`' `claude-guard-hooks` as
 `check-bare-references.sh`; `/again` repairs a reply that has already gone
 out.
 
-## 3. The `mate` skill — redo the last answer that missed the point — **OPEN**
+## 3. The `mate` skill — redo the last answer that missed the point
+
+Built as `packages/mate`.
+The bare-word hook ships in the same package as `hooks/mate-bare-word.sh`.
 
 **What.** One skill, reached three ways: `/mate`, `/bruv`, `/dude`, or a
 message that is only one of those words. A bare word needs a
