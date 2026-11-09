@@ -93,7 +93,7 @@ them.
 
 Item 2 covers three related behaviours outside this item.
 
-## 2. Agent worktrees under execute-phase — **OPEN**
+## 2. Agent worktrees under execute-phase
 
 These apply to `/gsd:execute-phase` in a session started inside a phase
 worktree.
@@ -116,9 +116,14 @@ worktree.
 
   Claude Code creates the agent worktrees itself, outside the Bash sandbox,
   and roots them at the main checkout either way, so the symlink changes
-  nothing there. Still to decide: whether to switch to a symlink. That is a
-  design choice with its own costs — a `.claude/` tracked in git, and
-  sessions sharing one `settings.local.json` — not a fault.
+  nothing there. The script
+  symlinks `.claude` to the main checkout's, so permission approvals carry
+  between worktrees, and copies only when the repo tracks anything under
+  `.claude/` (a symlink there makes git see the tracked files as deleted).
+  `git worktree remove` unlinks the symlink and leaves the main checkout's
+  `.claude` alone, with and without `--force` (as of git 2.25.1). Known
+  cost: several phase sessions write one `settings.local.json`; two approvals
+  at the same moment could lose one.
 - **`--remove` and GSD's own leftovers.**
   `real_changes` leaves an untracked `.planning/HANDOFF.json` and a
   `config.json` that differs only in `_auto_chain_active` or formatting out of
