@@ -98,7 +98,10 @@ faults in detail:
   decisions to answer in
   one reply.
 
-## 4. Compare what has been given, often side by side — **OPEN**
+## 4. Compare what has been given, often side by side
+
+Built as `packages/compare`,
+with `/side-by-side` as an alias.
 
 **What.** A skill that takes things already given in the conversation — two
 drafts, options, files, versions, outputs — and compares them. Usually it sets
