@@ -9,7 +9,7 @@ move to that package's own `BACKLOG.md`; once a hook is taken up in
 
 ## 1. `/owl` — redo the last answer end to end
 
-Built as `packages/owl`.
+**Built** as `packages/owl`.
 
 **What.** A skill that redoes the last answer after Claude skipped most of its
 steps. It lists every step in order. For each step it gives where it runs
@@ -24,7 +24,7 @@ loads only once its project's `MEMORY.md` index lists it.
 
 ## 2. `/again` — re-present the last question set or list in full
 
-Built as `packages/again`.
+**Built** as `packages/again`.
 
 **What.** A skill that gives the last set of questions or list again, complete:
 every item with its context, the current behaviour and the options. No bare
@@ -107,8 +107,8 @@ with `/side-by-side` as an alias.
 drafts, options, files, versions, outputs — and compares them. Usually it sets
 them side by side as defined in `~/.claude/CLAUDE.md` "Side-by-side means
 columns": parallel hard-wrapped columns in a code fence, corresponding lines
-level, both sides verbatim. It then names each difference. The command name is
-still to choose (`/compare`, `/side-by-side`).
+level, both sides verbatim. It then names each difference. Built as
+`/compare`, with `/side-by-side` as an alias.
 
 **Why.** The writing rule says what side-by-side looks like when asked for, but
 there is no short way to ask for a comparison of things already on screen.
@@ -122,10 +122,8 @@ It takes one item per reply, waiting for the answer before the next.
 
 **What.** A skill that takes several questions or items already asked and
 deals with each on its own, adding the context the list left out: what it is,
-what happens today, what each option changes. The command name is still to
-choose (`/one-by-one`, `/individually`, `/separately`). Also still to decide:
-all items in one reply, or one item per reply, waiting for the user's answer
-before the next.
+what happens today, what each option changes. Built as `/one-by-one`, with
+`/individually` and `/separately` as aliases, one item per reply.
 
 **Why.** Taken separately, each question or point in a list gets the detail
 it needs; taken together, each gets too little.
