@@ -125,9 +125,21 @@ git refuses), and checks a PID file exists before reading it, as zsh prints
 an error for one not yet written. `test/run-tests.sh` covers both, against a stand-in
 `maestro-drive` in local transport and a fake `flutter`, plus checks that the
 real `maestro-drive` `main` sets the library version and every function and
-variable listed above. The local tests alone cover two devices at once and the
-guards (another session's label, a live 1.0 run, another run on the same
-checkout, uncommitted work, a commit made on the Mac).
+variable listed above. The manual checks also cover:
+
+- **The guards**: `start.sh --build` refuses, with the expected
+  message and before any build, for another session's label on the device
+  today, another live run on the same checkout (a pid file pointing at a live
+  process), a live 1.0 run (a process named `/tmp/frun.py`), an uncommitted
+  `README.md` in the Mac checkout, and a commit made on the Mac. Each set-up
+  is undone afterwards.
+- **Two devices at once**: the iPhone 16 Pro on the project's
+  checkout and an iPhone 16 on a second checkout
+  cloned to a second directory (a cold build), with `REPO`
+  and `DEV` exported. `status.sh` shows both alive, each from its own
+  checkout; each reloads through its own fifo; stopping the
+  first leaves the second running. The check then stops both, deletes the
+  clone and shuts the second simulator down.
 
 
 ## Update

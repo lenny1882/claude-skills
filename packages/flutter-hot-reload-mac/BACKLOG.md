@@ -242,3 +242,7 @@
     The Mac refuses pushes to its checked-out branch, so `start.sh`
     pushes to `refs/remotes/fhrm/<branch>` and fast-forwards
     there, refusing when a commit has been made there.
+    Every guard refuses as it should (another session's
+    label, another live run on the same checkout, a live 1.0 run, uncommitted
+    work, a commit made there), and two devices can run at once on two
+    checkouts, each reloading and stopping on its own.

@@ -171,6 +171,7 @@ Sourcing runs no remote commands. It does `mkdir -p "$LDIR"`, exports every
 
 ### Needed in maestro-drive first
 
+This needs four things from `maestro-drive` (2.2.0 and later):
 
 1. A library version constant in `bin/lib.sh` (see section 5).
 2. A machine-readable `framework.sh describe` — for example `describe --env`
@@ -233,7 +234,6 @@ Two differences from `rrc`:
   exits the caller when the conf is incomplete. Right for 2.0, but the version
   check can't run before the conf check, so `verify_probe` (no project) must
   set `MAESTRO_DRIVE_CONF` to a minimal test conf.
-- The constant doesn't exist yet. Until it does, the only check is the
-  `VERSION` file in the installed `maestro-drive` directory,
-  which is absent for a `--link` install and ties 2.0 to release numbers
-  rather than the library's interface.
+- `maestro-drive` defines the constant
+  (`MAESTRO_DRIVE_LIB_VERSION=1`), with the
+  version-1 function list in its `test/run-tests.sh`.
