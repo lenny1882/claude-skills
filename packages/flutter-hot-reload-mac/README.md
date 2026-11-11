@@ -62,7 +62,7 @@ Sourced from `$FHRM_MAESTRO_DRIVE`, or `~/.claude/skills/maestro-drive`, never
 
 There is no config file of its own. The project's `.maestro-drive.conf` is read
 by `maestro-drive`'s loader, so it needs what `maestro-drive` needs over ssh —
-`MAC_HOST`, `MAC_FQDN`, `APP_ID`, `REPO` — and `PROFILE` and `TRANSPORT` work
+`MAC_HOST`, `MAC_FQDN`, `APP_ID`, `REPO` — and `PROFILE` and `TRANSPORT` are read
 here too. This skill adds `WATCH_DIR` (default `lib`). Flavour and entry file
 are `maestro-drive`'s `BUILD_FLAVOR` and `BUILD_TARGET`; 1.0's `FLAVOR` and
 `TARGET` are read with a warning, and `FLUTTER_BIN` is ignored.
@@ -140,6 +140,26 @@ variable listed above. The manual checks also cover:
   checkout; each reloads through its own fifo; stopping the
   first leaves the second running. The check then stops both, deletes the
   clone and shuts the second simulator down.
+- **The rest**: a new
+  local commit fast-forwards the branch the Mac has checked out, and the app
+  comes up; one save goes through `watch.sh` with its PID-file
+  read and a screenshot; `watch.sh` exits 2 with the end of the log
+  when the run is stopped under it; a `PROFILE` overlay's values reach this
+  skill, and a missing profile stops it. The check puts the Mac's branch back
+  where it was.
+
+**The bridge transport.** `TRANSPORT=bridge` with an
+Android emulator on this machine can stall at the first Gradle `assembleDebug`
+of an app on the `Pixel_6_Pro_API_34` emulator, through
+`maestro-drive`'s bridge, with no progress shown
+for a long time (BACKLOG item 20). The bridge needs two things,
+both in place and covered by the local tests: the Android
+`installed-info` exits 0 whether or not the app is installed, so `start.sh`
+reads its output, not its status; and the bridge runs each request under
+`timeout`, which kills its process group, so `frun.py` is started under
+`setsid` where there is one. `TRANSPORT=local` is untested.
+
+The scripts behind every check above are in `test/manual/`.
 
 
 ## Update

@@ -191,6 +191,35 @@
     `flutter logs -d <udid>` for output.
     Status: **OPEN.**
 
+20. **The bridge and local transports.** `README.md` says
+    `TRANSPORT` is read; the ssh transport covers start,
+    reload, watch and stop. With `TRANSPORT=bridge`,
+    `PLATFORM=android`, a throwaway `flutter create` app in the scratchpad
+    and the `Pixel_6_Pro_API_34` emulator on this machine, the steps are:
+    app creation, emulator boot (`emulator-5554`), the `frun.py` launch and
+    `flutter run -d emulator-5554 -t lib/main.dart`. The first
+    Gradle `assembleDebug` can stall with nothing in the daemon's log, which stops
+    once it hands its output to flutter, which shows only a spinner, and
+    the daemon has no proxy settings.
+
+    `start.sh` does not trust `installed-info`'s exit status, because the
+    Android module exits 0 when the
+    app is not installed. The bridge runs each request under `timeout`,
+    which kills its process group, so `frun.py` is started under `setsid`
+    where there is one; with `nohup` alone it would die a call or two later.
+
+    The iOS test app cannot be the Android test bed. Its
+    Android build has no product flavours (`applicationId
+    com.example.app`), while `maestro-drive`'s `describe`
+    decides `dev` from the iOS project, so 2.0 would pass `--flavor dev` to
+    an Android build that has none. That is `maestro-drive`'s flavour rule
+    (iOS evidence only), not this skill's.
+
+    `flutter run -v` in `frun.py`'s command (or Gradle's
+    `--info` through `ANDROID_*` settings) makes the build say what it waits
+    on; the check script is `test/manual/android-bridge.sh`.
+    Status: **OPEN.**
+
 ## Scope
 
 14. **Rebuild as 2.0 on top of `maestro-drive`, as `rrcd` is on `rrc`.**
@@ -246,3 +275,4 @@
     label, another live run on the same checkout, a live 1.0 run, uncommitted
     work, a commit made there), and two devices can run at once on two
     checkouts, each reloading and stopping on its own.
+    The bridge transport is item 20.
