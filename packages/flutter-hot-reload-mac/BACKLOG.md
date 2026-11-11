@@ -239,3 +239,6 @@
     `maestro-drive`, and the contract checks against its `main`.
     2.0 needs
     a `maestro-drive` release first.
+    The Mac refuses pushes to its checked-out branch, so `start.sh`
+    pushes to `refs/remotes/fhrm/<branch>` and fast-forwards
+    there, refusing when a commit has been made there.

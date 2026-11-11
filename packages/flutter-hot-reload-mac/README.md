@@ -16,9 +16,8 @@ what is this skill's own. The reasons and the plan are in `V2-PLAN.md`; 1.0's
 drift from `maestro-drive` is BACKLOG item 14.
 
 It needs a `maestro-drive` whose `bin/lib.sh` sets
-`MAESTRO_DRIVE_LIB_VERSION=1`; `maestro-drive`
-2.1.1 and earlier have no library version, and
-this refuses them.
+`MAESTRO_DRIVE_LIB_VERSION=1`. That is `maestro-drive` 2.2.0 and later;
+2.1.1 and earlier have no library version, and this refuses them.
 
 No script in `skill/bin/` carries an execute bit — SKILL.md calls them with
 `bash`.
@@ -109,14 +108,26 @@ without being installed.
 
 ## Verified
 
-`test/run-tests.sh` runs against a stand-in
-`maestro-drive` in local transport and a fake `flutter` — start, the guards
-(installed app, another session's label, an undecided flavour, a live 1.0 run,
-another run on the same checkout, uncommitted work outside `WATCH_DIR`), one
-save through the watcher, reload and restart, two devices at once on two
-checkouts, and a stop that leaves the other device's run alone. The last
-section checks the real `maestro-drive` `main` sets the library version and
-every function and variable listed above.
+The checks in `test/manual/` run against a real Mac and device:
+
+- **Start**: `start.sh --build` pushes the branch, moves the Mac checkout onto it,
+  syncs `lib/` and launches; `describe --env` gives the flavour and entry file
+- **Reload**: `reload.sh` and `reload.sh restart` each show only their own line;
+  `status.sh` names the device, the checkout and the branch, under the Mac's zsh
+- **Watch**: one save through `watch.sh` syncs, reloads and fetches a screenshot,
+  then exits 0
+- **Stop**: `stop.sh` stops frun.py and flutter; a second stop says nothing is
+  running
+
+`start.sh` handles a restart on the branch the Mac already has
+checked out, where a plain push fails (`receive.denyCurrentBranch` is unset there, so
+git refuses), and checks a PID file exists before reading it, as zsh prints
+an error for one not yet written. `test/run-tests.sh` covers both, against a stand-in
+`maestro-drive` in local transport and a fake `flutter`, plus checks that the
+real `maestro-drive` `main` sets the library version and every function and
+variable listed above. The local tests alone cover two devices at once and the
+guards (another session's label, a live 1.0 run, another run on the same
+checkout, uncommitted work, a commit made on the Mac).
 
 
 ## Update
