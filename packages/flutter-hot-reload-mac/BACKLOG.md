@@ -21,6 +21,9 @@
    covers conf discovery, `_pick_host`'s single-host, cached and
    first-answer cases, `frun.py`'s command assembly with a fake flutter, and
    `reload.sh`, against an ssh stub.
+   Every script runs end to end
+   against a stand-in `maestro-drive` in local transport and a fake flutter,
+   `watch.sh`'s detection included (one save → sync → reload → screenshot).
 
 3. **Git.**
    The package lives in `claude-skills`, at
@@ -51,7 +54,9 @@
 8. **One simulator.** `DEV` picks a single device; the iPad booted alongside it
    is ignored. Reloading both would mean two `flutter run`s, so two fifos and
    two logs.
-   Status: **OPEN.**
+   Status: **DONE.** Every remote path is per device,
+   `$RDIR/frun-<udid>.{in,log,pid}`, and `DEV=<udid>` picks one; a run per
+   device, and two can run at once. Each device's run needs its own `REPO`.
 
 9. **`start.sh` waits up to ten minutes** in ten-second SSH polls. A cold build
    is minutes, so this is right, but each poll is a fresh connection.
@@ -60,8 +65,9 @@
 10. **Nothing notices when `flutter run` dies.** The log gets
     `[frun] flutter run exited`; the watcher keeps syncing into a dead app and
     the screenshots simply stop changing.
-    Status: **OPEN.** `start.sh` checks the log for `exited` only while waiting
-    for the launch; `watch.sh` never checks.
+    `watch.sh` checks the run's
+    PID before each reload and exits 2 with the last of the log when it has
+    gone; `SKILL.md` says not to relaunch the watcher then.
 
 ## Wanted
 
@@ -72,10 +78,16 @@
     are read from the per-project conf, now `.maestro-drive.conf`
     (`bin/lib.sh:38`), and their defaults are listed in `SKILL.md`. No `init.sh`
     writes them.
+    This skill sets none of them: the SDK, flavour and
+    entry file are worked out by `maestro-drive`, whose `bin/init.sh` writes
+    the conf; `WATCH_DIR` is the one setting left, defaulting to `lib`.
 
 12. **Cropping to a region** for UI work on one widget — the whole 1206×2622
     frame is mostly chrome when the change is a banner.
-    Status: **OPEN.**
+    Status: **DONE**, by `maestro-drive`: its
+    `bin/shot.sh --crop X,Y,W,H` and `bin/driver.sh shot` (crop to a named
+    element). This skill's `shot.sh` went. `watch.sh`'s per-save screenshot is
+    still the whole frame.
 
 13. **Reading `flutter run`'s exceptions back** into the conversation rather
     than just the reload line, so a save that throws is visible immediately.
@@ -112,7 +124,11 @@
 
     `maestro-remote-mac` BACKLOG item 82 is the same problem: the
     cost shows up there; the fix belongs here.
-    Status: **OPEN.**
+    Status: **PARTLY DONE.** Not a hook: `start.sh` stops
+    with exit 3 when `APP_ID` is already installed on the device, saying
+    driving is `maestro-drive`'s and rebuilding is `--build`, and `SKILL.md`
+    says which to choose. It fires at the first command, not before the skill
+    is picked.
 
 17. **An empty `FLAVOR` turns the flavour off.**
     `SKILL.md` says `FLAVOR` is "empty for an unflavoured build", so
@@ -137,6 +153,12 @@
     A pattern `pkill` in `start.sh` or `stop.sh` would match every run, and
     fixed `/tmp/frun.*` paths would be shared by every run on the Mac, so
     each run has its own state.
+    There is no `pkill`: `frun.py` writes
+    `$RDIR/frun-<udid>.pid` ("<frun pid> <flutter pid> <repo>"), and `stop.sh`
+    and a restart kill that run only — frun.py's SIGTERM handler stops
+    flutter's process group. Paths are per device. `start.sh` also refuses a
+    device another session labelled today (`maestro-drive`'s `_label_guard`),
+    and refuses while a 1.0 run (`/tmp/frun.py`) is live.
 
 19. **No physical-device path.** The skill covers simulators only. A
     `flutter run --debug` on a
@@ -212,4 +234,8 @@
     from another session) or when anything is uncommitted outside
     `WATCH_DIR` and the two lock files. Two branches at once means a second
     `REPO` through a conf profile, as `maestro-drive` documents.
-    Status: **OPEN.**
+    2.0 builds on `maestro-drive`'s four
+    changes (`2b6d703` on its `main`); the tests use a stand-in
+    `maestro-drive`, and the contract checks against its `main`.
+    2.0 needs
+    a `maestro-drive` release first.
