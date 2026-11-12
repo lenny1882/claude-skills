@@ -29,8 +29,8 @@ No script in `skill/bin/` carries an execute bit — SKILL.md calls them with
 | `skill/SKILL.md` | the settings, what to do when `start.sh` stops, the watch-loop protocol, and the five things that cost a day |
 | `skill/bin/lib.sh` | loads `maestro-drive` and checks its library version; this skill's settings, per-device paths, the sync |
 | `skill/bin/start.sh` | the guards, then push the branch, check it out, sync, launch, wait for the app |
-| `skill/bin/watch.sh` | one save → sync → reload → screenshot → exit (`--loop` to stay up); exits 2 when the run has gone |
-| `skill/bin/reload.sh` | `r` / `restart` / `q` by hand |
+| `skill/bin/watch.sh` | one save → sync → reload → screenshot → exit (`--loop` to stay up); exits 2 when the run has gone, checked between saves too |
+| `skill/bin/reload.sh` | `r` / `restart` / `q` by hand; shows flutter's answer and any error the key threw |
 | `skill/bin/status.sh` | the Mac checkout's branch, and every run: device, checkout, last reloads |
 | `skill/bin/stop.sh` | stop this device's run, flutter included, and clear its files |
 | `skill/remote/frun.py` | the pty supervisor that makes hot reload reachable at all |
@@ -164,6 +164,16 @@ session's bridge.
 fast-forward, a reload and a hot restart each showing only
 its own line, one watcher save with a screenshot, the watcher's exit 2, and
 `PROFILE`.
+
+**Errors and a dead run** (BACKLOG items 10 and 13), against the Mac and
+the iPhone 16 Pro simulator:
+`mac-errors.sh`: a save that throws in a build
+shows its reload line, then flutter's `EXCEPTION CAUGHT BY WIDGETS
+LIBRARY` header, the exception's text and its stack; a save that does not
+compile answers with the error, the source line and the caret; the
+next clean save shows no error; flutter killed with no save makes the
+watcher exit 2 within seconds. The log cleaning this needs is BACKLOG
+item 13.
 
 The scripts behind every check above are in `test/manual/`.
 

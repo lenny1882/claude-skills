@@ -70,6 +70,10 @@
     `watch.sh` checks the run's
     PID before each reload and exits 2 with the last of the log when it has
     gone; `SKILL.md` says not to relaunch the watcher then.
+    Between saves `watch.sh` checks the run
+    every `WATCH_ALIVE` seconds (30 by default, 0 for never) in one round trip
+    and exits 2 with the end of the log when it has gone. A failed ssh is not
+    read as a dead run.
 
 ## Wanted
 
@@ -97,6 +101,32 @@
     lines matching `Reloaded`, `reload failed/rejected`, `Error` or
     `Exception` that this reload added; the exception text itself is not
     read back.
+    `reload.sh` and `watch.sh` share one
+    remote script (`_key_script` in `bin/lib.sh`). It notes the log's length
+    before the key, waits for flutter's answer and `RELOAD_SETTLE` (1 s) more,
+    then prints everything from the first error line the key added (`EXCEPTION
+    CAUGHT BY`, `Another exception was thrown`, `Unhandled Exception`,
+    `: Error: `), without colour codes, up to `RELOAD_ERR_LINES` (40). A
+    reload that does not compile has no
+    "Reloaded" line, so the wait also ends on "Try
+    again after fixing"; and `watch.sh`'s wait ends only on an error line,
+    not on any "Exception" in the app's own output.
+    `test/manual/mac-errors.sh` checks on the Mac that
+    a save that throws in a build shows its reload line, then the
+    `EXCEPTION CAUGHT BY WIDGETS LIBRARY` block with the exception's text and
+    stack; a save that does not compile answers with the error, the
+    source line and the caret; and the next clean save shows no error.
+    Flutter writes each error line
+    after a carriage return on its spinner's line, so deleting carriage
+    returns would hide the compile error and the exception header behind
+    "Performing hot reload...", so a carriage return inside a line is a line
+    break. Colour codes are removed only together with their escape, so
+    `[frun]` stays whole, in one `awk`
+    that macOS's awk and gawk run alike; the "no answer" and "run has
+    gone" log tails are cleaned too. A throw above `MaterialApp` is
+    no test of this: the app's own error widget fails for want of a
+    `Directionality`, and flutter logs a flood of lines and is slow to
+    answer the reload.
 
 15. **`--flavor` goes before `-d`, so device selection works.**
     `frun.py` splices it in at `cmd[2:2]`: at `cmd[3:3]` it would land between
@@ -132,6 +162,23 @@
     driving is `maestro-drive`'s and rebuilding is `--build`, and `SKILL.md`
     says which to choose. It fires at the first command, not before the skill
     is picked.
+    Still open. The ways forward:
+    - *A blocking hook.* A `PreToolUse` hook on the Skill call for this skill
+      reads the user's last message and stops the call, naming `maestro-drive`,
+      when it asks to drive (tap, drive, test the UI, reproduce, step through)
+      and says nothing about building or watching changes. No Mac round trip.
+      Risk: a wrong block on a message that asks for both.
+    - *A one-off block.* As `maestro-drive`'s `hooks/gate-journey-first.sh`
+      does: block the first call in a session with exit 2, saying driving is
+      `maestro-drive`'s, and let a repeat through. A wrong block costs one
+      retry, so it needs no reading of the message.
+    - *A reminder hook.* Let the call through and add a note to the context.
+      Never blocks wrongly; it is more prose of the kind that does not
+      prevent the mistake.
+    - *Leave it.* Close the item on `start.sh`'s exit 3.
+    `maestro-drive`'s description does not name this skill: it says
+    "builds and installs it only when asked". `maestro-drive` item 82
+    hands the fix here and changes nothing there.
 
 17. **An empty `FLAVOR` turns the flavour off.**
     `SKILL.md` says `FLAVOR` is "empty for an unflavoured build", so
