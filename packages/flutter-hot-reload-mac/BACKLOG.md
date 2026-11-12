@@ -24,6 +24,8 @@
    Every script runs end to end
    against a stand-in `maestro-drive` in local transport and a fake flutter,
    `watch.sh`'s detection included (one save → sync → reload → screenshot).
+   The scripts in `test/manual/` run the same against the Mac and on Android
+   (item 14, item 20).
 
 3. **Git.**
    The package lives in `claude-skills`, at
@@ -291,4 +293,5 @@
     label, another live run on the same checkout, a live 1.0 run, uncommitted
     work, a commit made there), and two devices can run at once on two
     checkouts, each reloading and stopping on its own.
-    The bridge transport is item 20.
+    The bridge and local transports
+    are item 20.
