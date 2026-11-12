@@ -148,16 +148,16 @@ variable listed above. The manual checks also cover:
   skill, and a missing profile stops it. The check puts the Mac's branch back
   where it was.
 
-**The bridge transport.** `TRANSPORT=bridge` with an
-Android emulator on this machine can stall at the first Gradle `assembleDebug`
-of an app on the `Pixel_6_Pro_API_34` emulator, through
-`maestro-drive`'s bridge, with no progress shown
-for a long time (BACKLOG item 20). The bridge needs two things,
-both in place and covered by the local tests: the Android
-`installed-info` exits 0 whether or not the app is installed, so `start.sh`
-reads its output, not its status; and the bridge runs each request under
-`timeout`, which kills its process group, so `frun.py` is started under
-`setsid` where there is one. `TRANSPORT=local` is untested.
+**Android on the local machine**: `TRANSPORT=bridge` from inside the
+sandbox and `TRANSPORT=local` from a terminal: a `flutter
+create` app on the `Pixel_6_Pro_API_34` emulator comes up without `--build`,
+`describe` decides unflavoured and
+`lib/main.dart`, then reload, restart, status,
+one save through `watch.sh` with a screenshot, and stop. The first Gradle
+build there needs the disk to itself: beside a cold-booting emulator on the
+same spinning disk it runs many times slower than alone. The bridge needs
+`maestro-drive` 2.2.1 or later; in 2.2.0 any session's end stops another
+session's bridge.
 
 The scripts behind every check above are in `test/manual/`.
 

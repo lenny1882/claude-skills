@@ -91,9 +91,10 @@
 
 13. **Reading `flutter run`'s exceptions back** into the conversation rather
     than just the reload line, so a save that throws is visible immediately.
-    Status: **PARTLY DONE.** After each reload `watch.sh` prints the last two
-    log lines matching `Reloaded`, `reload failed/rejected`, `Error` or
-    `Exception`; the exception text itself is not read back.
+    Status: **PARTLY DONE.** After each reload `watch.sh` prints the log
+    lines matching `Reloaded`, `reload failed/rejected`, `Error` or
+    `Exception` that this reload added; the exception text itself is not
+    read back.
 
 15. **`--flavor` goes before `-d`, so device selection works.**
     `frun.py` splices it in at `cmd[2:2]`: at `cmd[3:3]` it would land between
@@ -191,22 +192,41 @@
     `flutter logs -d <udid>` for output.
     Status: **OPEN.**
 
-20. **The bridge and local transports.** `README.md` says
-    `TRANSPORT` is read; the ssh transport covers start,
-    reload, watch and stop. With `TRANSPORT=bridge`,
-    `PLATFORM=android`, a throwaway `flutter create` app in the scratchpad
-    and the `Pixel_6_Pro_API_34` emulator on this machine, the steps are:
-    app creation, emulator boot (`emulator-5554`), the `frun.py` launch and
-    `flutter run -d emulator-5554 -t lib/main.dart`. The first
-    Gradle `assembleDebug` can stall with nothing in the daemon's log, which stops
-    once it hands its output to flutter, which shows only a spinner, and
-    the daemon has no proxy settings.
+20. **The bridge and local transports, end to end.** The check
+    `test/manual/android-bridge.sh` runs 10 steps with `TRANSPORT=bridge`
+    (from inside the sandbox) and again with `TRANSPORT=local` (in a
+    terminal, sandbox off): a throwaway `flutter create` app, the
+    `Pixel_6_Pro_API_34` emulator on this machine, then start without
+    `--build`, `describe` deciding unflavoured and `lib/main.dart`, reload,
+    restart, status, one save through `watch.sh` with a PNG screenshot, and
+    stop with nothing left running.
 
-    `start.sh` does not trust `installed-info`'s exit status, because the
-    Android module exits 0 when the
-    app is not installed. The bridge runs each request under `timeout`,
-    which kills its process group, so `frun.py` is started under `setsid`
-    where there is one; with `nohup` alone it would die a call or two later.
+    What the Android route depends on:
+
+    - *Gradle stalls on a busy disk.* With the AVD, the Android SDK
+      and the Gradle home (`GRADLE_USER_HOME`) all on
+      one spinning disk, a cold-booting emulator saturates it with random
+      I/O from qemu, and a cold Gradle build beside it can take many
+      minutes or not finish. So the check builds first
+      and boots after, and `start.sh`'s build is incremental.
+      Nothing in this skill can avoid it; a user on such a disk hits the
+      same wait on any first Android build beside a booting emulator.
+    - *The bridge needs `maestro-drive` 2.2.1 or later.* 2.2.0 keeps
+      the running helper in `/tmp/claude-<uid>/.maestro-bridge`, shared by
+      every session, so any session's SessionEnd hook stops this one's
+      helper, and every
+      later call hangs. 2.2.1 keeps one record per
+      Claude session, and the helper records its owner. The check fails
+      at once, rather than hanging, if the bridge goes.
+    - *A leftover install stops `start.sh`.* The emulator keeps its data
+      across boots, so `start.sh` stops at "already installed";
+      the check uninstalls the probe after boot and in cleanup.
+    - *`reload.sh restart` waits for flutter's answer.* A fixed 4 s sleep
+      is shorter than a hot restart on the emulator, and would show the previous
+      reload's line. `reload.sh` and `watch.sh` count flutter's result
+      lines before sending the key and wait (up to `RELOAD_TMO`, 60 s) for
+      a new one, printing only that. `test/run-tests.sh` covers it with a
+      fake restart that takes 5 s.
 
     The iOS test app cannot be the Android test bed. Its
     Android build has no product flavours (`applicationId
@@ -214,11 +234,7 @@
     decides `dev` from the iOS project, so 2.0 would pass `--flavor dev` to
     an Android build that has none. That is `maestro-drive`'s flavour rule
     (iOS evidence only), not this skill's.
-
-    `flutter run -v` in `frun.py`'s command (or Gradle's
-    `--info` through `ANDROID_*` settings) makes the build say what it waits
-    on; the check script is `test/manual/android-bridge.sh`.
-    Status: **OPEN.**
+    Status: **DONE.**
 
 ## Scope
 

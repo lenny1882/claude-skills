@@ -12,4 +12,4 @@ bridge settings come from the environment. Each logs to
 | `mac-guards.sh` | Mac, ssh | every `start.sh` refusal: label, live run on the same checkout, live 1.0 run, uncommitted work, a commit made there |
 | `mac-two-devices.sh` | Mac, ssh | two simulators on two checkouts at once; stop one, the other runs on |
 | `mac-remaining.sh` | Mac, ssh | a real fast-forward, one watcher save, the watcher's exit 2, `PROFILE` |
-| `android-bridge.sh` | this machine, `TRANSPORT=bridge` | Android emulator end to end; the first Gradle build can stall (BACKLOG item 20) |
+| `android-bridge.sh` | this machine, `TRANSPORT=bridge` or `TRANSPORT=local` | Android emulator end to end: Gradle first with no emulator, then boot, start, reload, restart, status, one watcher save, stop. Takes `BRIDGE_DIR`, `BRIDGE_HOST` and `SCR` from the environment; `local` runs in a terminal with the sandbox off |
