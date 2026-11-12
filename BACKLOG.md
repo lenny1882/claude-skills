@@ -127,3 +127,48 @@ what happens today, what each option changes. Built as `/one-by-one`, with
 
 **Why.** Taken separately, each question or point in a list gets the detail
 it needs; taken together, each gets too little.
+
+## 6. A skill that keeps a project's backlog, todo, completed, decisions and answers docs
+
+**What.** A skill that maintains a set of tracking docs in any project, as
+the conversation goes:
+
+1. **Adding an item.** The skill adds it to the backlog or todo doc, creating the doc
+   if it does not exist. Numbers each new item one higher than the highest
+   number already used in that doc, counting items that have moved out. Each
+   item gets requirements, acceptance criteria and a definition of done.
+2. **Keeping items current.** A test case raised in general
+   conversation goes into the acceptance criteria of the item it
+   belongs to; a test that has run updates that item's status.
+3. **Moving finished items.** An item that meets its definition of done
+   moves out of the backlog or todo doc into a completed doc, keeping its
+   number, with the date and what closed it.
+4. **A decisions and assumptions log.** Records each decision and each
+   assumption, with its date, what it covers and the item it belongs to.
+5. **An answers log.** Records each question the user answered, with the
+   answer, so it is not asked again.
+
+**Why.** Hand-written backlogs each have their own
+layout, and their status lines go stale when a package is released.
+Finished items stay in the backlog with a DONE mark, and none of the items
+has acceptance criteria or a definition of done. Decisions, such as the
+branch handling in `flutter-hot-reload-mac` item 14, are buried in the item
+text, with no log of them anywhere.
+
+**Open question: where it lives.** Either a package here (a skill plus
+any hooks, as `mate` ships its hook) or a repo of its own made with
+`claude-package-kit`. A package here fits best: every other skill is
+here, and the release workflow already handles one package per tag. Making
+it a repo of its own would only pay off if it grew past a skill, for example
+a CLI that other tools call.
+
+**To settle before building.**
+- File names and where they go: the repo root, or beside each package as
+  this repo's `BACKLOG.md` files are.
+- Whether it migrates existing backlogs, such as this file's DONE items,
+  into the new layout.
+- What starts an update from chat (the user asks, or a hook spots a test
+  result or a decision), since a write nobody asked for breaks the rule
+  against starting work unasked in `~/.claude/CLAUDE.md`.
+- How it sits beside GSD's `add-todo`, `add-backlog` and `note` in
+  repositories with `.planning/`, where every change goes through GSD.
