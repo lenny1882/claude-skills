@@ -41,6 +41,12 @@
    Bash, so callers use `bash <script>`. An installer would fix this properly.
    `install.sh` sets execute bits only on `FILES`, which this package leaves
    empty, so the mode comes from git.
+   `chmod` works in the
+   checkout; only the installed copy under `~/.claude/skills` is read-only
+   from the sandbox. `start`, `watch`, `reload`, `status` and `stop` are mode
+   100755 in git. `git archive` keeps the mode in the release tarball and
+   `install.sh`'s `cp -r` keeps it on install; a test checks the installed scripts are
+   executable and git has the bit. `SKILL.md` calls them with `bash`.
 
 ## Behaviour
 
@@ -48,10 +54,38 @@
    each save so the harness wakes Claude to post the screenshot; a save landing
    between the exit and the relaunch is not seen. A queue file the next run
    drains would close it.
+   No queue file is needed.
+   The marker persists between runs, so a save made while no watcher runs
+   is newer than it, and the next run handles it at once. `watch.sh` only
+   creates the marker when it is missing, and `start.sh` resets it after its
+   sync. A run takes the new marker after the 0.4 s settle and before its final
+   look, so a save after that look goes to the next run. A test checks that
+   a save made between two runs is synced and reloaded when the next run
+   starts, and that the run after that does not replay it.
 
 7. **Only `lib/**/*.dart` is watched.** Assets, translation JSON, `pubspec.yaml`
    and iOS native code are neither synced nor reloaded — the last two need a
    full rebuild, not a reload, and nothing says so when they change.
+   Three settings in
+   `bin/lib.sh`, each a space-separated list of project paths:
+   - `WATCH_DIR` (`lib`): every file is now watched, not just `*.dart`.
+     Synced, then hot reload.
+   - `WATCH_ASSETS` (`assets`): synced, then hot restart, because a reload
+     keeps the old image in Flutter's image cache.
+   - `WATCH_REBUILD` (`pubspec.yaml ios android`): not synced. Each changed
+     file is printed as a `REBUILD:` line, and the one-shot mode exits 4 with
+     "Commit it, then bin/start.sh --build".
+   Not counted as saves: dotfiles, editor backups (`*~`, `*.swp`, `*.tmp`),
+   `Pods`, `.symlinks`, `ephemeral`, `build`, `.gradle`, `.dart_tool`, `.cxx`,
+   and the files `flutter pub get` regenerates. `start.sh` syncs
+   `WATCH_ASSETS` with `WATCH_DIR` and leaves both out of its uncommitted-work
+   check, because otherwise assets
+   the watcher has synced would be refused as someone's work. Deletions are only
+   synced when another file in that directory is saved.
+   Tests against the stand-in: an asset save
+   is synced and restarted; a `pubspec.yaml` save is not synced and exits 4; a
+   code save together with an `ios/Runner` save reloads and lists the native
+   file; `ios/Pods` and editor backups trigger nothing.
 
 8. **One simulator.** `DEV` picks a single device; the iPad booted alongside it
    is ignored. Reloading both would mean two `flutter run`s, so two fifos and
@@ -63,6 +97,14 @@
 9. **`start.sh` waits up to ten minutes** in ten-second SSH polls. A cold build
    is minutes, so this is right, but each poll is a fresh connection.
    Status: **OPEN.**
+   The log is read on the
+   Mac, every `START_POLL` seconds (2), inside one connection that lasts up to
+   `START_CHUNK` seconds (120), with `TMO` raised to match for that call. So a
+   ten-minute build uses five connections instead of sixty, and the app being
+   up is seen within 2 s instead of 10. `START_WAIT` (600) is the whole wait,
+   replacing `START_TRIES` × `START_POLL`. A connection that returns nothing is
+   retried rather than read as a failure. Tests check that a short build is
+   waited for in at most 2 connections and that `START_WAIT` bounds the wait.
 
 10. **Nothing notices when `flutter run` dies.** The log gets
     `[frun] flutter run exited`; the watcher keeps syncing into a dead app and
@@ -240,6 +282,11 @@
     stall and the port-5353 `errno = 65` failure and name them; fall back to
     `flutter logs -d <udid>` for output.
     Status: **OPEN.**
+    **HANDED TO `maestro-drive`.** 2.0 sits on `maestro-drive`
+    and reuses its runners, and a physical iPhone is its `runners/ios-device`
+    module (`V2-PLAN.md`, item 14). The Rosetta check, the LLDB-stall and
+    port-5353 detection, and the `flutter logs` fallback belong there. Nothing
+    is left to do here.
 
 20. **The bridge and local transports, end to end.** The check
     `test/manual/android-bridge.sh` runs 10 steps with `TRANSPORT=bridge`
