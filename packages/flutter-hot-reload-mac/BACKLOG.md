@@ -62,6 +62,11 @@
    look, so a save after that look goes to the next run. A test checks that
    a save made between two runs is synced and reloaded when the next run
    starts, and that the run after that does not replay it.
+   `mac-remaining.sh` (on the Mac) and `android-bridge.sh` (on the Android
+   emulator, over the bridge) check the same on a real device.
+   The watcher handles an edit as it starts, so `mac-errors.sh` edits a
+   file and starts the watcher without touching the file again: the touch
+   would be left for the next step's run.
 
 7. **Only `lib/**/*.dart` is watched.** Assets, translation JSON, `pubspec.yaml`
    and iOS native code are neither synced nor reloaded — the last two need a
@@ -86,6 +91,15 @@
    is synced and restarted; a `pubspec.yaml` save is not synced and exits 4; a
    code save together with an `ios/Runner` save reloads and lists the native
    file; `ios/Pods` and editor backups trigger nothing.
+   `android-bridge.sh` checks on the Android emulator that
+   an image swapped under `assets/fhrm.png` is hot restarted and shows in the
+   next screenshot; `mac-remaining.sh` checks on the Mac that a new file
+   under `assets/` reaches the Mac's checkout by rsync and the app hot
+   restarts, and that a `pubspec.yaml` save exits 4
+   with the Mac's copy unchanged. A file
+   put back with `git checkout --` gets a new time, so `watch.sh` drops
+   tracked files identical to `HEAD` from the REBUILD list, and goes on
+   watching when nothing else is left.
 
 8. **One simulator.** `DEV` picks a single device; the iPad booted alongside it
    is ignored. Reloading both would mean two `flutter run`s, so two fifos and
@@ -105,6 +119,7 @@
    replacing `START_TRIES` × `START_POLL`. A connection that returns nothing is
    retried rather than read as a failure. Tests check that a short build is
    waited for in at most 2 connections and that `START_WAIT` bounds the wait.
+   On the Android emulator the whole wait is one bridge call.
 
 10. **Nothing notices when `flutter run` dies.** The log gets
     `[frun] flutter run exited`; the watcher keeps syncing into a dead app and

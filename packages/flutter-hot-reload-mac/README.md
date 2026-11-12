@@ -176,6 +176,17 @@ next clean save shows no error; flutter killed with no save makes the
 watcher exit 2 within seconds. The log cleaning this needs is BACKLOG
 item 13.
 
+**Items 5, 6, 7 and 9**, against
+the Mac and the iPhone 16 Pro simulator, and on this machine against the
+`Pixel_6_Pro_API_34` emulator over the bridge: `mac-remaining.sh` checks
+that `start.sh` reports "up after", a save made between two watcher runs is handled
+when the next starts, an asset is rsynced and hot restarted, and a `pubspec.yaml` save
+exits 4 with the Mac's copy untouched; `android-bridge.sh` checks the same
+on Android, with
+a red asset replaced by a blue one, hot restarted, the screenshot showing
+blue. `watch.sh` does not list a file put back
+to `HEAD` with `git checkout` as a REBUILD.
+
 The scripts behind every check above are in `test/manual/`.
 
 
