@@ -426,6 +426,44 @@
     the test Mac, which macOS updates can remove (`arch -x86_64`: "Bad
     CPU type"), which needs sudo there; and a USB iPhone on that Mac for the
     test run.
+    Steps 1 to 9 are in place:
+    - `start.sh` with `PLATFORM=ios-device`: checks the installed
+      `maestro-drive` has the phone commands (stops saying to update it if
+      not), runs `device-check` before anything changes, then after the sync
+      has `maestro-drive` build the signed debug app (`framework.sh build ...
+      --mode debug`, reading its `artifact` line; `DEVICE_BUILD_TIMEOUT`,
+      1200 s) and installs it. `frun.py` takes `FRUN_APP_BINARY` and adds
+      `--debug --use-application-binary <app>`. It prints `>>> <udid> must be
+      UNLOCKED now` as the launch starts.
+    - The wait, on a phone, also ends on "incorrect architecture" and "Dart VM
+      Service was not discovered"; "LLDB is taking longer" gets `LLDB_GRACE`
+      (180 s) and is then a stall. A run that does not come up prints
+      `run-diagnose`.
+    - `bin/logs.sh [seconds]`: `framework.sh logs` for `LOGS_FOR` (600) s,
+      bounded on the Mac too, into `logs-<udid>.log`, with idevicesyslog's
+      escaped colour codes and emoji bytes taken out. Its `pkill` pattern is
+      `[i]devicesyslog`: the plain one matches the shell running it, which
+      would kill the test suite.
+    - `test/run-tests.sh`: 125 checks, with a stand-in `ios-device` runner and
+      stand-in `device-check`, `run-diagnose`, `build` and `logs`; the contract
+      check finds the four commands and `build.sh --debug` on `maestro-drive`'s
+      `main`.
+    `test/manual/mac-phone.sh` checks, on a phone (an iPhone 11 on iOS 26.5.2
+    with a flavoured app): Rosetta; the signed
+    debug build in the GUI session and the install; the launch after the build;
+    a reload and a hot restart; one watcher save,
+    reloaded, with a screenshot from the phone; `logs.sh` reading the app's
+    `flutter:` lines and leaving nothing reading; stop. `start.sh` refuses a
+    phone that carries another session's label until that session
+    releases it.
+    `start.sh`'s output is streamed, so the UNLOCK line reaches the log while
+    the launch waits. `logs.sh` cleans the app's
+    `flutter:` lines to plain text (`flutter: [ Easy Localization] [DEBUG]
+    Start`).
+    It needs a `maestro-drive` release carrying its item 176
+    (`ce8045f`, `0c1f6b3`, `ba38e68`): `start.sh` refuses a phone without it.
+    `maestro-drive` 2.3.0 (tag `v2.3.0` at `dfbdca3`)
+    carries it, with its library version still 1.
 
 ## Scope
 
