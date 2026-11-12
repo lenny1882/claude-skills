@@ -379,6 +379,25 @@
     Needs from `maestro-drive`: `--device` takes `--debug`. It builds
     `flutter build ios --profile` today (`build.sh:265`), and a profile build
     cannot hot reload.
+    `maestro-drive` provides it (`0c1f6b3`, `ba38e68`):
+    `framework.sh build <repo> --platform ios-device --device
+    <udid> --mode debug` builds `flutter build ios --debug` in the GUI
+    session and prints `artifact <path>`. This route works on
+    an iPhone 11 (iOS 26.5.2): the debug build with the UAT profile embedded,
+    a `devicectl` install, and `flutter run -d <udid> --debug -t
+    lib/main_uat.dart --use-application-binary build/ios/iphoneos/Runner.app`
+    over ssh with LLDB on reaches its VM Service and `r` reloads, with
+    no LLDB stall and no mDNS failure. Its other route (a `devicectl`
+    launch, `framework.sh vm-url`, then `flutter attach --debug-url`) works on
+    iOS 18.7.9 only: on iOS 26 a debug build will not start without a
+    debugger ("Cannot create a FlutterEngine instance in debug mode without
+    Flutter tooling or Xcode"), and `vm-url` exits 3 saying so.
+    The Mac's `/tmp/maestro-mac` can be emptied during a run
+    (`maestro-drive` item 144). That is
+    `RDIR`, where this skill keeps `frun-<udid>.{in,log,pid}`; a wipe during a
+    run makes `reload.sh` find no run and `watch.sh` report it gone, and
+    `start.sh` recovers, since it pushes `frun.py` and the runner modules
+    every time.
 
     The rest of the plan:
     1. `PLATFORM=ios-device` in the conf picks the phone; that runner's
