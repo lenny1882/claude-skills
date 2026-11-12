@@ -302,6 +302,7 @@
     module (`V2-PLAN.md`, item 14). The Rosetta check, the LLDB-stall and
     port-5353 detection, and the `flutter logs` fallback belong there. Nothing
     is left to do here.
+    Using what `maestro-drive` built for it is item 21.
 
 20. **The bridge and local transports, end to end.** The check
     `test/manual/android-bridge.sh` runs 10 steps with `TRANSPORT=bridge`
