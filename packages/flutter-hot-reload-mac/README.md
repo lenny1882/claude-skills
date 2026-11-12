@@ -159,6 +159,12 @@ same spinning disk it runs many times slower than alone. The bridge needs
 `maestro-drive` 2.2.1 or later; in 2.2.0 any session's end stops another
 session's bridge.
 
+**Reload answers**: `reload.sh` and `watch.sh` wait for flutter's answer;
+`mac-remaining.sh` checks the
+fast-forward, a reload and a hot restart each showing only
+its own line, one watcher save with a screenshot, the watcher's exit 2, and
+`PROFILE`.
+
 The scripts behind every check above are in `test/manual/`.
 
 
