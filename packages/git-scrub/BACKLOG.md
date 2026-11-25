@@ -333,3 +333,25 @@ package and config in place; `--keep-state` removes the package and keeps the co
 reinstall finds it. With the refusal removed, all three checks fail, the
 config being deleted by the first.
 
+## 20. Write hook (E12, C12.1 to C12.4)
+
+`git scrub write-hook` (`PostToolUse`, every tool) and `git scrub write-hook-end`
+(`SessionEnd`), registered by `manifest.sh`'s `settings_merge`. Outside an enabled public
+repo the hook returns at once. Inside, it lists every uncommitted line, keeps those not
+in the session's saved diff (`.git/scrub/seen-<session>`, mode 0600), runs them through
+`git scrub text`, and answers with a block decision whose reason names each file, line and
+rule. `test/write-hook-tests.sh` feeds it the JSON Claude Code sends: a Write holding a
+6-word typed clause, an Edit adding a dated attribution and a Bash heredoc appending a
+release line are each reported; the report never holds the wording; an unfixed line is
+not reported again; a clean write produces nothing; the saved diff is mode 0600 and
+removed at session end; 200 new lines are checked within E10's 1 s; a repo not marked
+public and one not enabled each finish within 50 ms.
+
+
+Each fault below, planted in a copy of the package, makes the named checks fail:
+- No saved diff kept: "not reported again" and "a clean write produces nothing".
+- The matched text left in the report: "the report never holds the wording".
+- The public-repo check removed: "not public: nothing within 50 ms". The test
+  checks the first of five timed calls' output, since by the last the
+  line has been seen and the fault would be missed.
+
