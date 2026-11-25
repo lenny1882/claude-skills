@@ -355,3 +355,14 @@ Each fault below, planted in a copy of the package, makes the named checks fail:
   checks the first of five timed calls' output, since by the last the
   line has been seen and the fault would be missed.
 
+## 21. Visibility check (C2.3)
+
+`git scrub private [REMOTE]` reads the owner and repo from a GitHub remote (SSH, HTTPS
+or `ssh://` form), asks `https://api.github.com/repos/<owner>/<repo>` with no token, and
+exits 0 on 404, 1 on 200, and 2 on any other answer or a remote that is not GitHub.
+`test/private-tests.sh` uses a fake `curl`: each URL form asks for the right repo, no
+token reaches the request, and each answer gives its exit code. The SSH and `ssh://`
+forms are checked for a `.git` left on the repo name; a 200 that passes fails "200
+fails", and a token passed through
+fails "the request carries no token".
+
