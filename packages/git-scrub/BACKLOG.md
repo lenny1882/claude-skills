@@ -230,6 +230,11 @@ Each fault below, planted in a copy of the package, makes the named checks fail:
 - The run length set to 7: W1 and the `wording=1` scenario (which uses W1).
 - Pasted text read into the prompts: W11.
 
-Still open for E3: the measured acceptance over the corpus (item 6's 200 prompts and
-2,000 doc lines), and E10's timing of one lookup.
+E3's acceptance is measured by `test/measure-e3.sh` over a corpus whose doc
+lines are tracked in the measured repo and quote none of its 200 prompts, so every hit
+is false. One in eight prompts opens with a stock phrase as a clause of its own, one in
+eight has one inline, one in five pastes back a tool output line its transcript printed.
+C3.2 rules out pasted-back tool output lines. The run
+length stays 6 and the clause floor stays 5: shorter runs and a floor of 4 add false
+hits, longer runs miss quotes, and a floor of 6 catches nothing runs of 6 don't.
 
