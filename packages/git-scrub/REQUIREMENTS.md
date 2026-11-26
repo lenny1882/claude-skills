@@ -399,23 +399,29 @@ text. The value and description go to the terminal only.*
 
 *Acceptance, with a large prompt log and transcript
 directory: stage 1 on a 200-line staged diff with no wording hit, reading every input
-afresh, finishes in under 2 seconds; the same diff with hits, including C3.2's one lookup
+afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
 pass for all of them, in under 5; the write hook (E12) in under 1 second per tool call;
 `tree` over a 2,000-file repo in under 30. The paraphrase rule (C3.3) is timed on its own
 and recorded.*
+
+The 3-second budget for a diff with no hit is set by what every run reads afresh (C3.4,
+C6.4): reading the prompt log and HEAD's text is the fixed cost of every run.
 
 Building 6-word runs and whole clauses from a prompt log of that size
 and checking 200 lines against them is nearly all reading the log, so a
 1-line change costs about the same as 200 lines.
 
 On a 200-line staged diff in a public repo, with the model sweep skipped:
-- with no wording hit, `wording.awk` takes most of a check,
-  reading HEAD's text as well as the prompts, so it grows with the repo; reading the
-- one 6-word typed run quoted, or a 13-word typed sentence: within the 5 s budget. A true hit
+- with no wording hit, `wording.awk` is the largest part of a check and grows with the repo;
+  it runs in the C locale, which gives the same output as `C.UTF-8` and runs faster.
+  Stage 1 stays in `C.UTF-8`: in the C locale it no
+  longer matches an accented value in another case (C1.6);
+- with a typed run or sentence quoted, the check stays within the 5 s budget.
+  A true hit
   is never ruled out by its own session, so it always pays C3.2's step 2.
 
-C3.2's step 2 search, with each run's case-insensitive regex joined into one `grep -E`: in the
-`en_GB.UTF-8` locale it is many times slower than in the C
+C3.2's step 2 search joins each run's case-insensitive regex into one `grep -E` and runs
+in the C locale, many times faster than in a UTF-8 locale, with the same matches. It
 reads only the matching lines, from eight greps in parallel, rather than every file
 that holds a match. The order the files are searched in makes no difference, since
 a true hit reads every

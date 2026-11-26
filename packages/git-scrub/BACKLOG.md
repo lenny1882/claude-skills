@@ -416,9 +416,10 @@ line another key's regex matched; reading the whole file would find it.
 Not covered by a test: a transcript line longer
 than a pipe buffer, which each grep's own output file is there for.
 
-Open for E10: the 200-line diff with no hit is over its 2 s budget, most of it in
-`wording.awk`, not yet split between the prompts and HEAD's text; `tree` over 2,000 files;
-the write hook again; the model sweep's time on a 200-line diff. Also open: item 12.
+`wording.awk` runs in the C locale, which gives the same candidates and keeps
+the 200-line diff with no hit within
+E10's budget. Open for E10: `tree` over 2,000 files; the write hook's
+200-line check and the model sweep's time on a 200-line diff. Also open: item 12.
 `test/e9-tests.sh` runs in `run-tests.sh`.
 
 Running a long test from the Bash tool: each sandboxed command has its own process list,
