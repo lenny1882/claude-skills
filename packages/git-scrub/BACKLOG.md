@@ -441,11 +441,14 @@ For wording, most of the time is step 2's loop per prompt, which
 sends every matched line through `produced`'s jq once for each prompt with a run key
 left, so the same JSON is parsed once per such prompt.
 
-Next, for step 2: parse the matched lines once, with each string's file and time, and
-have each prompt keep those from other files and before its own time, then run
-`lookup.awk` over them. To pass: the suite, the same findings on the planted cases and
-on the 2,000-file repo, and `tree` re-timed. `wording.awk`'s and step 1's time
-come after that.
+Step 2's single parse, **DONE**: `produced_tagged()` parses the matched
+lines once, as file<TAB>ms<TAB>string, and each prompt keeps those from other files and
+before its own time, in the same order as before, then runs `lookup.awk` over them;
+paraphrase lines still go through `produced()` per key.
+
+To do: split the loop's time between the per-prompt
+filter and `lookup.awk`, which rebuilds one word stream and every clause's content words
+from the same strings for each prompt; then `wording.awk` and step 1.
 
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
