@@ -366,3 +366,33 @@ forms are checked for a `.git` left on the repo name; a 200 that passes fails "2
 fails", and a token passed through
 fails "the request carries no token".
 
+## 22. Differential test (D3) — **IN PROGRESS**
+
+`test/d3.sh PUBLIC-REPO` runs the commit checker (by symlink, from where it is) and
+git-scrub in temp clones, compares locations and categories only, logs to
+`${TMPDIR:-/tmp}/d3.log` and lists the differing locations in `d3-detail.tsv`, mode 0600.
+`GIT_SCRUB_FINDINGS=FILE` makes git-scrub write every finding's location and category
+for it. The wording lookup runs one `grep -o` over the transcripts for all run and
+clause keys, then reads per prompt only the files holding its keys.
+
+D3's parts:
+- Part 1, the planted set: both checkers must give the same findings on every row except
+  those the manifest marks as differing. V12's export path is relative to the temp
+  repo, so no `/tmp/claude-<uid>` path is in it.
+- Part 2, the public repo's HEAD tree: both checkers must agree outside the wording rules;
+  the wording-only findings from either checker are
+  the new rules' intended differences.
+- Bug in `d3.sh`: the checker-side count of differences sets apart `wording` and
+  `identity` but not `close to wording`, so the tree step counts differences that
+  are wording; its filter needs `(close to )?` as the git-scrub side has.
+- Part 2, the full history: the slow part is
+  git-scrub's wording check over every line ever committed, not the commit checker. To do:
+  time its phases (candidates, prompts with hits, lookups) on a clone of the public repo,
+  and cut the per-prompt lookups.
+
+Also open: E10's timings (stage 1 over a 200-line diff, `tree`
+over 2,000 files, the write hook again), item 12, and `test/e9-tests.sh`, which is
+wired into `run-tests.sh` but not yet run. Running D3 from the Bash tool: each sandboxed
+command has its own process list, so `pgrep` there cannot see a run started by another
+command; stop a background run with its task id.
+
