@@ -437,9 +437,15 @@ run's labels file, built-ins and the repo's own `labels.tsv` alike, with each la
 as a regex literal, `/` escaped; `stage1.awk` takes it as a second `-f` and calls it in
 both `check()` and `redact()`, with the same findings as a per-line compiled check.
 
-To split for wording: the extra time with wording on, between
-`wording.awk`, step 1 (each prompt with a candidate reads its own session's whole
-transcript through jq) and step 2.
+For wording, most of the time is step 2's loop per prompt, which
+sends every matched line through `produced`'s jq once for each prompt with a run key
+left, so the same JSON is parsed once per such prompt.
+
+Next, for step 2: parse the matched lines once, with each string's file and time, and
+have each prompt keep those from other files and before its own time, then run
+`lookup.awk` over them. To pass: the suite, the same findings on the planted cases and
+on the 2,000-file repo, and `tree` re-timed. `wording.awk`'s and step 1's time
+come after that.
 
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
