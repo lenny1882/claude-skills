@@ -366,33 +366,62 @@ forms are checked for a `.git` left on the repo name; a 200 that passes fails "2
 fails", and a token passed through
 fails "the request carries no token".
 
-## 22. Differential test (D3) — **IN PROGRESS**
+## 22. Differential test (D3)
 
 `test/d3.sh PUBLIC-REPO` runs the commit checker (by symlink, from where it is) and
 git-scrub in temp clones, compares locations and categories only, logs to
 `${TMPDIR:-/tmp}/d3.log` and lists the differing locations in `d3-detail.tsv`, mode 0600.
 `GIT_SCRUB_FINDINGS=FILE` makes git-scrub write every finding's location and category
-for it. The wording lookup runs one `grep -o` over the transcripts for all run and
-clause keys, then reads per prompt only the files holding its keys.
+for it. Both sides set apart `wording`, `close to wording` and `identity` findings.
 
-D3's parts:
+Run against the public repo, it has three parts:
 - Part 1, the planted set: both checkers must give the same findings on every row except
-  those the manifest marks as differing. V12's export path is relative to the temp
-  repo, so no `/tmp/claude-<uid>` path is in it.
-- Part 2, the public repo's HEAD tree: both checkers must agree outside the wording rules;
-  the wording-only findings from either checker are
-  the new rules' intended differences.
-- Bug in `d3.sh`: the checker-side count of differences sets apart `wording` and
-  `identity` but not `close to wording`, so the tree step counts differences that
-  are wording; its filter needs `(close to )?` as the git-scrub side has.
-- Part 2, the full history: the slow part is
-  git-scrub's wording check over every line ever committed, not the commit checker. To do:
-  time its phases (candidates, prompts with hits, lookups) on a clone of the public repo,
-  and cut the per-prompt lookups.
+  those the manifest marks. V12's export path is relative to the temp repo, so no
+  `/tmp/claude-<uid>` path is in it.
+- Part 2, HEAD's tree: no difference outside the wording rules; the wording findings are
+  set apart, since the two checkers' wording rules differ.
+- Part 2, the full history: no difference outside the wording rules; wording findings set
+  apart as for HEAD's tree.
 
-Also open: E10's timings (stage 1 over a 200-line diff, `tree`
-over 2,000 files, the write hook again), item 12, and `test/e9-tests.sh`, which is
-wired into `run-tests.sh` but not yet run. Running D3 from the Bash tool: each sandboxed
-command has its own process list, so `pgrep` there cannot see a run started by another
-command; stop a background run with its task id.
+Open: the set-apart `close to wording` findings are not compared, so D3 would still pass
+if git-scrub's paraphrase rule stopped finding one the commit checker finds. To keep that
+check, record the current locations as known differences and fail on any beyond them.
 
+## 23. Wording lookup order (C3.2)
+
+The lookup follows C3.2's order: each prompt's own session first, then, only for the keys
+it leaves, one search of the other transcripts, in the C locale, by eight greps in
+parallel, returning only the matching lines for jq to read. A paraphrase key is searched
+for by its longest word and kept to the lines holding every other word. E10 has the
+timings. `GIT_SCRUB_GREP` names the grep the lookup runs, so the tests can see which
+searches run. `test/wording-tests.sh` adds O1 (held in its own session and another: not
+reported, no other transcript read, no search of every transcript), O2 (held only in
+another session: not reported, that transcript read) and P1 (a paraphrase: reported with
+no transcript holding it, not reported with one holding every word, which is read, and a
+transcript holding only some of the words not read).
+
+Each fault below, planted in a copy of the package, makes the named checks fail:
+- The shared search run first: "O1: no other session's transcript is read" and
+  "O1: no search over every transcript".
+- Step 2 removed: O2's two checks.
+- Only the longest paraphrase word searched for: "a transcript holding only some words is
+  not read", in both the file and the line versions.
+- Only one of the eight greps run: O2's and P1's rule-out checks.
+
+`git scrub history` over a public repo gives the same findings, location and
+
+Reading only the matching lines narrows one case: a key whose own regex misses, for its
+words being split by something like `\r` or `\u00a0` in the JSON, is found only in a
+line another key's regex matched; reading the whole file would find it.
+Not covered by a test: a transcript line longer
+than a pipe buffer, which each grep's own output file is there for.
+
+Open for E10: the 200-line diff with no hit is over its 2 s budget, most of it in
+`wording.awk`, not yet split between the prompts and HEAD's text; `tree` over 2,000 files;
+the write hook again; the model sweep's time on a 200-line diff. Also open: item 12.
+`test/e9-tests.sh` runs in `run-tests.sh`.
+
+Running a long test from the Bash tool: each sandboxed command has its own process list,
+so `pgrep` there cannot see a run started by another command, and a job left running with
+`&` inside a backgrounded command is killed when that command ends; run it in the
+foreground of the backgrounded command, and stop it with its task id.

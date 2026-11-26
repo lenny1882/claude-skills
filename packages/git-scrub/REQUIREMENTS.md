@@ -148,9 +148,12 @@ length and the floor kept or changed on that count.*
   only for that run or clause, in this order, stopping at the first that rules it out:
   1. the transcript of the session the prompt was typed in (its `sessionId`), with that
      session's subagent transcripts;
-  2. one fixed-string `grep -F` for the run over every other transcript under
-     `~/.claude/projects/`, for text copied in from another session, then a read of only
-     the files it names.
+  2. for what step 1 leaves, every other transcript under `~/.claude/projects/`, for
+     text copied in from another session: one search for all the runs and clauses left,
+     their words with punctuation or escaped newlines between them, and for each
+     paraphrase left the lines holding every one of its words; only the lines found are
+     read. The search runs in the C locale, as eight greps over an eighth of the files
+     each, each into a file of its own so no line is split.
 
   A run or clause is held when its words appear in a row in that text. A paraphrase is
   held when one clause there holds every content word the line shares with the typed sentence,
@@ -403,8 +406,21 @@ and recorded.*
 
 Building 6-word runs and whole clauses from a prompt log of that size
 and checking 200 lines against them is nearly all reading the log, so a
-1-line change costs about the same as 200 lines. One lookup pass over the transcripts allows
-punctuation between words and runs several hits in one `grep`.
+1-line change costs about the same as 200 lines.
+
+On a 200-line staged diff in a public repo, with the model sweep skipped:
+- with no wording hit, `wording.awk` takes most of a check,
+  reading HEAD's text as well as the prompts, so it grows with the repo; reading the
+- one 6-word typed run quoted, or a 13-word typed sentence: within the 5 s budget. A true hit
+  is never ruled out by its own session, so it always pays C3.2's step 2.
+
+C3.2's step 2 search, with each run's case-insensitive regex joined into one `grep -E`: in the
+`en_GB.UTF-8` locale it is many times slower than in the C
+reads only the matching lines, from eight greps in parallel, rather than every file
+that holds a match. The order the files are searched in makes no difference, since
+a true hit reads every
+file in any order. Stage 1's cost grows with every line of a repo's history,
+so `tree` over a 2,000-file repo may miss its 30 s budget; not yet measured.
 
 ### E11. Both existing checkers are replaced with nothing lost
 
