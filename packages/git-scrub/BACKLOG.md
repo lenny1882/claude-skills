@@ -446,9 +446,18 @@ lines once, as file<TAB>ms<TAB>string, and each prompt keeps those from other fi
 before its own time, in the same order as before, then runs `lookup.awk` over them;
 paraphrase lines still go through `produced()` per key.
 
-To do: split the loop's time between the per-prompt
-filter and `lookup.awk`, which rebuilds one word stream and every clause's content words
-from the same strings for each prompt; then `wording.awk` and step 1.
+jq's escaping. Most of the loop's time per prompt goes to
+the paraphrase keys' search, nearly all of it in `produced()`'s jq; the rest goes to
+`lookup.awk`. jq 1.6's `gsub("\n"; "\u001e")` takes time that grows much faster than the
+string, so a few long transcript lines take far longer than many lines with
+shorter strings. `produced()` and `produced_tagged()` escape with `@tsv`,
+which jq runs in C, and `lib/untsv.awk` decodes it, newlines to \036. The
+strings are byte for byte the same as with `gsub`, on long transcript lines and
+in the tagged form.
+`lookup.awk` builds clauses only when a paraphrase key is among its keys, since only
+paraphrase keys read them.
+
+To do: split `tree`'s time further, starting with `wording.awk` and step 1.
 
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
