@@ -432,11 +432,10 @@ foreground of the backgrounded command, and stop it with its task id.
 For E10. Over a 2,000-file repo, `tree` is over its 30 s budget with wording off or on;
 E10 has the timings.
 
-Next, for stage 1: build the label check from a function generated at run time, one
-regex literal per label, since the labels include each repo's own `labels.tsv`; use it in
-both `check()` and `redact()`, where the same loop recompiles each label on every line.
-To pass: the suite, the same findings on the planted cases and on the 2,000-file repo,
-and `tree` re-timed.
+Stage 1, **DONE**: `skill/lib/labelfn.awk` writes `lmatch(i, s)` from the
+run's labels file, built-ins and the repo's own `labels.tsv` alike, with each label's ERE
+as a regex literal, `/` escaped; `stage1.awk` takes it as a second `-f` and calls it in
+both `check()` and `redact()`, with the same findings as a per-line compiled check.
 
 To split for wording: the extra time with wording on, between
 `wording.awk`, step 1 (each prompt with a candidate reads its own session's whole

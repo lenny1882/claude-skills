@@ -434,7 +434,7 @@ own. With wording on, step 2 parses its matched transcript lines once and escape
 transcript strings with jq's `@tsv`, not `gsub`, whose time grows much faster than the
 string in jq 1.6; `lookup.awk` builds clauses only for a paraphrase key; `wording.awk`
 tries a clause only where a typed clause's first 5 words begin; one search covers every
-same findings.
+paraphrase key's longest word; and one lookup pass serves every prompt with no
 
 ### E11. Both existing checkers are replaced with nothing lost
 
