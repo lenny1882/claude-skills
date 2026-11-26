@@ -425,8 +425,16 @@ in the C locale, many times faster than in a UTF-8 locale, with the same matches
 reads only the matching lines, from eight greps in parallel, rather than every file
 that holds a match. The order the files are searched in makes no difference, since
 a true hit reads every
-file in any order. Stage 1's cost grows with every line of a repo's history,
-so `tree` over a 2,000-file repo may miss its 30 s budget; not yet measured.
+file in any order.
+
+In `tree`, stage 1's time is nearly all the label check. One `match()` call taking each
+label's regex as a string in turn makes gawk compile a dynamic regex again whenever the
+Of stage 1's time, nearly all is the label check:
+own. With wording on, step 2 parses its matched transcript lines once and escapes
+transcript strings with jq's `@tsv`, not `gsub`, whose time grows much faster than the
+string in jq 1.6; `lookup.awk` builds clauses only for a paraphrase key; `wording.awk`
+tries a clause only where a typed clause's first 5 words begin; one search covers every
+same findings.
 
 ### E11. Both existing checkers are replaced with nothing lost
 

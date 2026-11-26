@@ -418,7 +418,7 @@ than a pipe buffer, which each grep's own output file is there for.
 
 `wording.awk` runs in the C locale, which gives the same candidates and keeps
 the 200-line diff with no hit within
-E10's budget. Open for E10: `tree` over 2,000 files; the write hook's
+E10's budget. Open for E10: `tree` over 2,000 files (item 24); the write hook's
 200-line check and the model sweep's time on a 200-line diff. Also open: item 12.
 `test/e9-tests.sh` runs in `run-tests.sh`.
 
@@ -426,3 +426,22 @@ Running a long test from the Bash tool: each sandboxed command has its own proce
 so `pgrep` there cannot see a run started by another command, and a job left running with
 `&` inside a backgrounded command is killed when that command ends; run it in the
 foreground of the backgrounded command, and stop it with its task id.
+
+## 24. `tree` over 2,000 files — **OPEN**
+
+For E10. Over a 2,000-file repo, `tree` is over its 30 s budget with wording off or on;
+E10 has the timings.
+
+Next, for stage 1: build the label check from a function generated at run time, one
+regex literal per label, since the labels include each repo's own `labels.tsv`; use it in
+both `check()` and `redact()`, where the same loop recompiles each label on every line.
+To pass: the suite, the same findings on the planted cases and on the 2,000-file repo,
+and `tree` re-timed.
+
+To split for wording: the extra time with wording on, between
+`wording.awk`, step 1 (each prompt with a candidate reads its own session's whole
+transcript through jq) and step 2.
+
+The 2,000-file repo is built by copying the tracked files of this repo and two others
+(`git archive HEAD`, files under 200 KB, no images or archives)
+into `copy0/`, `copy1/` and onwards until there are 2,000.
