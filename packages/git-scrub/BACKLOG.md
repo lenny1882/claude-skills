@@ -465,6 +465,11 @@ typed clause, and only at lengths a typed clause has, in the same order. The can
 are byte for byte the same as a full join's on the planted cases, with HEAD's text
 and without.
 
+The paraphrase search. Rather than one `grep -F` per paraphrase key over every
+transcript, one `grep -F -f` searches for every
+key's longest word at once, and each key keeps the lines holding all of its words, so jq
+still reads only lines holding every word (P1's checks).
+
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
 into `copy0/`, `copy1/` and onwards until there are 2,000.

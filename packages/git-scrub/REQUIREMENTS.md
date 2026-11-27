@@ -436,7 +436,7 @@ string in jq 1.6; `lookup.awk` builds clauses only for a paraphrase key; `wordin
 tries a clause only where a typed clause's first 5 words begin; one search covers every
 paraphrase key's longest word; and one lookup pass serves every prompt with no
 paraphrase key.
-first 5 words begin speeds up `wording.awk`.
+for every paraphrase key's longest word, against one per key, cut it further.
 
 ### E11. Both existing checkers are replaced with nothing lost
 
