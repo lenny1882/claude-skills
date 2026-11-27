@@ -457,7 +457,13 @@ in the tagged form.
 `lookup.awk` builds clauses only when a paraphrase key is among its keys, since only
 paraphrase keys read them.
 
-To do: split `tree`'s time further, starting with `wording.awk` and step 1.
+The clause check, **DONE**. Nearly all of `wording.awk`'s time is the clause check, which
+would otherwise join every span of 5 to 40 words at every word position, and nearly
+every join finds no clause.
+It tries a span only where its first 5 words begin a
+typed clause, and only at lengths a typed clause has, in the same order. The candidates
+are byte for byte the same as a full join's on the planted cases, with HEAD's text
+and without.
 
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
