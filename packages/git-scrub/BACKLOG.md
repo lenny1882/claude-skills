@@ -470,6 +470,21 @@ transcript, one `grep -F -f` searches for every
 key's longest word at once, and each key keeps the lines holding all of its words, so jq
 still reads only lines holding every word (P1's checks).
 
+One lookup for the prompts with no paraphrase key. Re-reading `runstrings` for each prompt
+is a large part of step 2's loop.
+`lib/lookup-runs.awk` reads `runstrings` once for the prompts with no paraphrase key
+left, and tests each prompt's keys against the same text `lookup.awk` built from its
+strings, in the same order, so it rules out the same keys. The prompts with a paraphrase
+key keep the per-prompt path, since their run keys are tested against the paraphrase lines
+too. `test/wording-tests.sh` adds O3: a typed run held only in another session, in a
+prompt with no paraphrase key, is not reported and that transcript is read; with the
+transcript removed it is reported. With `lookup-runs.awk` made to hold nothing, O3's first
+check fails.
+
+To do: the paraphrase keys' filter lowercases all matched lines once per key, most of
+that part's time; one filter for every key at once would
+remove most of it.
+
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
 into `copy0/`, `copy1/` and onwards until there are 2,000.
