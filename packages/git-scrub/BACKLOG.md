@@ -240,8 +240,9 @@ hits, longer runs miss quotes, and a floor of 6 catches nothing runs of 6 don't.
 
 ## 15. Push, tree, hooks and lookup (E2, E8 except a rewrite, C2.1, C2.2, C6.2, C6.3, C8.3, C8.4, C8.6, C8.7, P2)
 
-`git scrub push` checks each pushed tip's tree, and each new commit's added lines, message
-and identity unless it is on the passed list under the config's current hash; a deleted
+`git scrub push` checks each new commit's identity, and its added lines and message unless
+it is on the passed list under the config's current hash (not the
+pushed tip's tree); a deleted
 ref is skipped. `git scrub tree` reads the commit through `git grep --null`. `enable`
 installs `pre-commit`, `commit-msg`, `post-commit` and `pre-push`, chained to the repo's
 own hooks in `.git/hooks` or, where `core.hooksPath` is set, from a hooks directory of its
@@ -484,6 +485,10 @@ check fails.
 To do: the paraphrase keys' filter lowercases all matched lines once per key, most of
 that part's time; one filter for every key at once would
 remove most of it.
+
+A push reads only its new commits, not the tip's tree (C2.1), so this
+time is paid only by `git scrub tree` run by hand. A push is fast when every new
+commit passed its hooks, and checks only the added lines of one that did not.
 
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)

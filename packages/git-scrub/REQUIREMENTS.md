@@ -102,8 +102,10 @@ throwaway branch adding a line matching a pattern, and a commit there made with
 `GIT_AUTHOR_EMAIL=someone@{.}example.com`. A push of clean commits by the configured identity
 goes through. A branch deletion is not checked.*
 
-- **C2.1 What a push sends.** `pre-push` checks, for each ref: the tip's tree, and each new
-  commit's added lines, message, author and committer. New commits are `<tip> --not
+- **C2.1 What a push sends.** `pre-push` checks, for each ref, each new commit's added
+  lines, message, author and committer. The tip's tree is not read: every line in it came
+  in through some commit, which was checked at commit time, at an earlier push, or as a
+  new commit here. New commits are `<tip> --not
   <remote sha>`, or `<tip> --not --remotes` for a new branch. A deleted ref is skipped.
   `git scrub push [<tip> <rev-list args>]` runs the same by hand. Figures (E5) are
   checked at commit only: at push, HEAD already holds the figures being pushed.
@@ -365,8 +367,8 @@ commit the push sends is checked again.*
   each hook leaves a mark under the repo's git directory when it passes, and
   `post-commit` records the new commit only when both marks are for its tree and the
   current config. At push
-  (C2.1) the tip's tree is always checked; a new commit is skipped only when it is on
-  that list under the config's current hash. Commits made with `--no-verify`, by a rebase
+  (C2.1) a new commit's lines and message are skipped only when it is on that list under
+  the config's current hash. Commits made with `--no-verify`, by a rebase
   or a merge, or in a clone without the hooks, are not on it and are checked.
 - **C8.7 Enabled per repo, chained to the repo's own hooks.** `git scrub enable` changes
   only the repo it runs in, never the global git config. Where the repo already has a
@@ -436,6 +438,9 @@ string in jq 1.6; `lookup.awk` builds clauses only for a paraphrase key; `wordin
 tries a clause only where a typed clause's first 5 words begin; one search covers every
 paraphrase key's longest word; and one lookup pass serves every prompt with no
 paraphrase key.
+
+A push reads only its new commits (C2.1), so this budget is for `git scrub tree` alone: on
+any repo, with wording on, a push costs far less than `tree`
 
 ### E11. Both existing checkers are replaced with nothing lost
 
