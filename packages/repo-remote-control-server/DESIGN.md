@@ -431,6 +431,9 @@ That also avoids both unit-file faults described there. In detail:
 - `[path]` is relative to `~/repos`; an absolute path is used as given;
   no path means
   `~/repos`.
+- While it clones, `rrcd clone` writes `cloning <url> into <dest>` and git's
+  progress to stderr, which `--progress` keeps on when stderr is not a
+  terminal (Claude's Bash tool). Stdout carries only the repo path and URL.
 
 Bitbucket is moving Git-over-SSH to `ssh.bitbucket.org`, and
 `bitbucket.org` becomes HTTPS-only.
