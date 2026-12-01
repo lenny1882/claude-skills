@@ -258,7 +258,10 @@ cmdClone() {
 	[ -n "$other" ] && note "note: $other has the same folder name, so the app will list both as environment \"$folder\". rrcd clone --name <folder> avoids that. Hand out the URL, not the name."
 
 	mkdir -p "$parent"
-	git clone -q "$url" "$dest" || die "could not clone $url"
+	note "cloning $url into $dest"
+	# progress on stderr even when it isn't a terminal (Claude's Bash tool);
+	# stdout stays the repo path and URL
+	git clone --progress "$url" "$dest" || die "could not clone $url"
 	cmdStart "$dest" ${startArgs[@]+"${startArgs[@]}"}
 }
 

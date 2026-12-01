@@ -469,6 +469,9 @@ exists so the `claude` process outlives the `rrc` call that started it, and
 - `[path]` is relative to `~/repos` (for example `client_x`, matching
   Bitbucket projects); an absolute path is used as given; no path means
   `~/repos`.
+- While it clones, `rrcd clone` writes `cloning <url> into <dest>` and git's
+  progress to stderr, which `--progress` keeps on when stderr is not a
+  terminal (Claude's Bash tool). Stdout carries only the repo path and URL.
 
 Bitbucket moves Git-over-SSH to `ssh.bitbucket.org` by 12 Nov 2026, and
 `bitbucket.org` becomes HTTPS-only.

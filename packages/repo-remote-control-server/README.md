@@ -25,6 +25,9 @@ On the box, over SSH or from the orchestrator Claude session through the
 skill:
 
     $ rrcd clone shop client_acme
+    cloning git@ssh.bitbucket.org:<workspace>/shop.git into /home/me/repos/client_acme/shop
+    Cloning into '/home/me/repos/client_acme/shop'...
+    Receiving objects: 100% (412/412), 96.10 KiB | 1.20 MiB/s, done.
     /home/me/repos/client_acme/shop
     https://claude.ai/code?environment=env_01EXAMPLE1
 
