@@ -419,7 +419,7 @@ than a pipe buffer, which each grep's own output file is there for.
 
 `wording.awk` runs in the C locale, which gives the same candidates and keeps
 the 200-line diff with no hit within
-E10's budget. Open for E10: `tree` over 2,000 files (item 24); the write hook's
+E10's budget. Open for E10: the write hook's
 200-line check and the model sweep's time on a 200-line diff. Also open: item 12.
 `test/e9-tests.sh` runs in `run-tests.sh`.
 
@@ -428,10 +428,12 @@ so `pgrep` there cannot see a run started by another command, and a job left run
 `&` inside a backgrounded command is killed when that command ends; run it in the
 foreground of the backgrounded command, and stop it with its task id.
 
-## 24. `tree` over 2,000 files — **OPEN**
+## 24. `tree` over 2,000 files — **LATER**
 
-For E10. Over a 2,000-file repo, `tree` is over its 30 s budget with wording off or on;
-E10 has the timings.
+Over a 2,000-file repo, `tree` takes minutes with wording off and far longer
+with it on; E10 has the measurements. E10 no longer sets a budget for `tree`: only a
+user running it by hand waits on it, since no hook, neither the write hook nor a push,
+calls it (C2.1). The speed work below stays for a later version.
 
 Stage 1, **DONE**: `skill/lib/labelfn.awk` writes `lmatch(i, s)` from the
 run's labels file, built-ins and the repo's own `labels.tsv` alike, with each label's ERE

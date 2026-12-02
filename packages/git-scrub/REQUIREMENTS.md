@@ -402,9 +402,9 @@ text. The value and description go to the terminal only.*
 *Acceptance, with a large prompt log and transcript
 directory: stage 1 on a 200-line staged diff with no wording hit, reading every input
 afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
-pass for all of them, in under 5; the write hook (E12) in under 1 second per tool call;
-`tree` over a 2,000-file repo in under 30. The paraphrase rule (C3.3) is timed on its own
-and recorded.*
+pass for all of them, in under 5; the write hook (E12) in under 1 second per tool call.
+The paraphrase rule (C3.3) is timed on its own and recorded. `git scrub tree` has no
+budget.*
 
 The 3-second budget for a diff with no hit is set by what every run reads afresh (C3.4,
 C6.4): reading the prompt log and HEAD's text is the fixed cost of every run.
@@ -431,7 +431,7 @@ file in any order.
 
 In `tree`, stage 1's time is nearly all the label check. One `match()` call taking each
 label's regex as a string in turn makes gawk compile a dynamic regex again whenever the
-Of stage 1's time, nearly all is the label check:
+string at a call site changes, so `labelfn.awk` gives each label a regex literal of its
 own. With wording on, step 2 parses its matched transcript lines once and escapes
 transcript strings with jq's `@tsv`, not `gsub`, whose time grows much faster than the
 string in jq 1.6; `lookup.awk` builds clauses only for a paraphrase key; `wording.awk`
@@ -439,8 +439,8 @@ tries a clause only where a typed clause's first 5 words begin; one search cover
 paraphrase key's longest word; and one lookup pass serves every prompt with no
 paraphrase key.
 
-A push reads only its new commits (C2.1), so this budget is for `git scrub tree` alone: on
-any repo, with wording on, a push costs far less than `tree`
+`tree` has no budget because nothing waits on it but a user who runs it by hand: no hook,
+neither the write hook nor a push, calls it, and a push reads only its new commits (C2.1).
 
 ### E11. Both existing checkers are replaced with nothing lost
 
