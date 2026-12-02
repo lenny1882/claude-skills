@@ -4,8 +4,16 @@
 #   1 stop      stop words (C3.3), # lines skipped
 #   2 prompts   ms<TAB>session<TAB>text, one typed prompt per line, oldest first;
 #               newlines in the text are \036 (C3.1)
-#   3 head      every tracked line at HEAD; words on many of its lines don't count (C3.3)
-#   4 lines     where<TAB>text
+#   3 lines     where<TAB>text, read first only for the words the paraphrase rule asks about
+#   4 head      tracked lines at HEAD; words on many of its lines don't count (C3.3).
+#               Only the words of the lines' clauses are counted. A sentence word no line
+#               holds is taken as not common: that can only index a sentence that could
+#               never be reported, since a report needs 4 shared words that are not common. With -v headlines=N, only the lines
+#               holding one of those words, N being how many lines HEAD has. With
+#               -v headwords=1, already lower case with every character but a-z, 0-9, '
+#               and newline turned to a space.
+# Variables also: wantonly=1 prints those words and stops before file 4.
+#   5 lines     where<TAB>text, again, checked
 # Variables: runlen (C3.6, default 6), floor (C3.5, default 5).
 # Output, one line per candidate hit:
 #   where<TAB>category<TAB>detail<TAB>kind<TAB>key<TAB>prompt number
@@ -14,6 +22,7 @@
 # before that prompt (C3.2).
 
 BEGIN { FS = "\n"; if (!runlen) runlen = 6; if (!floor) floor = 5 }
+END { if (wantonly) for (k in want) print k }
 
 ARGIND == 2 {
   t = index($0, "\t"); rest = substr($0, t + 1); t2 = index(rest, "\t")
@@ -29,9 +38,22 @@ ARGIND == 2 {
   }
   next
 }
+ARGIND == 3 { m = clauses(substr($0, index($0, "\t") + 1), cl); for (k = 1; k <= m; k++) { nx = split(content(cl[k]), x, " "); for (i = 1; i <= nx; i++) want[x[i]] = 1 } next }
 ARGIND == 1 { if ($0 !~ /^#/) { n = split($0, x, /[[:space:]]+/); for (i = 1; i <= n; i++) if (x[i] != "") stop[x[i]] = 1 } next }
-ARGIND == 3 { nh++; s = content($0); n = split(s, x, " "); for (i = 1; i <= n; i++) freq[x[i]]++; next }
-ARGIND == 4 {
+ARGIND == 4 && wantonly { exit }
+ARGIND == 4 {   # as content(), without the sort, for wanted words only
+  if (!headlines) nh++
+  if (headwords) n = split($0, x, " ")   # already lower case, split as words() splits
+  else { t = tolower($0); gsub(/[^a-z0-9']+/, " ", t); n = split(t, x, " ") }
+  delete seen
+  for (i = 1; i <= n; i++) {
+    y = x[i]; L = length(y); z = (L > 4 && substr(y, L) == "s") ? substr(y, 1, L - 1) : y
+    if (!(z in want) || (z in seen) || (y in stop) || L < 3 || y ~ /^[0-9]+$/) continue
+    seen[z] = 1; freq[z]++
+  }
+  next
+}
+ARGIND == 5 {
   if (!built) build()
   t = index($0, "\t"); where = substr($0, 1, t - 1); text = substr($0, t + 1)
   check(where, text); next
@@ -39,7 +61,7 @@ ARGIND == 4 {
 
 function build(   lim, k, n, x, i, s) {
   built = 1
-  lim = int(nh / 300); if (lim < 5) lim = 5
+  lim = int((headlines ? headlines : nh) / 300); if (lim < 5) lim = 5
   for (k in freq) if (freq[k] > lim) common[k] = 1
   for (k = 1; k <= ns; k++) {
     n = split(sraw[k], x, " "); s = ""; size[k] = 0

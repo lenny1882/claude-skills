@@ -456,6 +456,12 @@ neither the write hook nor a push, calls it, and a push reads only its new commi
 On a copy of claude-skills (284 files, 35,156 text lines), with wording on, a push takes 1 s
 when every new commit passed its hooks, where `tree` there takes 93 s.
 
+The write hook, with a 3.1 MB prompt log (12,230 prompts) and 1.1 GB of transcripts, on a
+200-line change in a scratch repo: 2,291 to 2,525 ms over ten runs reading every prompt;
+670 to 756 ms reading only the prompts that could give a candidate (BACKLOG item 25). The
+commit check over claude-skills' last 30 commits' added lines: median 2,882 ms before,
+1,360 ms after, with the same output for every commit.
+
 ### E11. Both existing checkers are replaced with nothing lost
 
 *Acceptance: D3 passes; the public repo's `.git/hooks/sanitise/` and its two hook files are

@@ -174,17 +174,50 @@ message_lines() { # FILE [PREFIX]
 }
 
 # E3, C3.1: every typed prompt, as ms<TAB>session<TAB>text, oldest first. Pasted text is
-# never read; newlines become \036.
-prompts() {
-  local f extra
+# never read; newlines become \036. With LINES, only the prompts that could give a wording
+# candidate for them (prompt-keys.awk): the log is searched for each candidate's rarest
+# words, counted in the log first, and only the lines found are read. A run over more
+# than 20,000 lines reads every prompt, as its words would be most of the language.
+prompts() { # [LINES]
+  local f extra filter=0 pk
   extra=$(setting prompt_logs "")
+  pk=(-v runlen="$(setting run_length 6)" -v floor="$(setting clause_floor 5)" -f "$LIB/prompt-keys.awk" "$LIB/stop.txt")
+  if [ -n "${1:-}" ] && [ "$(wc -l < "$1")" -le 20000 ]; then
+    filter=1
+    LC_ALL=C gawk -v mode=words "${pk[@]}" "$1" > "$work/pwords" || die "the prompt filter failed"
+  fi
   for f in "$CDIR/history.jsonl" ${extra//,/ }; do
     [ -s "$f" ] && [ -r "$f" ] || die "wording is on but the prompt log $f is missing, unreadable or empty"
-    jq -R -r '(fromjson? // empty) | select(type == "object" and (.display | type) == "string")
-      | [(.timestamp | tostring), (.sessionId // "" | tostring),
-         (.display | gsub("\\[Pasted text #[0-9]+[^\\]]*\\]"; " ") | gsub("\t"; " ") | gsub("\n"; "\u001e"))]
-      | join("\t")' "$f"
+    if [ "$filter" = 1 ]; then
+      # The log must still hold prompts in the form read here, or a changed format would
+      # pass every line unread.
+      [ -n "$(head -n 200 -- "$f" | prompt_rows)" ] || die "no prompt could be read from $f"
+      # pwords leaves out stop words, so it can be empty while a window of stop words is
+      # still to be searched for: ppick decides.
+      # Only the display field is ever read, so only it is counted and searched: the JSON
+      # around it holds timestamps, ids and paths on every line. In a JSON string every
+      # quote is escaped, so this match is the field and nothing else. Its escapes become
+      # spaces and it is split into words as wording.awk splits text (C locale, a-z, 0-9
+      # and '), so the searches below are for whole words.
+      LC_ALL=C "$GREP" -n -o '"display":"\([^"\\]\|\\.\)*"' -- "$f" \
+        | LC_ALL=C sed -E 's/^([0-9]+):"display":"/\1\t/; s/"$//; s/\\(u[0-9a-fA-F]{4}|.)/ /g' \
+        | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c "a-z0-9'\t\n" ' ' > "$work/pdisp"
+      cut -f2- "$work/pdisp" | { LC_ALL=C "$GREP" -o -w -F -f "$work/pwords" || [ $? = 1 ]; } \
+        | LC_ALL=C gawk '{ c[$0]++ } END { for (k in c) print c[k], k }' > "$work/pcounts"
+      LC_ALL=C gawk -v mode=pick "${pk[@]}" "$1" "$work/pcounts" > "$work/ppick" || die "the prompt filter failed"
+      { LC_ALL=C "$GREP" -w -F -f <(sed 'p; s/$/s/' "$work/ppick") -- "$work/pdisp" || [ $? = 1 ]; } \
+        | LC_ALL=C gawk -v mode=filter "${pk[@]}" "$1" "$work/pcounts" - > "$work/pnums"
+      LC_ALL=C gawk 'NR == FNR { want[$1] = 1; next } FNR in want' "$work/pnums" "$f" | prompt_rows
+    else
+      prompt_rows < "$f"
+    fi
   done | sort -s -n -k1,1
+}
+prompt_rows() {
+  jq -R -r '(fromjson? // empty) | select(type == "object" and (.display | type) == "string")
+    | [(.timestamp | tostring), (.sessionId // "" | tostring),
+       (.display | gsub("\\[Pasted text #[0-9]+[^\\]]*\\]"; " ") | gsub("\t"; " ") | gsub("\n"; "\u001e"))]
+    | join("\t")'
 }
 
 # C3.2: what Claude, its tools and subagents produced before MS, from the files given,
@@ -230,17 +263,25 @@ transcript_lines() { # OUT grep-args...
 # found.
 wording() { # LINES
   [ -d "$PROJ" ] && [ -r "$PROJ" ] || die "wording is on but the transcript folder $PROJ is missing or unreadable"
-  [ -s "$work/prompts" ] || prompts > "$work/prompts" || exit 2
-  [ -s "$work/prompts" ] || die "wording is on but no prompt could be read from $CDIR/history.jsonl"
-  LC_ALL=C gawk -v runlen="$(setting run_length 6)" -v floor="$(setting clause_floor 5)" -f "$LIB/wording.awk" \
-    "$LIB/stop.txt" "$work/prompts" "$work/head" "$1" > "$work/cands" || die "the wording check failed"
+  # The prompts that could give a candidate for these lines; prompt numbers below count
+  # within them, in the same order as every prompt.
+  prompts "$1" > "$work/wprompts" || exit 2
+  [ -s "$work/wprompts" ] || return 0
+  # HEAD's lines holding a word the check will ask about, and how many lines HEAD has.
+  local wa=(-v runlen="$(setting run_length 6)" -v floor="$(setting clause_floor 5)" -f "$LIB/wording.awk" "$LIB/stop.txt" "$work/wprompts" "$1")
+  LC_ALL=C gawk -v wantonly=1 "${wa[@]}" /dev/null > "$work/want" || die "the wording check failed"
+  : > "$work/headw"
+  # Split as wording.awk splits, then a whole-word search for each word and its plural.
+  [ -s "$work/want" ] && { LC_ALL=C tr 'A-Z' 'a-z' < "$work/head" | LC_ALL=C tr -c "a-z0-9'\n" ' ' \
+    | { LC_ALL=C "$GREP" -w -F -f <(sed 'p; s/$/s/' "$work/want") || [ $? = 1 ]; }; } > "$work/headw"
+  LC_ALL=C gawk -v headlines="$(wc -l < "$work/head")" -v headwords=1 "${wa[@]}" "$work/headw" "$1" > "$work/cands" || die "the wording check failed"
   [ -s "$work/cands" ] || return 0
   : > "$work/ruled"
   local pid ms session files key pat k sep
   # 1. Each prompt's own session and its subagents. The keys it leaves go to step 2.
   : > "$work/left.all"
   for pid in $(cut -f6 "$work/cands" | sort -un); do
-    IFS=$'\t' read -r ms session _ < <(sed -n "${pid}p" "$work/prompts")
+    IFS=$'\t' read -r ms session _ < <(sed -n "${pid}p" "$work/wprompts")
     gawk -F'\t' -v p="$pid" '$6 == p { print $4 "\t" $5 }' "$work/cands" | sort -u > "$work/keys"
     find "$PROJ" \( -path "*/$session.jsonl" -o -path "*/$session/subagents/*.jsonl" \) -type f 2>/dev/null | sort -u > "$work/own.$pid"
     mapfile -t files < "$work/own.$pid"
@@ -272,14 +313,14 @@ wording() { # LINES
   if [ -s "$work/runleft" ]; then
     : > "$work/jobs"; : > "$work/own"
     for pid in $(cut -f1 "$work/runleft" | sort -un); do
-      IFS=$'\t' read -r ms _ < <(sed -n "${pid}p" "$work/prompts")
+      IFS=$'\t' read -r ms _ < <(sed -n "${pid}p" "$work/wprompts")
       gawk -F'\t' -v p="$pid" -v ms="$ms" '$1 == p { print p "\t" ms "\t" $2 "\t" $3 }' "$work/runleft" >> "$work/jobs"
       gawk -v p="$pid" '{ print p "\t" $0 }' "$work/own.$pid" >> "$work/own"
     done
     gawk -f "$LIB/lookup-runs.awk" "$work/jobs" "$work/own" "$work/runstrings" >> "$work/ruled"
   fi
   for pid in $(cat "$work/parapids"); do
-    IFS=$'\t' read -r ms session _ < <(sed -n "${pid}p" "$work/prompts")
+    IFS=$'\t' read -r ms session _ < <(sed -n "${pid}p" "$work/wprompts")
     gawk -F'\t' -v p="$pid" '$1 == p { print $2 "\t" $3 }' "$work/left.all" > "$work/left"
     { gawk -F'\t' '$1 != "para"' "$work/left" | /usr/bin/grep -q . \
         && gawk -F'\t' -v ms="$ms" 'ARGIND == 1 { own[$0] = 1; next } !($1 in own) && $2 + 0 < ms + 0 { print substr($0, length($1) + length($2) + 3) }' "$work/own.$pid" "$work/runstrings"
@@ -308,7 +349,11 @@ prepare() {
   figures=$(setting figures 0)
   words=$(setting wording "$(setting public 0)")   # E3: opt-in, on by default in a public repo
   values > "$work/values" || exit 2
-  cat "${DICTS[@]}" 2>/dev/null > "$work/dict"
+  # Only the dictionary lines stage 1 can ask about: each value whole and each of its parts.
+  gawk '{ v = tolower(substr($0, index($0, "\t") + 1)); gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); if (v != "") print v
+          n = split(v, p, /[[:space:]._-]+/); for (j = 1; j <= n; j++) if (p[j] != "") print p[j] }' "$work/values" | sort -u > "$work/dwant"
+  : > "$work/dict"
+  [ -s "$work/dwant" ] && { "$GREP" -h -x -F -i -f "$work/dwant" -- "${DICTS[@]}" 2>/dev/null > "$work/dict" || true; }
   cat "$LIB/common.txt" "$cfg/common.txt" 2>/dev/null > "$work/common"
   cat "$cfg/allow.txt" 2>/dev/null > "$work/allow"
   labels > "$work/labels"
@@ -328,7 +373,7 @@ scan() { # MODE LINES
   case $mode in staged|message|text) fig=$figures ;; esac
   gawk -v mode="$mode" -v figures="$fig" -f "$LIB/stage1.awk" -f "$work/labels.awk" \
     "$work/values" "$work/dict" "$work/common" "$work/allow" "$work/labels" "$work/msglines" \
-    "$work/head" "$lines" >> "$work/found" || die "stage 1 failed"
+    "$([ "$fig" = 1 ] && echo "$work/head" || echo /dev/null)" "$lines" >> "$work/found" || die "stage 1 failed"   # HEAD only for figures (E5)
   if [ -s "$cfg/patterns.ere" ]; then   # ERE sources, matched case-insensitively (C1.2)
     cut -f2- "$lines" | "$GREP" -n -o -i -E -f <(gawk '!/^#/ && NF' "$cfg/patterns.ere") \
       | gawk -F: 'ARGIND == 1 { v = $0; gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); if (v != "" && v !~ /^#/) allow[tolower(v)] = 1; next }
