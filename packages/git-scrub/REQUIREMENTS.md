@@ -442,6 +442,9 @@ paraphrase key.
 `tree` has no budget because nothing waits on it but a user who runs it by hand: no hook,
 neither the write hook nor a push, calls it, and a push reads only its new commits (C2.1).
 
+The write hook and the commit check read only the prompts that could give a candidate
+(BACKLOG item 25), with the same output as reading every prompt.
+
 ### E11. Both existing checkers are replaced with nothing lost
 
 *Acceptance: D3 passes; the public repo's `.git/hooks/sanitise/` and its two hook files are

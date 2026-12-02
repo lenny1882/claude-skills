@@ -495,3 +495,28 @@ commit passed its hooks, and checks only the added lines of one that did not.
 The 2,000-file repo is built by copying the tracked files of this repo and two others
 (`git archive HEAD`, files under 200 KB, no images or archives)
 into `copy0/`, `copy1/` and onwards until there are 2,000.
+
+## 25. Check speed: start from the lines being checked — **OPEN** for E10's write hook
+
+Built, without a cache (C3.4):
+- `skill/lib/prompt-keys.awk` and `prompts LINES`: the prompt log's display fields are taken
+  with one grep; the words of the lines' 5-word windows and clauses are counted there; each
+  window is searched for by its rarest word, each clause of 4+ content words by its p - 3
+  rarest; only the log lines found, and holding every word of a window or 4 of a clause,
+  are read. A run over more than 20,000 lines reads every prompt.
+- `wording.awk` counts HEAD's words only for the lines' clause words, over HEAD's lines
+  holding one (whole-word grep after `tr` splits them as `words()` does).
+- `stage1.awk` gets only the dictionary words a value could be, and HEAD only when figures
+  are on.
+
+E10 has the timings.
+
+Open:
+- No test of its own yet, and none seen failing first (D2).
+- The filter's search words can be single letters or other words in most prompts, so the
+  search returns most of the log: count and search whole words of the split display field.
+- C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
+  the whole session; the paraphrase loop lower-cases the matched lines once per key.
+- `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
+  once per 400-line batch.
+- HEAD's text is read on every check, whether or not the check needs it.

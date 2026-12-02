@@ -17,7 +17,10 @@
 BEGIN { FS = "\n" }
 
 ARGIND == 1 { t = index($0, "\t"); rawkind[++nraw] = substr($0, 1, t - 1); rawval[nraw] = substr($0, t + 1); next }
-ARGIND == 2 { dict[tolower($0)] = 1; next }
+# Only the dictionary words a value could be: each value whole and each of its parts
+# (build() asks the dictionary about nothing else).
+ARGIND == 2 && FNR == 1 { for (i = 1; i <= nraw; i++) { v = tolower(rawval[i]); gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); dwant[v] = 1; n = split(v, parts, /[[:space:]._-]+/); for (j = 1; j <= n; j++) dwant[parts[j]] = 1 } }
+ARGIND == 2 { dw = tolower($0); if (dw in dwant) dict[dw] = 1; next }
 ARGIND == 3 { if ($0 !~ /^#/) { n = split(tolower($0), w, /[[:space:]]+/); for (i = 1; i <= n; i++) if (w[i] != "") common[w[i]] = 1 } next }
 ARGIND == 4 { v = $0; gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); if (v != "" && v !~ /^#/) allow[tolower(v)] = 1; next }
 ARGIND == 5 {
