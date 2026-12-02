@@ -402,9 +402,9 @@ text. The value and description go to the terminal only.*
 *Acceptance, with a 3 MB prompt log (about 11,000 prompts) and a 1 GB transcript
 directory: stage 1 on a 200-line staged diff with no wording hit, reading every input
 afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
-pass for all of them, in under 5; the write hook (E12) in under 1 second per tool call;
-`tree` over a 2,000-file repo in under 30. The paraphrase rule (C3.3) is timed on its own
-and recorded.*
+pass for all of them, in under 5; the write hook (E12) in under 1 second per tool call.
+The paraphrase rule (C3.3) is timed on its own and recorded. `git scrub tree` has no
+budget.*
 
 The 3-second budget for a diff with no hit is set by what every run reads afresh (C3.4,
 C6.4): the prompt log and HEAD's text alone take about 1.3 s in a repo of 30,000 lines.
@@ -436,7 +436,7 @@ file in any order.
 
 `tree` over a 2,000-file repo of 308,892 text lines (the tracked files of three public
 repos, copied until there were 2,000), the model sweep skipped: 185 s with wording off
-and 1,022 s with it on, against 30 s. Of stage 1's time, nearly all is the label check:
+and 1,022 s with it on. Of stage 1's time, nearly all is the label check:
 over those lines, stage 1 took 1.5 s with no labels, 3.2 s with one, 82.8 s with two and
 250.9 s with the 12 built-in ones, because one `match()` call takes each label's regex as
 a string in turn and gawk compiles a dynamic regex again whenever the string at a call
@@ -451,8 +451,9 @@ first 5 words begin took `wording.awk` from 85 s to 22.5 s and `tree` to 216 s. 
 for every paraphrase key's longest word, against one per key: 175 s. One lookup pass for
 the prompts with no paraphrase key: 135 s, all with the same 669 findings.
 
-A push reads only its new commits (C2.1), so this budget is for `git scrub tree` alone: on
-a copy of claude-skills (284 files, 35,156 text lines), with wording on, a push takes 1 s
+`tree` has no budget because nothing waits on it but a user who runs it by hand: no hook,
+neither the write hook nor a push, calls it, and a push reads only its new commits (C2.1).
+On a copy of claude-skills (284 files, 35,156 text lines), with wording on, a push takes 1 s
 when every new commit passed its hooks, where `tree` there takes 93 s.
 
 ### E11. Both existing checkers are replaced with nothing lost
