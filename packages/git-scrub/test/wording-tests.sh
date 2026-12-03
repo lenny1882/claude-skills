@@ -151,6 +151,16 @@ git -C "$R" rm -q --cached -r --ignore-unmatch cases; git -C "$R" add common.md;
 got=$(o K8 'A keeper trimmed the lantern while a gull circled the lighthouse beacon.')
 [ -z "$got" ] && ok "K8 (C3.3): words common in HEAD don't count towards a paraphrase" || no "K8 (C3.3): words common in HEAD don't count" "got: $got"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases; git -C "$R" reset -q --hard HEAD~1
+# K9 (C3.7): K1's line already committed is not reported when a commit repeats it, and
+# tree, which checks the committed text itself, still reports it.
+printf '%s\n' 'The copper kettle whistles loudly on the stove every evening.' > "$R/kept.md"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases; git -C "$R" add kept.md; git -C "$R" commit -qm kept
+got=$(o K9 'Moved here: the copper kettle whistles loudly on the stove every evening.')
+same_set "$got" "close to wording" && ok "K9 (C3.7): a run and clause already committed are not reported again, a paraphrase is" || no "K9 (C3.7): only the paraphrase reported" "got: ${got:-pass}"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases
+(cd "$R" && "$GS" tree) >"$TMP/k9.err" 2>&1; rc=$?
+/usr/bin/grep -q ' kept\.md:1  \[wording\]' "$TMP/k9.err" && ok "K9 (C3.7): tree still reports the committed run" || no "K9 (C3.7): tree reports kept.md" "exit $rc: $(head -3 "$TMP/k9.err")"
+git -C "$R" reset -q --hard HEAD~1
 printf 'public=1\n' > "$cfg/settings"
 jq -c '{text: .display, ts: .timestamp}' "$CLAUDE_DIR/history.jsonl" > "$TMP/history.other"; mv "$TMP/history.other" "$CLAUDE_DIR/history.jsonl"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases; printf '%s\n' 'The copper kettle whistles loudly on the stove every evening.' > "$R/cases/K5.md"; git -C "$R" add cases/K5.md

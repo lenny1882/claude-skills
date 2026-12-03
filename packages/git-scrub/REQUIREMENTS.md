@@ -177,6 +177,14 @@ length and the floor kept or changed on that count.*
   shorter length adds only false hits. *A run of 8, as the commit checker uses, misses
   a quote broken across a line and a 6-word question; D3 lists it as an intended
   difference.*
+- **C3.7 Text already committed is not new.** At commit, at push and in the write hook
+  (E12), a run (C3.6) or whole clause (C3.5) that a line of HEAD's tracked text already
+  holds is not reported: it was checked when it was committed, or by `git scrub history`
+  when the repo was set up, so moving, copying or re-wrapping it is not new wording. A
+  paraphrase (C3.3) is still reported. `history` and `tree` check the committed text
+  itself and keep every hit. This is BACKLOG item 12.
+  *Unlike the commit checker, which reports
+  such a line again.*
 - **C3.5 Whole-clause rule.** Each typed clause of 5 words or more, lowercased, with
   punctuation removed and spaces collapsed, except a clause that is not the owner's under C3.2.
   A line is refused when, normalised the same way, it holds one of them
