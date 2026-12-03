@@ -533,9 +533,16 @@ A staged check with no finding reads every prompt for the model sweep, so K1's a
 K4's read checks also check that a filler prompt is not read; without it, the faults
 above that stop K4 being reported would still pass its read check.
 
+The model sweep reads every prompt, for the owner's wording in its own prompt, only when
+it runs: `staged`, `message`, `push` and `history --sweep` read them before calling it,
+even with `sweep=0`, `SWEEP_SKIP=1` or no categories. K6 checks it: with `sweep=0`, a line
+with no finding is not reported and no filler prompt is read. Faults and the checks
+they fail:
+- The read before the sweep is called: K6's read check.
+- The read removed from the sweep: "the owner's related wording is sent with its value
+  removed".
+
 Open:
-- A staged check with no finding reads every prompt (`staged`, for the sweep) even when
-  `sweep=0`, where the sweep reads none.
 - The filter's search words can be single letters or other words in most prompts, so the
   search returns most of the log: count and search whole words of the split display field.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
