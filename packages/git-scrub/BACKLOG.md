@@ -97,7 +97,7 @@ line parses: prompts/history.jsonl", 67 passed and 3 failed.
 
 `shellcheck` is not installed on this machine, so D9 is not yet run over these scripts.
 
-## 12. Cut E3's remaining false hits in code — **OPEN, raised 25 Nov 2026**
+## 12. Cut E3's remaining false hits in code — **DONE 3 Dec 2026** for C3.7
 
 For E3 and E12. Checking the two public repos' recent commits with C3.1 and C3.2 as now
 written, the remaining false hits are lines of shell and Python code and of plan text that
@@ -114,6 +114,15 @@ written as prose: a `curl` command line in `skill/bin/git-scrub`, a `claude plug
 line in a Docker test script, a list of stock phrases in `test/cases/make-corpus.sh`, a
 `git scrub history` usage step in SKILL.md, and a README sentence naming the acceptance
 criteria and definition of done. None was a paraphrase finding.
+
+Built as C3.7: at commit, at push and in the write hook, a run or clause a line of HEAD's
+tracked text already holds is not reported; a paraphrase still is; `history` and `tree`
+keep every hit, as they check that text itself. `test/wording-tests.sh` adds K9: K1's line
+committed, then repeated in a new file, gives only the paraphrase finding, and `tree`
+still reports the committed line as wording. The suite: 223 passed, 1 failed, E4's check
+with the real `claude`, left out of this run. Seen failing first: the code before C3.7
+failed K9's first check, reporting the run again; the skip applied in `tree` and
+`history` too failed K9's second check and "C7.3: wording listed, not clean".
 
 ## 7. Move the public repo onto git-scrub — **OPEN, raised 14 Nov 2026**
 

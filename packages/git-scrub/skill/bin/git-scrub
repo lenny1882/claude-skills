@@ -261,7 +261,7 @@ transcript_lines() { # OUT grep-args...
 
 # E3: candidate hits from wording.awk over LINES, less those C3.2 rules out, appended to
 # found.
-wording() { # LINES
+wording() { # LINES [MODE]
   [ -d "$PROJ" ] && [ -r "$PROJ" ] || die "wording is on but the transcript folder $PROJ is missing or unreadable"
   # The prompts that could give a candidate for these lines; prompt numbers below count
   # within them, in the same order as every prompt.
@@ -276,6 +276,18 @@ wording() { # LINES
     | { LC_ALL=C "$GREP" -w -F -f <(sed 'p; s/$/s/' "$work/want") || [ $? = 1 ]; }; } > "$work/headw"
   LC_ALL=C gawk -v headlines="$(wc -l < "$work/head")" -v headwords=1 "${wa[@]}" "$work/headw" "$1" > "$work/cands" || die "the wording check failed"
   [ -s "$work/cands" ] || return 0
+  # C3.7: in a check of new lines, a run or clause HEAD's tracked text already holds on one
+  # line is not new: it was checked when it was committed, or by history at setup. tree
+  # and history check that text itself, so they keep every candidate.
+  case ${2:-} in
+    tree|history) ;;
+    *) head_text
+       LC_ALL=C gawk -F'\t' 'ARGIND == 1 { t = tolower($0); gsub(/[^a-z0-9\047]+/, " ", t); held = held " " t " \n"; next }
+         ($4 == "run" || $4 == "clause") && index(held, " " $5 " ") { next } { print }' "$work/head" "$work/cands" > "$work/cands.new" \
+         || die "the wording check failed"
+       mv "$work/cands.new" "$work/cands"
+       [ -s "$work/cands" ] || return 0 ;;
+  esac
   : > "$work/ruled"
   local pid ms session files key pat k sep
   # 1. Each prompt's own session and its subagents. The keys it leaves go to step 2.
@@ -387,7 +399,7 @@ scan() { # MODE LINES
         { n = $1; m = substr($0, length(n) + 2); if (!(tolower(m) in allow)) print w[n] "\tpattern\t" m }' \
         "$work/allow" "$lines" - >> "$work/found"
   fi
-  [ "$words" = 1 ] && wording "$lines"
+  [ "$words" = 1 ] && wording "$lines" "$mode"
   return 0
 }
 
