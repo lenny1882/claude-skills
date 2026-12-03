@@ -30,7 +30,7 @@ seq 1 450 | gawk '{ print "Line " $1 " of the parser notes." }' > "$R/cases/long
   && ok "451 lines go in two batches, and the second runs after the first fails" || no "batches of 400" "calls $(wc -l < "$TMP/calls"): $(cat "$TMP/sw.err")"
 git -C "$R" rm -q --cached cases/long.md; rm -f "$TMP/calls"
 (cd "$R" && SWEEP_SKIP=1 "$GS" staged) >/dev/null 2>&1; rc=$?
-[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && /usr/bin/grep -q 'stage 2 skipped by SWEEP_SKIP=1' "$cfg/log" \
+[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && /usr/bin/grep -q 'stage 2 skipped by SWEEP_SKIP=1' "$R/.git/scrub/log" \
   && ok "SWEEP_SKIP=1 skips the sweep for one run and the log says so" || no "SWEEP_SKIP=1" "exit $rc"
 printf 'public=1\nsweep=0\n' > "$cfg/settings"; rm -f "$TMP/calls"
 (cd "$R" && "$GS" staged) >/dev/null 2>&1; [ ! -e "$TMP/calls" ] && ok "sweep=0 turns the sweep off" || no "sweep=0 turns the sweep off" "claude was called"
@@ -63,3 +63,22 @@ REAL
   (cd "$R" && PATH="$TMP/realbin:$PATH" "$GS" staged) 2> "$TMP/live0.err" >/dev/null; rc=$?
   [ "$rc" = 0 ] && ok "C0 (real claude): a clean diff gets CLEAN" || no "C0 (real claude): clean" "exit $rc: $(cat "$TMP/live0.err")"
 fi
+
+echo "the sweep unreachable at commit, as in Claude's sandbox (C8.9)"
+R=$TMP/sw9; cfg=$(new_repo "$R" 'public=1'); (cd "$R" && "$GS" enable) >/dev/null
+printf 'The parser writes one report per run.\n' > "$R/n.md"; git -C "$R" add n.md; rm -f "$TMP/calls"
+(cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' git commit -qm "Add n") > "$TMP/sw9.out" 2>&1; rc=$?
+c=$(git -C "$R" rev-parse HEAD)
+[ "$rc" = 0 ] && [ "$(git -C "$R" log -1 --format=%s)" = "Add n" ] && [ -s "$TMP/calls" ] && /usr/bin/grep -q 'model sweep did not run' "$TMP/sw9.out" \
+  && ok "C8.9: with claude unreachable, a clean commit is made and says the sweep is left to the push" \
+  || no "C8.9: the sweep left to the push at commit" "exit $rc: $(cat "$TMP/sw9.out")"
+! /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" 2>/dev/null \
+  && ok "C8.9: that commit is not on the passed list" || no "C8.9: a commit with no sweep is not passed" "it is"
+(cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' "$GS" push "$c" --not "$c~1") >/dev/null 2>&1; rc=$?
+[ "$rc" = 2 ] && ok "C8.9: the push still refuses while the sweep cannot run" || no "C8.9: the push refuses without the sweep" "exit $rc"
+(cd "$R" && "$GS" push "$c" --not "$c~1") >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && ok "C8.9: with the sweep reachable, the push checks the commit and passes it" || no "C8.9: the push passes once the sweep runs" "exit $rc"
+printf 'Ask Varga.\n' > "$R/v.md"; git -C "$R" add v.md
+(cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' git commit -qm "Add v") >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ "$(git -C "$R" rev-parse HEAD)" = "$c" ] && ok "C8.9: with claude unreachable, a commit adding a value is still refused" || no "C8.9: values refused without the sweep" "exit $rc"
+git -C "$R" reset -q; rm -f "$R/v.md"

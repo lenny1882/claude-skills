@@ -45,6 +45,14 @@ sub=${1:-}; [ $# -gt 0 ] && shift
 tmplog="${TMPDIR:-/tmp}/git-scrub-${sub:-none}.log"
 : > "$tmplog" 2>/dev/null || tmplog=/dev/null
 
+# C8.9: the log and the passed list are kept per clone, in the repo's .git/scrub, which a
+# sandboxed hook can write; the config folder is only read. Worktrees share their clone's.
+SD=$(d=$(git rev-parse --git-common-dir 2>/dev/null) && cd "$d" && pwd) && SD=$SD/scrub || SD=
+LOGF=${SD:+$SD/log}; PASSED=${SD:+$SD/passed}
+logline() { # appends stdin to the repo's log and the run's log
+  if [ -n "$SD" ] && mkdir -p "$SD" 2>/dev/null; then (umask 077; tee -a "$LOGF" 2>/dev/null) >> "$tmplog"; else cat >> "$tmplog"; fi
+}
+
 die() { printf 'git-scrub: %s\n' "$1" >&2; printf '%s %s: could not run: %s\n' "$(date -u +%FT%TZ)" "$sub" "$1" >> "$tmplog"; exit 2; }
 
 # C8.3: scrub.id; else the root commit hash, first in sorted order, in a full clone; else,
@@ -415,11 +423,11 @@ scan() { # MODE LINES
 
 # E4: the model sweep over LINES that passed stage 1. Batches of 400, the prompt on stdin
 # (C4.1), an unusable answer blocking with exit 2 while the other batches still run (C4.2).
-sweep_failed=0
+sweep_failed=0; sweep_deferred=0
 sweep() { # LINES
   local lines=$1 cats public n i first last prompt out rc said
   [ -s "$lines" ] || return 0
-  if [ "${SWEEP_SKIP:-}" = 1 ]; then echo "$(date -u +%FT%TZ) stage 2 skipped by SWEEP_SKIP=1" | tee -a "$cfg/log" >> "$tmplog"; return 0; fi
+  if [ "${SWEEP_SKIP:-}" = 1 ]; then echo "$(date -u +%FT%TZ) stage 2 skipped by SWEEP_SKIP=1" | logline; return 0; fi
   [ "$(setting sweep 1)" = 0 ] && return 0
   public=$(setting public 0)
   cats=$( { [ "$public" = 1 ] && cat "$LIB/public-categories.md"; both categories.md; } 2>/dev/null )
@@ -465,6 +473,9 @@ $(cat "$work/batch")
     out=$(cd "${TMPDIR:-/tmp}" && printf '%s\n' "$prompt" | timeout 600 claude -p --tools "" --no-session-persistence \
       --strict-mcp-config --setting-sources "" --model sonnet --output-format text 2>/dev/null); rc=$?
     first=$(head -1 "$work/batch" | cut -f1); last=$(tail -1 "$work/batch" | cut -f1)
+    # C8.9: from a commit hook, a claude that cannot run (no network to the API in a
+    # sandbox) leaves the sweep to the push; the commit is not marked as passed.
+    if [ "$rc" != 0 ] && [ -n "${GIT_SCRUB_HOOK:-}" ]; then sweep_deferred=1; continue; fi
     if [ "$rc" != 0 ] || { ! "$GREP" -q '^FINDING' <<< "$out" && [ "$(tr -d ' .\n' <<< "$out")" != CLEAN ]; }; then
       printf '%s .. %s\tsweep: batch could not be checked\trerun, or check these lines by hand\n' "$first" "$last" >> "$work/found"
       sweep_failed=1; continue
@@ -480,7 +491,11 @@ report() { # MODE
   [ -n "${GIT_SCRUB_FINDINGS:-}" ] && cut -f1,2 "$work/found" > "$GIT_SCRUB_FINDINGS"
   n=$(wc -l < "$work/found"); counts=$(cut -f2 "$work/found" | sort | uniq -c | gawk '{ c = $1; $1 = ""; printf "%s%s x%d", (NR > 1 ? "," : ""), substr($0, 2), c }')
   printf '%s %s: %d line(s), %d finding(s)%s\n' "$(date -u +%FT%TZ)" "$mode" "$nlines" "$n" "${counts:+: $counts}" \
-    | tee -a "$cfg/log" >> "$tmplog"
+    | logline
+  if [ "$n" = 0 ] && [ "$sweep_deferred" = 1 ]; then
+    printf 'git-scrub: the model sweep did not run (claude could not run here); this commit is not marked as passed, so the push sweeps it\n' >&2
+    exit 3
+  fi
   [ "$n" = 0 ] && exit 0
   printf '\ngit-scrub: %d finding(s) in %s\n' "$n" "$mode" >&2
   head -200 "$work/found" | gawk -F'\t' '{ printf "  %s  [%s]  %s\n", $1, $2, $3 }' >&2
@@ -512,7 +527,7 @@ push_check() { # reads TIP<TAB>RANGE-ARGS lines from $work/refs
     # shellcheck disable=SC2086
     for c in $(git rev-list --reverse "$tip" $args); do
       identity "$c"
-      gawk -F'\t' -v c="$c" -v h="$h" '$1 == c && $2 == h { f = 1 } END { exit !f }' "$cfg/passed" 2>/dev/null && continue
+      gawk -F'\t' -v c="$c" -v h="$h" '$1 == c && $2 == h { f = 1 } END { exit !f }' "$PASSED" 2>/dev/null && continue
       commit_lines "$c" >> "$work/added"
       git log -1 --format=%B "$c" > "$work/m"; message_lines "$work/m" "${c:0:12} " >> "$work/msgs"
     done
@@ -641,7 +656,7 @@ rewrite() {
     [ -e "$STATE/$new" ] && die "the rewritten root $new already has a config folder; $cfg was left where it is"
     mv "$STATE/$old" "$STATE/$new"; cfg=$STATE/$new; git config scrub.id "$new"
   fi
-  rm -f "$cfg/passed"
+  rm -f "$PASSED"
   echo "git-scrub: history rewritten; the old history is in $bundle"
   ( "$self" history ); rc=$?
   cat >&2 <<STEPS
@@ -745,7 +760,7 @@ post_commit() {
   IFS=$'\t' read -r tree msg h < "$p"; rm -f "$p"
   cfg=$(config_dir) || return 0
   [ "$tree" = "$(git rev-parse 'HEAD^{tree}')" ] && [ "$msg" = ok ] && [ "$h" = "$(config_hash)" ] \
-    && printf '%s\t%s\n' "$(git rev-parse HEAD)" "$h" >> "$cfg/passed"
+    && mkdir -p "$SD" && (umask 077; printf '%s\t%s\n' "$(git rev-parse HEAD)" "$h" >> "$PASSED")
   return 0
 }
 
@@ -776,10 +791,13 @@ case $sub in
            report history ;;
   rewrite) cfg=$(config_dir) || exit 2; rewrite ;;
   hook-pre-commit)
-           p=$(mark); rm -f "$p"; ( "$self" staged ) || exit $?
+           # Exit 3: passed, but the sweep left to the push (C8.9), so no passed mark.
+           p=$(mark); rm -f "$p"; GIT_SCRUB_HOOK=1 "$self" staged; rc=$?
+           [ "$rc" = 3 ] && exit 0; [ "$rc" = 0 ] || exit $rc
            cfg=$(config_dir) || exit 2; printf '%s\t-\t%s\n' "$(git write-tree)" "$(config_hash)" > "$p" ;;
   hook-commit-msg)
-           ( "$self" message "${1:-}" ) || exit $?
+           GIT_SCRUB_HOOK=1 "$self" message "${1:-}"; rc=$?
+           [ "$rc" = 3 ] && { rm -f "$(mark)"; exit 0; }; [ "$rc" = 0 ] || exit $rc
            p=$(mark); [ -f "$p" ] && gawk -F'\t' -v OFS='\t' '{ $2 = "ok"; print }' "$p" > "$p.new" && mv "$p.new" "$p" ;;
   hook-post-commit) post_commit ;;
   private) private_check "${1:-}" ;;

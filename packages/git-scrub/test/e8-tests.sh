@@ -13,11 +13,11 @@ git -C "$R" remote add origin "$SRC"
 [ "$rc" = 0 ] && ok "a push of clean commits by the configured identity goes through" || no "a clean push goes through" "exit $rc: $(cat "$TMP/p.out")"
 printf 'The parser reads one line.\n' > "$R/ok.md"; git -C "$R" add ok.md; (cd "$R" && git commit -qm "Add a note")
 c=$(git -C "$R" rev-parse HEAD)
-/usr/bin/grep -q "^$c	" "$cfg/passed" && ok "a commit that passed its hooks is on the passed list" || no "passed list" "$(cat "$cfg/passed" 2>&1)"
-(cd "$R" && "$GS" push "$c" --not origin/main) 2>/dev/null; n1=$(tail -1 "$cfg/log" | gawk '{ print $3 }')
+/usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" && ok "a commit that passed its hooks is on the passed list" || no "passed list" "$(cat "$R/.git/scrub/passed" 2>&1)"
+(cd "$R" && "$GS" push "$c" --not origin/main) 2>/dev/null; n1=$(tail -1 "$R/.git/scrub/log" | gawk '{ print $3 }')
 [ "$n1" = 0 ] && ok "a push of a commit that passed its hooks reads no lines, not the pushed tree (C2.1)" || no "a push reads no lines for a passed commit" "$n1 lines"
 printf 'trellisfold\n' >> "$cfg/values.txt"
-(cd "$R" && "$GS" push "$c" --not origin/main) 2>/dev/null; n2=$(tail -1 "$cfg/log" | gawk '{ print $3 }')
+(cd "$R" && "$GS" push "$c" --not origin/main) 2>/dev/null; n2=$(tail -1 "$R/.git/scrub/log" | gawk '{ print $3 }')
 [ "$n2" -gt "$n1" ] && ok "after a value is added to the config, a passed commit is checked again ($n1 then $n2 lines)" \
   || no "a config change rechecks passed commits" "$n1 then $n2 lines"
 (cd "$R" && git push -q origin main) >/dev/null 2>&1
@@ -75,6 +75,22 @@ git -C "$R" reset -q; rm -f "$R/v.md"
 (cd "$R" && "$GS" disable) >/dev/null
 [ "$(git -C "$R" config core.hooksPath)" = .githooks ] && [ ! -d "$R/.git/scrub-hooks" ] && [ -z "$(git -C "$R" status --porcelain)" ] \
   && ok "disable puts core.hooksPath back and leaves the tracked hooks unchanged" || no "disable restores core.hooksPath" "$(git -C "$R" config core.hooksPath)"
+
+echo "config folder read-only, as in Claude's sandbox (C8.9)"
+R=$TMP/e8s; cfg=$(new_repo "$R" 'public=0'); (cd "$R" && "$GS" enable) >/dev/null
+chmod 555 "$cfg"
+printf 'The parser reads one line.\n' > "$R/s.md"; git -C "$R" add s.md
+(cd "$R" && git commit -qm "Add s") > "$TMP/s.out" 2>&1; rc=$?
+c=$(git -C "$R" rev-parse HEAD)
+[ "$rc" = 0 ] && [ ! -s "$TMP/s.out" ] && /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" 2>/dev/null \
+  && /usr/bin/grep -q ': 1 line(s), 0 finding(s)' "$R/.git/scrub/log" 2>/dev/null \
+  && ok "C8.9: with the config folder read-only, a clean commit is made, logged and listed as passed in .git/scrub" \
+  || no "C8.9: a commit with the config read-only" "exit $rc: $(cat "$TMP/s.out"; ls "$R/.git/scrub" 2>&1)"
+printf 'Ask Varga.\n' > "$R/v.md"; git -C "$R" add v.md
+(cd "$R" && git commit -qm "Add v") >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && [ "$(git -C "$R" rev-parse HEAD)" = "$c" ] && ok "C8.9: with the config folder read-only, a commit adding a value is still refused" \
+  || no "C8.9: a value refused with the config read-only" "exit $rc"
+git -C "$R" reset -q; rm -f "$R/v.md"; chmod 755 "$cfg"
 
 echo "enable and disable (C8.7, C7.4, E12)"
 R=$TMP/e8e; cfg=$(new_repo "$R" 'public=1')

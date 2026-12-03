@@ -24,7 +24,7 @@ measure() { # label settings
   printf '%s\n' "$2" > "$cfg/settings"
   local out
   out=$(cd "$R" && "$GS" text < "$T/lines" 2>&1)
-  printf '%-30s %s\n' "$1" "$(tail -1 "$cfg/log" | sed 's/^[^ ]* text: //')"
+  printf '%-30s %s\n' "$1" "$(tail -1 "$R/.git/scrub/log" | sed 's/^[^ ]* text: //')"
   gawk 'match($0, /\]  .*/) { print substr($0, RSTART + 3) }' <<< "$out" | sort | uniq -c | sort -rn | head -4 | sed 's/^/      /'
 }
 off=$'wording=1\nclause_floor=99\nrun_length=99'

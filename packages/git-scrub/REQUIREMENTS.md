@@ -387,7 +387,8 @@ commit the push sends is checked again.*
   or `always`, a relative file read from the folder), `allow.txt`, `labels.tsv`
   (`name<TAB>sensitive|insensitive<TAB>ERE`), `common.txt` (words never flagged on their
   own, added to the built-in list), `message-lines.ere`, `map.tsv` and `drop-paths.txt`
-  (E7), `log` and `passed` (C8.6).
+  (E7). The config folder is only read by a check; the log and the passed list (C8.6) are
+  kept per clone in `.git/scrub/` (C8.9).
 - **C8.3 A repo's id is its root commit hash.** The first of `git rev-list
   --max-parents=0 HEAD` in sorted order. It does not change with the remote URL, the
   repo's name, its host, the number of remotes, or the checkout's path. Each run looks the
@@ -410,8 +411,8 @@ commit the push sends is checked again.*
   unreadable or empty, as when the encrypted directory holding them is locked, every check
   refuses with exit 2 and names the path.
 - **C8.6 Checked at commit and at push.** `git scrub enable` installs `pre-commit`,
-  `commit-msg`, `post-commit` and `pre-push`. Each config keeps a list of commits that
-  passed `pre-commit` and `commit-msg`, with the hash of the config they passed under:
+  `commit-msg`, `post-commit` and `pre-push`. Each clone keeps, in `.git/scrub/passed`, a
+  list of commits that passed `pre-commit` and `commit-msg`, with the hash of the config they passed under:
   each hook leaves a mark under the repo's git directory when it passes, and
   `post-commit` records the new commit only when both marks are for its tree and the
   current config. At push
@@ -437,8 +438,8 @@ commit the push sends is checked again.*
   `patterns.ere`, `sources.tsv` (a relative file read from `all/`), `allow.txt`,
   `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Every check, and
   `rewrite`, reads each of these from `all/` and then from the repo's own folder, and uses
-  both. `settings`, `map.tsv`, `drop-paths.txt`, `log` and `passed` are read only from the
-  repo's folder. A repo still needs a folder of its own (C8.4): `all/` alone is not a
+  both. `settings`, `map.tsv`, `lines.tsv`, `messages.tsv` and `drop-paths.txt` are read only
+  from the repo's folder. A repo still needs a folder of its own (C8.4): `all/` alone is not a
   config. A change to a file in `all/` is a change to every repo's config (C8.6). The lists
   are git-scrub's own: no repo's config depends on a file inside another repo, so deleting
   a repo, or the checker git-scrub replaced in it (E11), leaves every other repo checked as
@@ -454,10 +455,17 @@ commit the push sends is checked again.*
   writable: inside Claude Code's sandbox on this machine, and under a workstation's git-hook
   sandbox, which runs every git hook in `bwrap` and sets `core.hooksPath` through
   `GIT_CONFIG_*`, ahead of the repo's own config. There, `git scrub enable` installs hooks
-  that a workstation's hook wrappers run; the log and the passed list are written where the
-  hook can write, or their loss changes no check's result; a check that needs what the
-  sandbox withholds (the model sweep's network, the prompt log and transcripts the wording
-  check reads) behaves as BACKLOG item 30 decides.
+  that a workstation's hook wrappers run; the log and the passed list are written in the
+  repo's `.git/scrub/`, which a sandboxed hook can write, and the config folder is only
+  read. From a commit hook, a model sweep whose `claude` cannot run (no network to the API)
+  is left to the push: the other checks still run and refuse as before, the commit is made
+  with a line saying the sweep did not run, and it is not marked as passed, so the push
+  sweeps it and refuses while the sweep still cannot run.
+  *Acceptance: with the config folder read-only, a clean commit is made, logged and listed
+  as passed in `.git/scrub/`, and a commit adding a value is refused; with `claude`
+  failing, a clean commit is made, says the sweep did not run, and is not on the passed
+  list, a commit adding a value is refused, the push refuses while `claude` fails and
+  passes once it answers.*
   *Acceptance: on a workstation's test box, a clean commit and push in an enabled repo pass
   and a planted value is refused, each through the git-hook sandbox; on this machine, a
   commit made from Claude's sandboxed Bash records the commit as passed, so the push reads

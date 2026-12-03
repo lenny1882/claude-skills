@@ -60,16 +60,13 @@ The private repo's push checker reads the pushed tip's whole tree on every push.
 reads only the commits sent, so a value added to the config after its line was pushed is
 never refused at push. The mechanism has to keep E10's budgets.
 
-## 30. Hooks that run sandboxed — **OPEN** for C8.9, E11
+## 30. Hooks under a remote workstation's git-hook sandbox — **OPEN** for C8.9, E11
 
-Inside Claude Code's sandbox on this machine, git-scrub's log and passed list can't be
-written, and the model sweep reaches the API only when the command is allowed to. Under
-the remote workstation's git-hook sandbox there is no network, the transcripts are hidden, only the
-test log folder is writable, and `core.hooksPath` comes from `GIT_CONFIG_*`, so the hooks
-`enable` installs in the repo's own config never run. To decide: where the log and passed
-list go, and what a commit does there when the sweep or the wording check can't run (refuse,
-pass with the check named as not run, or defer the check to the push from outside the
-sandbox).
+The remote workstation runs every git hook in `bwrap` with no network, the transcripts hidden and
+only the test log folder writable, and sets `core.hooksPath` through `GIT_CONFIG_*`, so
+the hooks `enable` installs in the repo's own config never run. `enable` there installs
+hooks the workstation's wrappers run, and the wording check behaves as the sweep does when
+its prompt log and transcripts are hidden. Needed for item 8.
 
 ## 32. The public repo's categories for every public repo — **OPEN** for C4.4, C8.8
 

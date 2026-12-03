@@ -40,9 +40,9 @@ git -C "$RB" remote add origin "$SRC"; (cd "$RB" && "$GS" enable) >/dev/null
 (cd "$RB" && git push -q origin main) >/dev/null 2>&1
 printf 'The parser reads one line.\n' > "$RB/ok.md"; git -C "$RB" add ok.md; (cd "$RB" && git commit -qm "Add a note")
 c=$(git -C "$RB" rev-parse HEAD)
-(cd "$RB" && "$GS" push "$c" --not origin/main) 2>/dev/null; n1=$(tail -1 "$cfgb/log" | gawk '{ print $3 }')
+(cd "$RB" && "$GS" push "$c" --not origin/main) 2>/dev/null; n1=$(tail -1 "$RB/.git/scrub/log" | gawk '{ print $3 }')
 printf 'trellisfold\n' >> "$ALLDIR/values.txt"
-(cd "$RB" && "$GS" push "$c" --not origin/main) 2>/dev/null; n2=$(tail -1 "$cfgb/log" | gawk '{ print $3 }')
+(cd "$RB" && "$GS" push "$c" --not origin/main) 2>/dev/null; n2=$(tail -1 "$RB/.git/scrub/log" | gawk '{ print $3 }')
 [ "$n1" = 0 ] && [ "$n2" -gt 0 ] && ok "after a value is added to all/values.txt, a passed commit is checked again at push ($n1 then $n2 lines)" \
   || no "a change in all/ rechecks passed commits" "$n1 then $n2 lines"
 
