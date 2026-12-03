@@ -556,8 +556,9 @@ Open:
   What is left is the
   filter's own time. With the second-word test applied to paraphrases
   too, K4's two checks fail.
-- E10's write hook is over its 1 s budget on 200 lines of code; `test/measure-e10.sh`
-  times it, and E10 has the breakdown.
+- A per-tool-call write hook is over E10's 1 s budget on 200 lines of code
+  (`test/measure-e10.sh`; E10 has the breakdown).
+  Item 26 moves it to the end of each reply, under E10's 3 s budget.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
@@ -573,3 +574,19 @@ Open:
   K8 (C3.3: K4's words on 6 of HEAD's lines each, so K4 is not reported). Without
   the read only when needed, K7's first check fails; with HEAD never read for wording,
   K7's second check and K8 fail. K8 is the only check that needs HEAD read.
+
+## 26. The write hook once per reply (E12, C12.1, C12.3, E10)
+
+A `PostToolUse` write hook would make every tool call that writes lines
+wait for the check, over the 1 s budget per call for 200 new lines, and a reply
+often holds several file edits. So it is a `Stop`
+hook: when Claude finishes a reply, it checks the lines changed since the end of the
+session's previous reply and, on a finding, blocks the reply from ending with the file,
+line and rule, so Claude rewrites the line before handing back. A line written early in a
+reply can be copied by a later write before the check sees it; the check reports both.
+E10's 1 s per tool call is gone; the hook's check is the same as at commit, under its 3 s.
+
+`test/write-hook-tests.sh` adds "C12.1: the write hook is a Stop hook, not a PostToolUse
+one", from `manifest.sh`'s `settings_merge`, and runs every write-hook check with a `Stop`
+event; its 200-line check is timed against 3 s. Against a `manifest.sh` that registers
+a `PostToolUse` hook, the Stop-hook check fails.

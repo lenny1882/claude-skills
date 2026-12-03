@@ -402,9 +402,9 @@ text. The value and description go to the terminal only.*
 *Acceptance, with a large prompt log and transcript
 directory: stage 1 on a 200-line staged diff with no wording hit, reading every input
 afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
-pass for all of them, in under 5; the write hook (E12) in under 1 second per tool call.
-The paraphrase rule (C3.3) is timed on its own and recorded. `git scrub tree` has no
-budget.*
+pass for all of them, in under 5. The write hook (E12) runs once per reply, as the same
+check on the lines the reply changed, so these budgets are its own. The paraphrase rule
+(C3.3) is timed on its own and recorded. `git scrub tree` has no budget.*
 
 The 3-second budget for a diff with no hit is set by what every run reads afresh (C3.4,
 C6.4): reading the prompt log and HEAD's text is the fixed cost of every run.
@@ -460,24 +460,29 @@ that repo keeps on purpose are in its allowlist, and `git scrub history` over it
 nothing; the commit checker's `.git/sanitise-cache.json`, which holds typed sentences, and
 `.git/sanitise.log` are deleted from the public repo's clone.*
 
-### E12. Claude is told the moment it writes the owner's words or a diary line into a public repo
+### E12. Claude is told, before it hands back, that it wrote the owner's words or a diary line into a public repo
 
-In a repo where git-scrub is enabled and marked public, whatever tool Claude used to change
-the working tree — `Write`, `Edit`, or a Bash command — the new lines are checked straight
-after, and Claude is shown each finding so it rewrites the line while it still has the
-context. The commit and push hooks still run, so nothing depends on this one.
+In a repo where git-scrub is enabled and marked public, whatever tools Claude used to
+change the working tree in a reply — `Write`, `Edit`, or a Bash command — the lines the
+reply added or changed are checked once, when Claude finishes the reply, and Claude is
+shown each finding so it rewrites the line before handing back, while it still has the
+context. One check per reply, not one per tool call: a reply often holds several
+file edits. A bad line can be copied by a later write in the same reply
+before the check sees it; the check then reports both. The commit and push hooks still
+run, so nothing depends on this one.
 *Acceptance: in a test repo marked public, with a test prompt log and transcript directory: a `Write`
 holding a 6-word typed clause, an `Edit` adding a dated attribution, and a Bash heredoc
 appending a release-history line each produce a finding shown to Claude, naming the file,
 line and rule; a clean write produces nothing; a `Write` holding 6 words Claude wrote
 earlier in the same test session, which the test prompt then repeated, produces nothing; in a repo not marked public, or not enabled,
 the hook does nothing and exits 0 within 50 ms; a stage-1 check on a 200-line change
-finishes within E10's budget.*
+finishes within E10's 3-second budget.*
 
-- **C12.1 The hook.** A `PostToolUse` hook on every tool, registered by git-scrub's own
-  `manifest.sh`. It returns at once outside an enabled public repo. Inside one, it diffs the
-  working tree against what it saw after the previous tool call (the index and HEAD on the
-  first call of a session), and passes only the new and changed lines on. A line is
+- **C12.1 The hook.** A `Stop` hook, which Claude Code runs when Claude finishes a reply,
+  registered by git-scrub's own `manifest.sh`. It returns at once outside an enabled public
+  repo. Inside one, it diffs the working tree against what it saw at the end of the
+  session's previous reply (the index and HEAD at the end of its first), and passes only the
+  new and changed lines on, whoever changed them. A line is
   matched by its path and text, so one that only moved is not new. Untracked text files
   count in full. A `SessionEnd` hook removes the session's saved diff; `install.sh`
   registers both through `settings_merge`.
@@ -485,10 +490,12 @@ finishes within E10's budget.*
   stdin and runs stage 1 only: E3's runs, clauses and paraphrase with C3.2's lookup on a
   hit, the same as at commit, C1.4's labels including
   the three public-repo ones, and the repo's values and patterns. No model sweep, which
-  takes too long for a tool call and still runs at commit.
-- **C12.3 The finding.** Shown to Claude through the hook's output as a message that names
-  the file, line and rule, never the matched value or the owner's wording, and says to rewrite the
-  line without it. It does not undo the write; the commit hook still refuses the line if
+  takes too long for the end of every reply and still runs at commit.
+- **C12.3 The finding.** Shown to Claude through the hook's output, a block decision that
+  stops the reply from ending, as a message that names the file, line and rule, never the
+  matched value or the owner's wording, and says to rewrite the line without it. A line is reported
+  once: when Claude next finishes, only lines changed since are checked, so an unfixed line
+  does not stop the reply again. It does not undo the write; the commit hook still refuses the line if
   it stays.
 - **C12.4 Its state.** The last-seen diff per session is kept under the repo's git
   directory, mode 0600, and removed when the session ends.

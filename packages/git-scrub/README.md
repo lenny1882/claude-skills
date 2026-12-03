@@ -33,8 +33,8 @@ What it refuses, per repo:
   and what a model sweep (`claude -p`) finds: narrative, attributions, reported speech,
   commit messages describing the edit, placeholders the text gives back.
 
-In a public repo, Claude is also told straight after any tool call that writes such a
-line, naming the file, line and rule.
+In a public repo, Claude is also told when it finishes a reply that wrote such a line,
+naming the file, line and rule, and rewrites it before handing back.
 
     git scrub enable / disable     hooks on or off in this repo
     git scrub id                   this repo's id and config folder
@@ -106,8 +106,8 @@ stdin, with no tools, never a value from the lists. A batch it cannot answer blo
 with exit 2. At push, commits that passed their hooks under the current config are not
 swept or checked again. A push reads only its new commits, never the pushed tree.
 
-The write hook is a `PostToolUse` hook on every tool; it keeps the session's last-seen
-uncommitted lines in `.git/scrub/` and checks only new ones. `rewrite` pipes `git
+The write hook is a `Stop` hook, run at the end of every reply; it keeps the session's
+last-seen uncommitted lines in `.git/scrub/` and checks only new ones. `rewrite` pipes `git
 fast-export` through gawk into `git fast-import`.
 
 Every run logs counts and categories, never a value, to the config's `log` and to

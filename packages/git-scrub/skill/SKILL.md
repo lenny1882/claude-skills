@@ -77,7 +77,7 @@ bypassed commit is checked again in full at push.
 
 ## The part that is easy to get wrong
 
-The write hook (`PostToolUse`) reports, straight after a tool call, a line just written
+The write hook (`Stop`) reports, when Claude finishes a reply, a line the reply wrote
 into an enabled public repo that breaks its rules, naming the file, line and rule but
 never the text. The fix is to rewrite that line, not to repeat the matched words back
 to find out what they were, and not to move them into a commit message, which is

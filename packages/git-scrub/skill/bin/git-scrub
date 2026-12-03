@@ -15,8 +15,8 @@
 #   git scrub text            check where<TAB>text lines on stdin
 #   git scrub private [REMOTE]  pass only if GitHub answers 404 to an anonymous request
 #                             for the remote's repo (origin by default)
-#   git scrub write-hook      Claude Code PostToolUse hook: check the lines a tool call
-#                             just added in an enabled public repo, and tell Claude (E12)
+#   git scrub write-hook      Claude Code Stop hook: check the lines a reply added in an
+#                             enabled public repo, and tell Claude before it hands back (E12)
 #   git scrub write-hook-end  Claude Code SessionEnd hook: drop that session's saved diff
 #   git scrub enable          install the hooks in this repo, chained to its own
 #   git scrub disable         put the repo's hooks back as they were
@@ -653,10 +653,10 @@ write_hook() {
   out=$("$self" text < "$work/new" 2>&1 >/dev/null); rc=$?
   [ "$rc" = 0 ] && exit 0
   if [ "$rc" = 1 ]; then
-    reason="git-scrub: these lines just written break this public repo's rules. Rewrite each without it; the commit hook refuses them otherwise.
+    reason="git-scrub: these lines written in this reply break this public repo's rules. Rewrite each without it; the commit hook refuses them otherwise.
 $(gawk '/^  / { match($0, /\[[^]]*\]/); print "- " substr($1, 1) "  " substr($0, RSTART, RLENGTH) }' <<< "$out")"
   else
-    reason="git-scrub could not check the lines just written: $(head -3 <<< "$out")"
+    reason="git-scrub could not check the lines written in this reply: $(head -3 <<< "$out")"
   fi
   jq -n --arg r "$reason" '{decision: "block", reason: $r}'
   exit 0
