@@ -588,8 +588,13 @@ failed, E4's check with the real `claude`, left out of this run. Seen failing fi
   removed" failed.
 
 Open:
-- The filter's search words can be single letters or other words in most prompts, so the
-  search returns most of the log: count and search whole words of the split display field.
+- The filter's search returns most of the log. It already counts and searches whole words
+  of the split display field, but a window made only of words common in prompts has a
+  common rarest word: `1`, `s`, `claude`, `run`. Over 200 lines of `REQUIREMENTS.md`
+  (lines 300 to 499) against a 12,300-prompt log: 475 search words, 8,876 log lines
+  returned, 145 kept. Splitting the display fields 192 ms, counting 174 ms, the search
+  4 ms, `prompt-keys.awk`'s filter over the lines returned 617 ms, reading the kept lines
+  10 ms.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
