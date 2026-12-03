@@ -109,6 +109,13 @@ goes through. A branch deletion is not checked.*
   <remote sha>`, or `<tip> --not --remotes` for a new branch. A deleted ref is skipped.
   `git scrub push [<tip> <rev-list args>]` runs the same by hand. Figures (E5) are
   checked at commit only: at push, HEAD already holds the figures being pushed.
+- **C2.4 A value already in the tree is refused at push.** A push is refused while the
+  pushed tip's tree holds a line the config forbids, including a line committed before
+  the value, pattern or label that forbids it was added. The private repo's push checker
+  reads the tip's whole tree on every push (E11); this keeps that.
+  *Acceptance: a value committed and pushed cleanly, then added to `values.txt`, makes the
+  next push refused, naming its file and line, though the push sends no new commit
+  holding it.*
 - **C2.2 Identity is per-repo config.** A repo can require one author and committer
   (name and email), or a list of allowed ones, or nothing.
 - **C2.3 GitHub visibility check.** `git scrub private` asks the GitHub API anonymously for
@@ -238,7 +245,15 @@ the prompt.*
     of word it is or what else it is used as, or an ordinary word replaced so that the
     sentence decodes it.
 
-  A repo's own categories file still adds to these.
+  A repo's own categories file still adds to these. The rest of the public repo's
+  categories apply to every public repo, and go in the shared `all/categories.md` (C8.8):
+  any real person's name, a client company, product, store, project, channel, worktree or
+  branch name, the company's internals (codebase surveys, internal tools and vendors named
+  as what the company uses, the Atlassian domain, message counts per client channel), the
+  owner's activity figures, the owner's own words and close paraphrases, and local data
+  paths; with them, its list of what is allowed (totals already in a plan, the company's
+  name, public tools and libraries, the repo's own slug, `/home/<user>` paths, the owner's
+  published packages).
   *Acceptance: with the repo marked public, a planted dated attribution, an `Answered`
   line and a `released as 1.2` line are each refused at stage 1, and a planted undated
   attribution, a planted run story, a planted placeholder whose sentence names what it
@@ -280,8 +295,12 @@ by `tree`; a value only in an uncommitted working-copy change is found by neithe
 ### E7. I can scrub history
 
 `git scrub rewrite` replaces forbidden values through the whole history, rewrites
-identities, can drop paths, and can delete whole lines from commit messages, then proves
-the result is clean. It never pushes.
+identities, can drop paths, can delete or replace whole lines in every version of every
+file, can delete whole lines from commit messages or replace a whole message, and drops
+commits left empty, then proves the result is clean. It never pushes. It does everything
+the public repo's history rewrites did: a text transform over every version of its plan,
+appendix, README and `.gitignore`, subjects replaced from a map, doc commits cut to their
+subject, identities rewritten, paths dropped and empty commits pruned (E11).
 *Acceptance: in a test repo with values planted in three commits' blobs, one message and
 one author, and an invented session trailer in two messages: after `rewrite` with a map
 and a message-line pattern, `history` finds nothing; every replaced value reads as its
@@ -301,9 +320,25 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
   drops a directory) is removed from every commit. Values are replaced where no ASCII
   letter or digit is either side, longest first; the stream is read as bytes, so only
   ASCII letters match regardless of case. A binary blob is passed through unchanged.
-- **C7.3 What it won't replace.** Wording, paraphrase and activity-figure findings have no
-  placeholder; `rewrite` lists them by commit and path for a hand edit and refuses to call
-  the history clean while any remain.
+- **C7.3 Lines with no value to swap.** Wording, paraphrase, activity-figure, label and
+  sweep findings have no placeholder. `git scrub history --map` writes each such line to
+  `lines.tsv` in the repo's config, `text<TAB>replacement`, the replacement empty, for me to
+  fill in or leave empty before `rewrite`. `rewrite` replaces every line of every version of
+  every file whose text equals a `lines.tsv` entry with its replacement, and deletes it when
+  the replacement is empty. It refuses to call the history clean while a finding remains.
+  *Acceptance: a narrative line in three versions of a file, and a quoted line in one, are
+  gone from every version after `rewrite`; a line given a replacement reads as the
+  replacement in every version; the rest of each file is unchanged.*
+- **C7.6 Whole messages replaced.** The repo's config can hold `messages.tsv`,
+  `subject<TAB>new message`: `rewrite` replaces the whole message of every commit whose
+  subject equals the first column. `\n` in the new message is a line break.
+  *Acceptance: two commits' messages are replaced from the map, one with a body; every
+  other message is unchanged.*
+- **C7.7 Empty commits dropped.** A commit that `rewrite` leaves with no change from its
+  parent is dropped, and its children are re-parented, as `git filter-branch
+  --prune-empty` does. A merge commit is kept.
+  *Acceptance: a commit whose only change was a dropped path is in no branch after
+  `rewrite`; its child's tree is unchanged.*
 - **C7.4 Before and after.** It refuses on a dirty tree, writes a bundle backup first, and
   finishes by running `history`. The bundle goes in `.git/scrub/rewrite-<date>.bundle`,
   mode 0600: git never tracks or pushes a file there, and the old objects stay in
@@ -391,6 +426,36 @@ commit the push sends is checked again.*
   while it holds any repo's config, unless given `--keep-state` or a confirmation typed at
   the prompt (the word `delete`; `--yes` does not count, and with no terminal the answer
   is no). It is the manifest's `pre_uninstall`, so it runs before anything is removed.
+- **C8.8 Lists every repo shares.** The folder `~/.claude/skills/git-scrub/state/all/`
+  holds what every enabled repo keeps out, each file optional: `values.txt`,
+  `patterns.ere`, `sources.tsv` (a relative file read from `all/`), `allow.txt`,
+  `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Every check, and
+  `rewrite`, reads each of these from `all/` and then from the repo's own folder, and uses
+  both. `settings`, `map.tsv`, `drop-paths.txt`, `log` and `passed` are read only from the
+  repo's folder. A repo still needs a folder of its own (C8.4): `all/` alone is not a
+  config. A change to a file in `all/` is a change to every repo's config (C8.6). The lists
+  are git-scrub's own: no repo's config depends on a file inside another repo, so deleting
+  a repo, or the checker git-scrub replaced in it (E11), leaves every other repo checked as
+  before.
+  *Acceptance: in two repos with folders of their own, a value only in `all/values.txt`, a
+  match only in `all/patterns.ere`, and a value only in a file `all/sources.tsv` names, are
+  each refused at commit; the same value in one repo's `allow.txt` passes there and is
+  still refused in the other; a repo with no folder of its own still exits 2; `rewrite`
+  deletes a message line only `all/message-lines.ere` matches; a commit
+  that passed is checked again at push after a value is added to `all/values.txt`.*
+- **C8.9 Hooks that run sandboxed.** git-scrub's hooks and checks work where a hook runs
+  with its files read-only, no network, Claude's transcripts hidden and one folder
+  writable: inside Claude Code's sandbox on this machine, and under the WorkSpace's git-hook
+  sandbox, which runs every git hook in `bwrap` and sets `core.hooksPath` through
+  `GIT_CONFIG_*`, ahead of the repo's own config. There, `git scrub enable` installs hooks
+  that the WorkSpace's hook wrappers run; the log and the passed list are written where the
+  hook can write, or their loss changes no check's result; a check that needs what the
+  sandbox withholds (the model sweep's network, the prompt log and transcripts the wording
+  check reads) behaves as BACKLOG item 30 decides.
+  *Acceptance: on the WorkSpace's test box, a clean commit and push in an enabled repo pass
+  and a planted value is refused, each through the git-hook sandbox; on this machine, a
+  commit made from Claude's sandboxed Bash records the commit as passed, so the push reads
+  no lines for it.*
 - **C8.2 The skill.** Covers enabling and disabling, adding values, patterns, labels and
   allowlist entries, reading a block, running an audit, and the rewrite with its outward
   steps. It never runs a force-push or contacts a host's support.
@@ -505,7 +570,14 @@ the named checks; the private repo's own scrub requirement still shows complete 
 status script, from a counted run of the wrapper and its two fail-first runs; the names
 that repo keeps on purpose are in its allowlist, and `git scrub history` over it finds
 nothing; the commit checker's `.git/sanitise-cache.json`, which holds typed sentences, and
-`.git/sanitise.log` are deleted from the public repo's clone.*
+`.git/sanitise.log` are deleted from the public repo's clone; the commit checker's
+categories that apply to every public repo are in `all/categories.md` and its
+never-values (the company's name, its short form and the owner's first name) in
+`all/allow.txt`; its first-name, surname and export-path labels are in `all/labels.tsv`;
+both repos' lists live in git-scrub's shared folder, and no config reads a file inside
+either repo; the public repo's history rewrites are matched by `rewrite` (E7, C7.3, C7.6,
+C7.7), and the private repo's whole-tree push check by C2.4; both repos' hooks run under
+the WorkSpace's git-hook sandbox (C8.9).*
 
 ### E12. Claude is told, before it hands back, that it wrote my words or a diary line into a public repo
 
@@ -585,6 +657,10 @@ finishes within E10's 3-second budget.*
   of every project's prompts, C3.2's exclusion of tool input and output), each shown by a planted case where the
   outputs differ as intended. Over the public repo's history and tree, the new rules'
   extra findings and the ones they no longer report are listed apart from the comparison.
+  The history rewrite is compared too: a copy of the public repo's history from before its
+  rewrites, rewritten by `rewrite` with a map, `lines.tsv` and `messages.tsv` taken from
+  what those rewrites changed, gives the same files and messages at every tip as the
+  rewritten history, apart from listed differences.
 - **D4 A failed check fails the run.** Every test subcommand ends with its pass and fail
   counts and exits 1 on any FAIL.
 - **D5 Every run logs.** Every script and test subcommand writes

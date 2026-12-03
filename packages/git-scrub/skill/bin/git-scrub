@@ -34,6 +34,7 @@ self=$(readlink -f "${BASH_SOURCE[0]}")
 LIB=$(cd "$(dirname "$self")/../lib" 2>/dev/null && pwd) || LIB=${CLAUDE_DIR:-$HOME/.claude}/skills/git-scrub/lib
 [ -f "$LIB/stage1.awk" ] || LIB=${CLAUDE_DIR:-$HOME/.claude}/skills/git-scrub/lib
 STATE=${GIT_SCRUB_STATE:-${CLAUDE_DIR:-$HOME/.claude}/skills/git-scrub/state}
+ALL=$STATE/all   # C8.8: the lists every repo shares, read before the repo's own
 GREP=${GIT_SCRUB_GREP:-/usr/bin/grep}; [ -x "$GREP" ] || GREP=$(command -v grep)   # GIT_SCRUB_GREP: the tests record which searches run
 DICTS=(/usr/share/dict/british-english /usr/share/dict/american-english)
 HOOKS=(pre-commit commit-msg post-commit pre-push)
@@ -88,8 +89,14 @@ config_dir() {
 
 # C8.6: the config's hash, which a passed commit is recorded under.
 config_hash() {
-  find "$cfg" -maxdepth 2 -type f ! -name log ! -name passed -print0 | sort -z | xargs -0 cat 2>/dev/null \
+  { find "$ALL" -maxdepth 2 -type f ! -name log ! -name passed -print0 2>/dev/null | sort -z
+    find "$cfg" -maxdepth 2 -type f ! -name log ! -name passed -print0 | sort -z; } | xargs -0 cat 2>/dev/null \
     | cat - "$LIB"/*.awk "$LIB"/*.tsv "$LIB"/*.txt | sha1sum | cut -c1-40
+}
+
+both() { # FILE: the shared folder's FILE, then the repo's (C8.8); either may be missing
+  cat "$ALL/$1" "$cfg/$1" 2>/dev/null
+  return 0
 }
 
 setting() { # key default
@@ -100,19 +107,21 @@ setting() { # key default
 
 # C1.2: every value source, as kind<TAB>value.
 values() {
-  local file kind expr path
-  if [ -f "$cfg/values.txt" ]; then
-    gawk '!/^#/ && NF { print "always\t" $0 }' "$cfg/values.txt"
-  fi
-  [ -f "$cfg/sources.tsv" ] || return 0
-  while IFS=$'\t' read -r file kind expr; do
-    case $file in ''|'#'*) continue ;; esac
-    case $kind in whole|people|always) ;; *) die "sources.tsv: unknown kind '$kind' for $file" ;; esac
-    case $file in /*) path=$file ;; *) path=$cfg/$file ;; esac
-    [ -f "$path" ] || die "sources.tsv: $file is missing"
-    jq -r --arg k "$kind" "($expr) | strings | select(contains(\"\\n\") | not) | \$k + \"\\t\" + ." "$path" \
-      || die "sources.tsv: the jq expression for $file failed"
-  done < "$cfg/sources.tsv"
+  local dir file kind expr path
+  for dir in "$ALL" "$cfg"; do   # C8.8: the shared folder's, then the repo's
+    if [ -f "$dir/values.txt" ]; then
+      gawk '!/^#/ && NF { print "always\t" $0 }' "$dir/values.txt"
+    fi
+    [ -f "$dir/sources.tsv" ] || continue
+    while IFS=$'\t' read -r file kind expr; do
+      case $file in ''|'#'*) continue ;; esac
+      case $kind in whole|people|always) ;; *) die "$dir/sources.tsv: unknown kind '$kind' for $file" ;; esac
+      case $file in /*) path=$file ;; *) path=$dir/$file ;; esac
+      [ -f "$path" ] || die "$dir/sources.tsv: $file is missing"
+      jq -r --arg k "$kind" "($expr) | strings | select(contains(\"\\n\") | not) | \$k + \"\\t\" + ." "$path" \
+        || die "$dir/sources.tsv: the jq expression for $file failed"
+    done < "$dir/sources.tsv"
+  done
 }
 
 labels() { # built-in labels, less those turned off, plus the public ones and the repo's own
@@ -120,7 +129,7 @@ labels() { # built-in labels, less those turned off, plus the public ones and th
   off=",$(setting labels_off ""),"; public=$(setting public 0)
   gawk -F'\t' -v off="$off" -v public="$public" '!/^#/ && NF >= 3 && index(off, "," $1 ",") == 0 && ($2 == "all" || public == 1) {
     re = $3; for (i = 4; i <= NF; i++) re = re "\t" $i; print $1 "\tsensitive\t" re }' "$LIB/labels.tsv"
-  [ -f "$cfg/labels.tsv" ] && gawk '!/^#/ && NF' "$cfg/labels.tsv"
+  both labels.tsv | gawk '!/^#/ && NF'
   return 0
 }
 
@@ -366,11 +375,12 @@ prepare() {
           n = split(v, p, /[[:space:]._-]+/); for (j = 1; j <= n; j++) if (p[j] != "") print p[j] }' "$work/values" | sort -u > "$work/dwant"
   : > "$work/dict"
   [ -s "$work/dwant" ] && { "$GREP" -h -x -F -i -f "$work/dwant" -- "${DICTS[@]}" 2>/dev/null > "$work/dict" || true; }
-  cat "$LIB/common.txt" "$cfg/common.txt" 2>/dev/null > "$work/common"
-  cat "$cfg/allow.txt" 2>/dev/null > "$work/allow"
+  { cat "$LIB/common.txt"; both common.txt; } 2>/dev/null > "$work/common"
+  both allow.txt > "$work/allow"
+  both patterns.ere | gawk '!/^#/ && NF' > "$work/patterns"
   labels > "$work/labels"
   gawk -f "$LIB/labelfn.awk" "$work/labels" > "$work/labels.awk" || die "labels failed"
-  cat "$cfg/message-lines.ere" 2>/dev/null > "$work/msglines"
+  both message-lines.ere > "$work/msglines"
   : > "$work/head"; : > "$work/found"; : > "$work/prompts"; nlines=0; head_read=0
 }
 
@@ -392,8 +402,8 @@ scan() { # MODE LINES
   gawk -v mode="$mode" -v figures="$fig" -f "$LIB/stage1.awk" -f "$work/labels.awk" \
     "$work/values" "$work/dict" "$work/common" "$work/allow" "$work/labels" "$work/msglines" \
     "$([ "$fig" = 1 ] && echo "$work/head" || echo /dev/null)" "$lines" >> "$work/found" || die "stage 1 failed"   # HEAD only for figures (E5)
-  if [ -s "$cfg/patterns.ere" ]; then   # ERE sources, matched case-insensitively (C1.2)
-    cut -f2- "$lines" | "$GREP" -n -o -i -E -f <(gawk '!/^#/ && NF' "$cfg/patterns.ere") \
+  if [ -s "$work/patterns" ]; then   # ERE sources, matched case-insensitively (C1.2)
+    cut -f2- "$lines" | "$GREP" -n -o -i -E -f "$work/patterns" \
       | gawk -F: 'ARGIND == 1 { v = $0; gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); if (v != "" && v !~ /^#/) allow[tolower(v)] = 1; next }
         ARGIND == 2 { t = index($0, "\t"); w[FNR] = substr($0, 1, t - 1); next }
         { n = $1; m = substr($0, length(n) + 2); if (!(tolower(m) in allow)) print w[n] "\tpattern\t" m }' \
@@ -412,7 +422,7 @@ sweep() { # LINES
   if [ "${SWEEP_SKIP:-}" = 1 ]; then echo "$(date -u +%FT%TZ) stage 2 skipped by SWEEP_SKIP=1" | tee -a "$cfg/log" >> "$tmplog"; return 0; fi
   [ "$(setting sweep 1)" = 0 ] && return 0
   public=$(setting public 0)
-  cats=$( { [ "$public" = 1 ] && cat "$LIB/public-categories.md"; [ -f "$cfg/categories.md" ] && cat "$cfg/categories.md"; } 2>/dev/null )
+  cats=$( { [ "$public" = 1 ] && cat "$LIB/public-categories.md"; both categories.md; } 2>/dev/null )
   [ -n "$cats" ] || return 0
   # Every prompt, for the owner's wording in the sweep's own prompt; read only when the
   # sweep runs.
@@ -595,7 +605,8 @@ rewrite() {
   local gd old new bundle ident
   gd=$(git rev-parse --absolute-git-dir)
   [ -z "$(git status --porcelain --untracked-files=no)" ] || die "the working tree has changes; commit or stash them first"
-  [ -s "$cfg/map.tsv" ] || [ -s "$cfg/message-lines.ere" ] || [ -s "$cfg/drop-paths.txt" ] || [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] \
+  both message-lines.ere > "$work/msglines"
+  [ -s "$cfg/map.tsv" ] || [ -s "$work/msglines" ] || [ -s "$cfg/drop-paths.txt" ] || [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] \
     || die "nothing to rewrite: no map.tsv, message-lines.ere, drop-paths.txt or identity in $cfg"
   mkdir -p "$gd/scrub"; bundle=$gd/scrub/rewrite-$(date -u +%Y%m%dT%H%M%SZ).bundle
   git bundle create "$bundle" --all 2>/dev/null || die "could not write the backup bundle $bundle"
@@ -604,7 +615,7 @@ rewrite() {
   printf '%s\n' "$ident" > "$work/ident"
   old=$(git rev-list --max-parents=0 HEAD | sort | head -1)
   git -c core.quotePath=false fast-export --all --signed-tags=strip --tag-of-filtered-object=drop --reencode=yes \
-    | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$cfg/message-lines.ere" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
+    | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$work/msglines" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
         -f "$LIB/rewrite.awk" \
     | git fast-import --force --quiet || die "the rewrite failed; the old history is in $bundle"
   git reset -q --hard

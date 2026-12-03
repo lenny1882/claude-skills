@@ -129,12 +129,18 @@ failed K9's first check, reporting the run again; the skip applied in `tree` and
 For E11. Its values, categories and allowlist move to config; the surname and local
 export-path labels move to its config, out of the built-ins. The commit checker's
 common-names list holds more names than git-scrub's built-in one, which keeps only names
-that are also ordinary words; the rest go in that repo's `common.txt`.
+that are also ordinary words; the rest go in `common.txt`. Whatever other repos must also
+keep out (the build inputs' values, the Slack export's people and channels, the surname
+and export-path labels, the common names) goes in the shared `state/all/` (C8.8), as
+git-scrub's own copy: no config points at a file inside this repo. Only what applies to
+this repo alone goes in its own folder. Also needs items 28, 31, 32, 33, 34 and 35.
 
 ## 8. Move the private repo's push checker onto git-scrub — **OPEN, raised 14 Nov 2026**
 
 For E11. It is a change in another project, so it is made from a session there. Its test
-harness labels, log lines and `FAULT=` runs stay.
+harness labels, log lines and `FAULT=` runs stay. Its forbidden-pattern file moves into
+the shared `state/all/patterns.ere` (C8.8), and the file it was read from is deleted. Also needs items
+29 and 30.
 
 ## 9. Turn git-scrub on in claude-skills — **OPEN, raised 14 Nov 2026**
 
@@ -657,3 +663,74 @@ one", from `manifest.sh`'s `settings_merge`, and runs every write-hook check wit
 event; its 200-line check is timed against 3 s. The suite: 221 passed, 1 failed, E4's check
 with the real `claude`, left out of this run. Seen failing first: with the earlier
 `manifest.sh`, that check failed, showing the `PostToolUse` entry.
+
+## 27. Lists every repo shares — **DONE 3 Dec 2026** for C8.8
+
+Turning git-scrub on in claude-skills needed the same values as the public repo and the
+private repo: the Slack export's people and channels, the public repo's build inputs, and
+the private repo's forbidden patterns. Every config folder was per repo, so each list had
+to be copied into every repo, or the config had to point at files inside those repos.
+Copies go stale when a value is added to one; a config pointing into another repo stops
+every check once that repo or its old checker is deleted, which is what items 7 and 8 do.
+The folder `state/all/` now holds the lists every repo shares, read before each repo's
+own (C8.8). Items 7 and 8 move their repos' lists into it, not into their own folders.
+
+`test/shared-tests.sh` adds 12 checks: two repos with folders of their own each refuse a
+value only in `all/values.txt`, a match only in `all/patterns.ere` and a value from a file
+`all/sources.tsv` names; one repo's `allow.txt` clears a shared value there and not in the
+other; a repo with no folder still exits 2; `rewrite` deletes a message line only
+`all/message-lines.ere` matches; a passed commit is checked again at push after a value is
+added to `all/values.txt`. The suite: 235 passed, 1 failed, E4's check with the real
+`claude`, left out of this run. Seen failing first: with 1.0.0's `skill/bin/git-scrub`, 9 of
+the 12 failed (each shared list unread, and no recheck at push); the two-folders check, the
+repo-allowlist pass and the no-folder exit passed, as they do without `all/`.
+
+## 28. Lines with no value to swap, removed from every version — **OPEN** for C7.3, E7
+
+`history --map` writes `lines.tsv`; `rewrite` deletes or replaces each listed line in
+every version of every file. Needed before the scrub of claude-skills and for E11: the
+public repo's history rewrites changed lines inside every version of four files.
+
+## 29. A value already in the tree, refused at push — **OPEN** for C2.4, E11
+
+The private repo's push checker reads the pushed tip's whole tree on every push. C2.1
+reads only the commits sent, so a value added to the config after its line was pushed is
+never refused at push. The mechanism has to keep E10's budgets.
+
+## 30. Hooks that run sandboxed — **OPEN** for C8.9, E11
+
+Inside Claude Code's sandbox on this machine, git-scrub's log and passed list can't be
+written, and the model sweep reaches the API only when the command is allowed to. Under
+the WorkSpace's git-hook sandbox there is no network, the transcripts are hidden, only the
+test log folder is writable, and `core.hooksPath` comes from `GIT_CONFIG_*`, so the hooks
+`enable` installs in the repo's own config never run. To decide: where the log and passed
+list go, and what a commit does there when the sweep or the wording check can't run (refuse,
+pass with the check named as not run, or defer the check to the push from outside the
+sandbox).
+
+## 31. Whole commit messages replaced — **OPEN** for C7.6, E7
+
+`messages.tsv` maps a subject to a new message. The public repo's rewrites replaced
+subjects from a map and cut doc commits to their subject.
+
+## 32. The public repo's categories for every public repo — **OPEN** for C4.4, C8.8
+
+The commit checker's categories for people, clients and products, company internals,
+activity figures, the owner's words and local data paths, and its allowed list, go in
+`all/categories.md`, so every public repo is swept for them.
+
+## 33. Never-values and the owner's labels, shared — **OPEN** for E11, C1.4, C8.8
+
+The commit checker never treats the company's name, its short form or the owner's first
+name as values; they go in `all/allow.txt`. Its first-name label (case-sensitive), surname
+label and export-path label go in `all/labels.tsv`.
+
+## 34. Empty commits dropped by `rewrite` — **OPEN** for C7.7, E7
+
+A commit left with no change after `rewrite` is dropped and its children re-parented; a
+merge is kept.
+
+## 35. The rewrite in the differential test — **OPEN** for D3
+
+D3 compares the commit checks only. It also compares `rewrite` against the public repo's
+history rewrites, from a copy of its history before them.
