@@ -15,7 +15,7 @@ that are also ordinary words; the rest go in `common.txt`. Whatever other repos 
 keep out (the build inputs' values, the Slack export's people and channels, the surname
 and export-path labels, the common names) goes in the shared `state/all/` (C8.8), as
 git-scrub's own copy: no config points at a file inside this repo. Only what applies to
-this repo alone goes in its own folder. Also needs items 28, 32, 33 and 35.
+this repo alone goes in its own folder. Also needs items 32, 33 and 35.
 
 ## 8. Move the private repo's push checker onto git-scrub — **OPEN**
 
@@ -32,7 +32,7 @@ The repo's config folder holds `settings` (`public=1` and the repo's two author
 identities) and an empty `sources.tsv`; the shared lists it needs (the build inputs' values,
 the Slack export's people and channels, the private repo's patterns) go in `state/all/`
 under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
-kept) until the history is scrubbed: that needs item 28.
+kept) until the history is scrubbed with `history --map` and `rewrite`.
 While the hooks are off, so is the end-of-reply check (E12).
 
 
@@ -53,12 +53,6 @@ none of these blocks a requirement. E10 has the timings.
   prompt once per 400-line batch.
 - Reading only HEAD's lines that hold a wanted word does not pay: most lines hold one, and
   a case-insensitive `git grep` for 400 words is slower than reading every line.
-
-## 28. Lines with no value to swap, removed from every version — **OPEN** for C7.3, E7
-
-`history --map` writes `lines.tsv`; `rewrite` deletes or replaces each listed line in
-every version of every file. Needed for the scrub of claude-skills and for E11, since the
-public repo's history needs lines changed inside every version of some files.
 
 ## 29. A value already in the tree, refused at push — **OPEN** for C2.4, E11
 

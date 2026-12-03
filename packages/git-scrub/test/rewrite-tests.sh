@@ -98,3 +98,23 @@ printf 'Write the plan for the week\tAdd the plan\nFix the parser loop\tRestore 
   || no "C7.6: messages replaced" "exit $rc: $(git -C "$R" log --format='%B--' 2>&1; head -5 "$TMP/rw4.err")"
 [ "$(git -C "$R" log -1 --format=%B HEAD~1)" = $'Add two\n\nThe second file.' ] \
   && ok "C7.6: a message whose subject is not in the map is unchanged" || no "C7.6: other messages unchanged" "$(git -C "$R" log -1 --format=%B HEAD~1)"
+
+echo "rewrite removes or replaces whole lines (C7.3)"
+R=$TMP/rw5; cfg=$(new_repo "$R" 'public=1')
+printf 'Intro.\n(the owner, 11 N''ov 2026) chose this.\nOutro.\n' > "$R/f.md"; git -C "$R" add f.md; git -C "$R" commit -qm "Add f" --no-verify
+printf 'Intro.\n(the owner, 11 N''ov 2026) chose this.\nOutro.\nMore.\n' > "$R/f.md"; git -C "$R" commit -qam "Extend f" --no-verify
+printf 'Intro.\n(the owner, 11 N''ov 2026) chose this.\nEnd.\nMore.\n' > "$R/f.md"; git -C "$R" commit -qam "Change f" --no-verify
+printf 'Keep.\nthe harbour lamps flicker whenever the tide turns early in spring\n' > "$R/q.md"; git -C "$R" add q.md; git -C "$R" commit -qm "Add q" --no-verify
+(cd "$R" && "$GS" history --map) >/dev/null 2>"$TMP/rw5map.err"
+[ "$(sort "$cfg/lines.tsv" 2>/dev/null)" = "$(printf '(the owner, 11 N''ov 2026) chose this.\t\nthe harbour lamps flicker whenever the tide turns early in spring\t\n' | sort)" ] \
+  && ok "C7.3: history --map writes each narrative and wording line once to lines.tsv, with an empty replacement" \
+  || no "C7.3: history --map writes lines.tsv" "$(cat "$cfg/lines.tsv" 2>&1; head -5 "$TMP/rw5map.err")"
+printf '(the owner, 11 N''ov 2026) chose this.\t\nthe harbour lamps flicker whenever the tide turns early in spring\tThe lamps run on a timer.\n' > "$cfg/lines.tsv"
+(cd "$R" && "$GS" rewrite) >/dev/null 2>"$TMP/rw5.err"; rc=$?
+v() { git -C "$R" show "main^{/$1}:$2" 2>&1; }
+[ "$(v 'Add f' f.md)" = $'Intro.\nOutro.' ] && [ "$(v 'Extend f' f.md)" = $'Intro.\nOutro.\nMore.' ] && [ "$(v 'Change f' f.md)" = $'Intro.\nEnd.\nMore.' ] \
+  && ok "C7.3: a line with an empty replacement is gone from every version, the rest of each unchanged" \
+  || no "C7.3: an emptied line is deleted from every version" "exit $rc: $(v 'Add f' f.md)|$(v 'Extend f' f.md)|$(v 'Change f' f.md)"
+[ "$(v 'Add q' q.md)" = $'Keep.\nThe lamps run on a timer.' ] \
+  && ok "C7.3: a line given a replacement reads as the replacement" || no "C7.3: a line reads as its replacement" "$(v 'Add q' q.md)"
+[ "$rc" = 0 ] && ok "C7.3: with every line handled, rewrite ends with the history clean" || no "C7.3: rewrite ends clean" "exit $rc: $(head -8 "$TMP/rw5.err")"

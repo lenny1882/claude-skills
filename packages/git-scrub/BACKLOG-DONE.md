@@ -468,6 +468,27 @@ added to `all/values.txt`.
 |---|---|
 | `skill/bin/git-scrub` with no `all/` | 9 of the 12: each shared list unread, no recheck at push |
 
+## 28. Whole lines removed or replaced in every version — C7.3, E7
+
+Code: `write_map` in `skill/bin/git-scrub` writes the line of each wording, figure, sweep
+and narrative-label finding in a file to `lines.tsv` (or `lines.new.tsv`), once per
+distinct text, with an empty replacement; the other findings' values still go to
+`map.tsv`. `skill/lib/rewrite.awk` reads `lines.tsv`, split at the last tab, and in every
+text blob replaces each line equal to a row's text with its replacement, or deletes it
+when the replacement is empty, before values are replaced.
+
+Test: `test/rewrite-tests.sh` "rewrite removes or replaces whole lines (C7.3)", in a repo
+marked public: `history --map` writes a dated attribution in three versions of a file and a
+quoted wording line once each; after `rewrite`, the attribution is gone from every
+version with the rest of each unchanged, the wording line reads as its replacement, and the
+history is clean.
+
+| Fault | Fails |
+|---|---|
+| `rewrite` with no whole-line replacement | all four; the attribution gets a `[dated-attribution-01]` placeholder mid-line |
+| `lines.tsv` not applied to blobs | "an emptied line is deleted from every version", "a line reads as its replacement", "rewrite ends clean" |
+| Narrative labels sent to `map.tsv` | "history --map writes lines.tsv" |
+
 ## 31. Whole commit messages replaced — C7.6, E7
 
 Code: `rewrite` passes the repo's `messages.tsv` to `skill/lib/rewrite.awk`, which gives a

@@ -31,12 +31,14 @@ checks by hand: a hand-run grep is not the same check, and misses what it misses
 | `categories.md` | what the model sweep looks for, beyond the built-in public-repo ones |
 | `message-lines.ere` | whole commit-message lines that are forbidden, and deleted by `rewrite` |
 | `map.tsv`, `drop-paths.txt` | for `rewrite`: `value<TAB>placeholder`, and paths to remove |
+| `lines.tsv` | for `rewrite`: `line<TAB>replacement`, split at the last tab; an empty replacement deletes the line |
+| `messages.tsv` | for `rewrite`: `subject<TAB>new message`, `\n` a line break |
 
 Lists every repo keeps out go in the shared folder `~/.claude/skills/git-scrub/state/all/`:
 `values.txt`, `patterns.ere`, `sources.tsv` (a relative file is read from `all/`),
 `allow.txt`, `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Each check
-reads them first, then the repo's own. `settings`, `map.tsv` and `drop-paths.txt` are per
-repo only, and a repo with no folder of its own is still refused. Put a value, pattern or
+reads them first, then the repo's own. `settings`, `map.tsv`, `lines.tsv`, `messages.tsv`
+and `drop-paths.txt` are per repo only, and a repo with no folder of its own is still refused. Put a value, pattern or
 source every repo needs in `all/`; never point a config at a file inside another repo.
 
 These files hold the values themselves. Never copy one into a tracked file, a commit
@@ -75,11 +77,15 @@ bypassed commit is checked again in full at push.
 
 - `git scrub tree [COMMIT]` checks every tracked line at a commit (HEAD by default).
 - `git scrub history [--sweep]` checks every blob, message and identity ever committed.
-- `git scrub history --map` writes a starting `map.tsv` from the findings. Have the user
-  choose each placeholder: one the text around it gives back hides nothing.
+- `git scrub history --map` writes a starting `map.tsv` from the findings, and a
+  `lines.tsv` of the whole lines that have no value to swap (wording, figures, sweep
+  findings, dated attributions, answer logs, release lines), each with an empty
+  replacement. Have the user choose each placeholder and each replacement: a placeholder
+  the text around it gives back hides nothing.
 - `git scrub rewrite` rewrites the whole history in place after a bundle backup in
   `.git/scrub/`, then lists what only the user can do: force-push, re-clone, ask the host
-  to purge, delete the bundle. It never pushes. Run it only when the user asks, on a
+  to purge, delete the bundle. It drops commits the rewrite leaves empty, keeping
+  merges. It never pushes. Run it only when the user asks, on a
   clean tree.
 
 ## The part that is easy to get wrong

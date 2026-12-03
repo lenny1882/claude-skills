@@ -595,14 +595,22 @@ disable() {
 }
 
 # C7.2: a starting map from history's findings, one placeholder per distinct value,
-# numbered by category, for editing before rewrite. Wording, paraphrase and figure findings
-# get none (C7.3). Written to map.tsv, or map.new.tsv when map.tsv exists.
+# numbered by category, for editing before rewrite. Written to map.tsv, or map.new.tsv when
+# map.tsv exists.
+# C7.3: a finding with no value to swap (wording, figures, the sweep, and the narrative
+# labels) writes its whole line, once, to lines.tsv (or lines.new.tsv), with an empty
+# replacement. Lines of commit messages are left to messages.tsv and message-lines.ere.
+LINE_CATS='wording|figure|sweep|^dated attribution$|^answered-question log$|^release history$'
 write_map() {
-  local out=$cfg/map.tsv; [ -e "$out" ] && out=$cfg/map.new.tsv
-  gawk -F'\t' '$2 !~ /wording|figure|sweep|identity/ && !(tolower($3) in seen) {
+  local out=$cfg/map.tsv lout=$cfg/lines.tsv
+  [ -e "$out" ] && out=$cfg/map.new.tsv; [ -e "$lout" ] && lout=$cfg/lines.new.tsv
+  gawk -F'\t' -v lc="$LINE_CATS" '$2 !~ lc && $2 != "identity" && !(tolower($3) in seen) {
       seen[tolower($3)] = 1; c = ($2 == "real value") ? "name" : $2; gsub(/[^a-z0-9]+/, "-", c); gsub(/^-|-$/, "", c)
       printf "%s\t[%s-%02d]\n", $3, c, ++n[c] }' "$work/found" > "$out"
-  echo "git-scrub: wrote $(wc -l < "$out") value(s) to $out; edit the placeholders before git scrub rewrite" >&2
+  gawk -F'\t' -v lc="$LINE_CATS" 'ARGIND == 1 { if ($2 ~ lc && $1 !~ /^commit /) want[$1] = 1; next }
+      ($1 in want) { t = substr($0, length($1) + 2); if (!(t in seen)) { seen[t] = 1; print t "\t" } }' \
+    "$work/found" "$work/lines" > "$lout"
+  echo "git-scrub: wrote $(wc -l < "$out") value(s) to $out and $(wc -l < "$lout") line(s) to $lout; edit them before git scrub rewrite" >&2
 }
 
 # E7, C7.1 to C7.5: rewrite the whole history in place, after a bundle backup.
@@ -611,8 +619,8 @@ rewrite() {
   gd=$(git rev-parse --absolute-git-dir)
   [ -z "$(git status --porcelain --untracked-files=no)" ] || die "the working tree has changes; commit or stash them first"
   both message-lines.ere > "$work/msglines"
-  [ -s "$cfg/map.tsv" ] || [ -s "$work/msglines" ] || [ -s "$cfg/messages.tsv" ] || [ -s "$cfg/drop-paths.txt" ] || [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] \
-    || die "nothing to rewrite: no map.tsv, message-lines.ere, messages.tsv, drop-paths.txt or identity in $cfg"
+  [ -s "$cfg/map.tsv" ] || [ -s "$work/msglines" ] || [ -s "$cfg/messages.tsv" ] || [ -s "$cfg/lines.tsv" ] || [ -s "$cfg/drop-paths.txt" ] || [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] \
+    || die "nothing to rewrite: no map.tsv, lines.tsv, message-lines.ere, messages.tsv, drop-paths.txt or identity in $cfg"
   mkdir -p "$gd/scrub"; bundle=$gd/scrub/rewrite-$(date -u +%Y%m%dT%H%M%SZ).bundle
   git bundle create "$bundle" --all 2>/dev/null || die "could not write the backup bundle $bundle"
   chmod 600 "$bundle"
@@ -620,7 +628,7 @@ rewrite() {
   printf '%s\n' "$ident" > "$work/ident"
   old=$(git rev-list --max-parents=0 HEAD | sort | head -1)
   git -c core.quotePath=false fast-export --all --signed-tags=strip --tag-of-filtered-object=drop --reencode=yes \
-    | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$work/msglines" -v msgmap="$cfg/messages.tsv" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
+    | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$work/msglines" -v msgmap="$cfg/messages.tsv" -v lines="$cfg/lines.tsv" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
         -f "$LIB/rewrite.awk" \
     | git fast-import --force --quiet || die "the rewrite failed; the old history is in $bundle"
   # C7.7: a second pass over the rewritten history drops the commits it left empty.
