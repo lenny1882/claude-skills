@@ -445,6 +445,9 @@ neither the write hook nor a push, calls it, and a push reads only its new commi
 The write hook and the commit check read only the prompts that could give a candidate
 (BACKLOG item 25), with the same output as reading every prompt.
 
+`test/measure-e10.sh` times a check against a prompt log and transcript directory, on a
+clone of this repo, wording on, the model sweep skipped.
+
 ### E11. Both existing checkers are replaced with nothing lost
 
 *Acceptance: D3 passes; the public repo's `.git/hooks/sanitise/` and its two hook files are
