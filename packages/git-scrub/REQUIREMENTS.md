@@ -12,7 +12,7 @@ Three tiers, in this order:
    package still needs.
 
 The definition of done is at the end. Open decisions that block an item are in
-`BACKLOG.md` and cited by item number where they apply.
+`BACKLOG.md`, finished items in `BACKLOG-DONE.md`, cited by item number where they apply.
 
 ## The checkers it replaces
 
@@ -140,7 +140,7 @@ project's session is refused in this repo; in a repo marked public with no wordi
 setting, the 6-word clause is refused.
 Measured: over an invented set of 200 typed prompts and an invented docs tree of 2,000
 lines that quotes none of them, the false hits of the 6-word runs and of the 5-word clause
-rule (C3.5) are counted, logged and recorded in BACKLOG.md beside the pass, with the run
+rule (C3.5) are counted, logged and recorded in BACKLOG-DONE.md beside the pass, with the run
 length and the floor kept or changed on that count.*
 
 - **C3.1 Where the owner's wording comes from.** `~/.claude/history.jsonl`: the `display` field of
@@ -616,8 +616,9 @@ finishes within E10's 3-second budget.*
   call the real `claude` and say so in their label.
 - **D2 Seen failing first.** Each criterion's test has been seen to fail against a fault
   put in on purpose (a planted value, a broken matcher, a `FAULT=<name>` switch), and the
-  check named for that fault is the one that fails. The fault and the failing output are
-  recorded in `BACKLOG.md` beside the pass.
+  check named for that fault is the one that fails. Each criterion's entry in
+  `BACKLOG-DONE.md` names the code and the tests, and lists each fault with the checks that
+  fail against it, in the present tense and without dates.
 - **D3 Differential test against the commit checker.** Run on this machine only, reading the
   Python checker from its local path (it holds real values and is never copied into this
   repo). The run's log records the SHA-1 of the checker's script and categories file, so a
