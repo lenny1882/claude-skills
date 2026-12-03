@@ -471,6 +471,22 @@ added to `all/values.txt`.
 |---|---|
 | `skill/bin/git-scrub` at 1.0.0 (no `all/`) | 9 of the 12: each shared list unread, no recheck at push |
 
+## 31. Whole commit messages replaced — C7.6, E7
+
+Code: `rewrite` passes the repo's `messages.tsv` to `skill/lib/rewrite.awk`, which gives a
+commit whose subject equals a row's first column that row's message, `\n` read as a line
+break. The message-line deletions (C7.5) and the value map still apply to it. A file
+holding only `messages.tsv` is enough for `rewrite` to run.
+
+Test: `test/rewrite-tests.sh` "rewrite replaces whole messages (C7.6)": two commits'
+messages replaced from the map, one with a body; a commit whose subject is not in the map
+keeps its message.
+
+| Fault | Fails |
+|---|---|
+| `rewrite` before this item (`6eaa6d8`) | "C7.6: messages replaced" |
+| `\n` left as text in the new message | "C7.6: messages replaced" |
+
 ## 34. Empty commits dropped by `rewrite` — C7.7, E7
 
 Code: after the rewrite's import, `rewrite` exports the new history again through

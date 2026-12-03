@@ -84,3 +84,17 @@ subjects=$(git -C "$R" log --all --format=%s)
   && ok "C7.7: a branch whose tip was dropped points at its parent" || no "C7.7: a dropped tip's branch moves to its parent" "$(git -C "$R" log -1 --format=%s side side2 2>&1)"
 [ "$(git -C "$R" rev-list --merges --count main)" = 1 ] && [ "$(git -C "$R" log -1 --format=%s main)" = "Merge topic" ] \
   && ok "C7.7: a merge commit is kept" || no "C7.7: a merge is kept" "$(git -C "$R" log --format=%s main)"
+
+echo "rewrite replaces whole messages (C7.6)"
+R=$TMP/rw4; cfg=$(new_repo "$R" 'public=0')
+printf 'one\n' > "$R/1.md"; git -C "$R" add 1.md; git -C "$R" commit -qm $'Write the plan for the week\n\nWe talked it over first.' --no-verify
+printf 'two\n' > "$R/2.md"; git -C "$R" add 2.md; git -C "$R" commit -qm $'Add two\n\nThe second file.' --no-verify
+printf 'three\n' > "$R/3.md"; git -C "$R" add 3.md; git -C "$R" commit -qm 'Fix what I broke yesterday' --no-verify
+printf 'Write the plan for the week\tAdd the plan\nFix what I broke yesterday\tRestore the parser\\n\\nThe parser reads one line at a time.\n' > "$cfg/messages.tsv"
+(cd "$R" && "$GS" rewrite) >/dev/null 2>"$TMP/rw4.err"; rc=$?
+[ "$(git -C "$R" log -1 --format=%B HEAD~2)" = 'Add the plan' ] \
+  && [ "$(git -C "$R" log -1 --format=%B HEAD)" = $'Restore the parser\n\nThe parser reads one line at a time.' ] \
+  && ok "C7.6: two commits' whole messages are replaced from messages.tsv, one with a body" \
+  || no "C7.6: messages replaced" "exit $rc: $(git -C "$R" log --format='%B--' 2>&1; head -5 "$TMP/rw4.err")"
+[ "$(git -C "$R" log -1 --format=%B HEAD~1)" = $'Add two\n\nThe second file.' ] \
+  && ok "C7.6: a message whose subject is not in the map is unchanged" || no "C7.6: other messages unchanged" "$(git -C "$R" log -1 --format=%B HEAD~1)"
