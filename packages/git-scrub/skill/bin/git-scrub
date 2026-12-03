@@ -396,6 +396,9 @@ sweep() { # LINES
   public=$(setting public 0)
   cats=$( { [ "$public" = 1 ] && cat "$LIB/public-categories.md"; [ -f "$cfg/categories.md" ] && cat "$cfg/categories.md"; } 2>/dev/null )
   [ -n "$cats" ] || return 0
+  # Every prompt, for the owner's wording in the sweep's own prompt; read only when the
+  # sweep runs.
+  [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"
   gawk -F'\t' 'index($0, "\t") && $2 ~ /[^[:space:]]/' "$lines" > "$work/sw"
   n=$(wc -l < "$work/sw")
   for ((i = 1; i <= n; i += 400)); do
@@ -488,7 +491,6 @@ push_check() { # reads TIP<TAB>RANGE-ARGS lines from $work/refs
   done < "$work/refs"
   scan staged "$work/added"; scan message "$work/msgs"
   if [ ! -s "$work/found" ]; then   # the sweep reads only the commits that skipped the hooks
-    [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"
     cat "$work/added" "$work/msgs" > "$work/new"; sweep "$work/new"
   fi
   report push
@@ -704,10 +706,10 @@ work=$(mktemp -d) || die "no temp directory"
 trap 'rm -rf "$work"' EXIT
 case $sub in
   staged)  cfg=$(config_dir) || exit 2; prepare; staged_lines > "$work/lines"; scan staged "$work/lines"
-           [ -s "$work/found" ] || { [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"; sweep "$work/lines"; }; report staged ;;
+           [ -s "$work/found" ] || sweep "$work/lines"; report staged ;;
   message) [ -f "${1:-}" ] || die "usage: git scrub message FILE"
            cfg=$(config_dir) || exit 2; prepare; message_lines "$1" > "$work/lines"; scan message "$work/lines"
-           [ -s "$work/found" ] || { [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"; sweep "$work/lines"; }; report message ;;
+           [ -s "$work/found" ] || sweep "$work/lines"; report message ;;
   text)    cfg=$(config_dir) || exit 2; prepare; cat > "$work/lines"; scan text "$work/lines"; report text ;;
   tree)    cfg=$(config_dir) || exit 2; prepare; c=$(git rev-parse --verify "${1:-HEAD}^{commit}") || die "no commit ${1:-HEAD}"
            tree_lines "$c" > "$work/lines"; scan tree "$work/lines"; report tree ;;
@@ -722,7 +724,7 @@ case $sub in
            [ "${1:-}" = --map ] && write_map
            if [ "${1:-}" = --sweep ] && [ ! -s "$work/found" ]; then   # C6.5: each distinct line once
              gawk -F'\t' '!(substr($0, index($0, "\t") + 1) in seen) { seen[substr($0, index($0, "\t") + 1)] = 1; print }' "$work/lines" > "$work/distinct"
-             [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"; sweep "$work/distinct"
+             sweep "$work/distinct"
            fi
            report history ;;
   rewrite) cfg=$(config_dir) || exit 2; rewrite ;;

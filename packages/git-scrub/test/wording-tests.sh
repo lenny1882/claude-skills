@@ -130,6 +130,12 @@ read_p "$filler" && no "K3 (E10): a prompt with none of the line's words is not 
 got=$(o K4 'A keeper trimmed the lantern while a gull circled the lighthouse beacon.')
 [ "$got" = "close to wording" ] && ok "K4 (C3.3): a paraphrase sharing words only in the plural is reported" || no "K4 (C3.3): reported as a paraphrase" "got: ${got:-pass}"
 read_p "$k4p" && ! read_p "$filler" && ok "K4 (E10): the paraphrased prompt is read, and not every prompt" || no "K4 (E10): the paraphrased prompt is read, and not every prompt" "paraphrased read: $(read_p "$k4p" && echo yes || echo no); filler read: $(read_p "$filler" && echo yes || echo no)"
+# K6: with no finding and the sweep off, no prompt is read for the sweep.
+printf 'public=1\nsweep=0\n' > "$cfg/settings"
+got=$(o K6 'The parser reads one line at a time.')
+[ -z "$got" ] && ok "K6: a line with no finding is not reported" || no "K6: not reported" "got: $got"
+read_p "$filler" && no "K6 (E10): with the sweep off, the prompts are not read for it" "a filler prompt was read" || ok "K6 (E10): with the sweep off, the prompts are not read for it"
+printf 'public=1\n' > "$cfg/settings"
 jq -c '{text: .display, ts: .timestamp}' "$CLAUDE_DIR/history.jsonl" > "$TMP/history.other"; mv "$TMP/history.other" "$CLAUDE_DIR/history.jsonl"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases; printf '%s\n' 'The copper kettle whistles loudly on the stove every evening.' > "$R/cases/K5.md"; git -C "$R" add cases/K5.md
 (cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/k5.err"; rc=$?
