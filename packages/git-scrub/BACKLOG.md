@@ -146,6 +146,14 @@ the shared `state/all/patterns.ere` (C8.8), and the file it was read from is del
 
 For P3 and D6, from the first working version.
 
+The repo's config folder holds `settings` (`public=1` and the repo's two author
+identities) and an empty `sources.tsv`; the shared lists it needs (the build inputs' values,
+the Slack export's people and channels, the private repo's patterns) go in `state/all/`
+under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
+kept) until the history is scrubbed: that needs items 28, 31 and 34, and item 36's answer,
+since the model sweep refuses this file's done entries. While `public=1` is set, the
+end-of-reply check (E12) still runs in this repo; item 38 covers that.
+
 ## 10. The private repo's sanitising rules, and what E11 must carry over — **DONE 25 Nov 2026**
 
 The five gaps below are now in REQUIREMENTS.md: C7.5 and E7's acceptance (deleting message
@@ -734,3 +742,33 @@ merge is kept.
 
 D3 compares the commit checks only. It also compares `rewrite` against the public repo's
 history rewrites, from a copy of its history before them.
+
+## 36. Where the record of finished work lives — **OPEN** for D2, C4.4
+
+D2 requires each fail-first fault and its failing output in this file. In a public repo the
+model sweep refuses that record as narrative (C4.4), and so does the rule that a public
+repo holds requirements, behaviour, usage and technical reasons only. To decide:
+
+1. The record moves out of the tree (for example the repo's config folder); this file keeps
+   only open items, each stated as the requirement it serves; D2 names the new place; the
+   scrub drops the old entries from history.
+2. This file keeps done entries, each only the requirement, its tests and the fault each
+   test fails against.
+3. This file keeps its form and is exempt from the sweep, through a per-path setting that
+   does not exist yet.
+
+## 37. `enable` reports success when its writes fail — **OPEN** for C8.7
+
+When writing a hook file or `scrub.id` fails, `enable` still prints "enabled" and exits 0.
+It exits non-zero and names each write that failed.
+
+## 38. `disable` leaves the end-of-reply check on — **OPEN** for E12, C8.7
+
+The end-of-reply check runs wherever `scrub.id` is set and the config has `public=1`, and
+`disable` keeps `scrub.id`. After `disable`, the check no longer runs in that repo; the
+config is still kept.
+
+## 39. `disable` deletes the rewrite's backup bundles — **OPEN** for C7.4, C8.7
+
+`disable` removes `.git/scrub`, which holds `rewrite`'s backup bundles (C7.4) as well as the
+end-of-reply check's per-session files. It removes only the per-session files.
