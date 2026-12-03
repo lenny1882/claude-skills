@@ -76,6 +76,26 @@ git -C "$R" reset -q; rm -f "$R/v.md"
 [ "$(git -C "$R" config core.hooksPath)" = .githooks ] && [ ! -d "$R/.git/scrub-hooks" ] && [ -z "$(git -C "$R" status --porcelain)" ] \
   && ok "disable puts core.hooksPath back and leaves the tracked hooks unchanged" || no "disable restores core.hooksPath" "$(git -C "$R" config core.hooksPath)"
 
+echo "enable and disable (C8.7, C7.4, E12)"
+R=$TMP/e8e; cfg=$(new_repo "$R" 'public=1')
+chmod 555 "$R/.git/hooks"
+(cd "$R" && "$GS" enable) > "$TMP/en.out" 2> "$TMP/en.err"; rc=$?
+chmod 755 "$R/.git/hooks"
+[ "$rc" != 0 ] && ! /usr/bin/grep -q 'enabled' "$TMP/en.out" && /usr/bin/grep -q 'hooks/pre-commit' "$TMP/en.err" \
+  && ok "C8.7: enable with a hook it cannot write exits non-zero and names the write" || no "C8.7: enable reports a failed write" "exit $rc: $(cat "$TMP/en.out" "$TMP/en.err")"
+(cd "$R" && "$GS" enable) >/dev/null
+mkdir -p "$R/.git/scrub"; : > "$R/.git/scrub/rewrite-20260101T000000Z.bundle"; : > "$R/.git/scrub/seen-s9"
+(cd "$R" && "$GS" disable) >/dev/null
+[ -e "$R/.git/scrub/rewrite-20260101T000000Z.bundle" ] && [ ! -e "$R/.git/scrub/seen-s9" ] \
+  && ok "C7.4: disable keeps rewrite's backup bundles and removes the per-session files" || no "C7.4: disable keeps the bundles" "$(ls "$R/.git/scrub" 2>&1)"
+wh() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$1" "$R" | "$GS" write-hook; }
+printf 'Ask Varga about it.\n' > "$R/v.md"
+out=$(wh s8); [ -z "$out" ] && ok "E12: after disable the end-of-reply check says nothing" || no "E12: disable turns the end-of-reply check off" "$out"
+(cd "$R" && "$GS" enable) >/dev/null
+out=$(wh s7); /usr/bin/grep -q 'v.md:1' <<< "$(jq -r .reason <<< "$out" 2>/dev/null)" \
+  && ok "E12: enabled again, the end-of-reply check reports the line" || no "E12: enable turns the end-of-reply check back on" "$out"
+rm -f "$R/v.md"
+
 echo "config lookup (E8, C8.3, C8.4)"
 R=$TMP/e8d; cfg=$(new_repo "$R" 'public=0'); git -C "$R" config uploadpack.allowFilter true
 want=$(basename "$cfg")

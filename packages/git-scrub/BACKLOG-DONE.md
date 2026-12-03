@@ -473,3 +473,42 @@ added to `all/values.txt`.
 This file. Each entry names the requirements, the code, the tests, and each planted fault
 with the checks that fail against it, in the present tense and without dates, so a public
 repo's sweep has nothing to refuse. `BACKLOG.md` holds open items only.
+
+## 37. `enable` fails on a failed write — C8.7
+
+Code: `enable` in `skill/bin/git-scrub` collects every write that fails (`scrub.id`, the
+hook directory, each hook file, a chained hook's move, `core.hooksPath`) and exits 2 naming
+each, without "enabled".
+
+Test: `test/e8-tests.sh` "C8.7: enable with a hook it cannot write exits non-zero and names
+the write", with the repo's `.git/hooks` made read-only.
+
+| Fault | Fails |
+|---|---|
+| `enable` ignoring a failed write | "C8.7: enable reports a failed write", exit 0 and "enabled" |
+
+## 38. `disable` turns the end-of-reply check off — E12, C12.1, C8.7
+
+Code: `write_hook` returns at once unless git-scrub's `pre-commit` is the repo's
+`pre-commit` (`git rev-parse --git-path hooks/pre-commit`, which follows
+`core.hooksPath`). `disable` removes it, `enable` puts it back; `scrub.id` and the config
+stay.
+
+Test: `test/e8-tests.sh` "E12: after disable the end-of-reply check says nothing" and
+"E12: enabled again, the end-of-reply check reports the line".
+
+| Fault | Fails |
+|---|---|
+| `write_hook` ignoring `disable` | "E12: disable turns the end-of-reply check off" |
+
+## 39. `disable` keeps the rewrite's backup bundles — C7.4, C8.7
+
+Code: `disable` removes `.git/scrub/seen-*` and `.git/scrub/pending`, and `.git/scrub`
+itself only when that leaves it empty.
+
+Test: `test/e8-tests.sh` "C7.4: disable keeps rewrite's backup bundles and removes the
+per-session files".
+
+| Fault | Fails |
+|---|---|
+| `disable` removing `.git/scrub` | "C7.4: disable keeps the bundles", `.git/scrub` gone |

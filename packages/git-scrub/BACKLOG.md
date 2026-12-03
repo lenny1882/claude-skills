@@ -32,8 +32,8 @@ The repo's config folder holds `settings` (`public=1` and the repo's two author
 identities) and an empty `sources.tsv`; the shared lists it needs (the build inputs' values,
 the Slack export's people and channels, the private repo's patterns) go in `state/all/`
 under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
-kept) until the history is scrubbed: that needs items 28, 31 and 34. While
-`public=1` is set, the end-of-reply check (E12) still runs in this repo; item 38 covers that.
+kept) until the history is scrubbed: that needs items 28, 31 and 34.
+While the hooks are off, so is the end-of-reply check (E12).
 
 
 ## 24. `tree` and check speed — **LATER**, for E10
@@ -103,22 +103,6 @@ merge is kept.
 
 D3 compares the commit checks only. It also compares `rewrite` against the public repo's
 history rewrites, from a copy of its history before them.
-
-## 37. `enable` reports success when its writes fail — **OPEN** for C8.7
-
-When writing a hook file or `scrub.id` fails, `enable` still prints "enabled" and exits 0.
-It exits non-zero and names each write that failed.
-
-## 38. `disable` leaves the end-of-reply check on — **OPEN** for E12, C8.7
-
-The end-of-reply check runs wherever `scrub.id` is set and the config has `public=1`, and
-`disable` keeps `scrub.id`. After `disable`, the check no longer runs in that repo; the
-config is still kept.
-
-## 39. `disable` deletes the rewrite's backup bundles — **OPEN** for C7.4, C8.7
-
-`disable` removes `.git/scrub`, which holds `rewrite`'s backup bundles (C7.4) as well as the
-end-of-reply check's per-session files. It removes only the per-session files.
 
 ## 40. D3 compares the `close to wording` findings — **OPEN** for D3
 
