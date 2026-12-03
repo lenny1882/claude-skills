@@ -58,7 +58,11 @@ ARGIND == 4 {
   if (!picked) pick()
   lwords(); delete tried
   for (r in has) if (r in npost) for (q = 1; q <= npost[r]; q++) {
-    c = post[r, q]; if (c in tried) continue; tried[c] = 1
+    c = post[r, q]
+    # A window is posted under its rarest word only, so it is tried once per line, and
+    # needs every word: its second rarest is tested first, as most lines fail there.
+    if (c in win) { if (!(cw2[c] in has)) continue }
+    else { if (c in tried) continue; tried[c] = 1 }
     got = 0; miss = cwn[c] - need[c]   # words that may be missing
     for (j = 1; j <= cwn[c]; j++) if (cw[c, j] in has) { if (++got >= need[c]) { print substr($0, 1, index($0, "\t") - 1); next } } else if (--miss < 0) break
   }
@@ -78,6 +82,7 @@ function pick(   c, j, z) {
     delete z; for (j = 1; j <= cwn[c]; j++) z[j] = cw[c, j]
     asort(z, z, "rarer")
     for (j = 1; j <= cwn[c]; j++) cw[c, j] = z[j]   # rarest first, so a test stops early
+    cw2[c] = z[2]
     for (j = 1; j <= (c in win ? 1 : cwn[c] - 3); j++) post[z[j], ++npost[z[j]]] = c
   }
 }

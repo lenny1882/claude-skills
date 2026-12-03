@@ -588,13 +588,19 @@ failed, E4's check with the real `claude`, left out of this run. Seen failing fi
   removed" failed.
 
 Open:
-- The filter's search returns most of the log. It already counts and searches whole words
-  of the split display field, but a window made only of words common in prompts has a
-  common rarest word: `1`, `s`, `claude`, `run`. Over 200 lines of `REQUIREMENTS.md`
-  (lines 300 to 499) against a 12,300-prompt log: 475 search words, 8,876 log lines
-  returned, 145 kept. Splitting the display fields 192 ms, counting 174 ms, the search
-  4 ms, `prompt-keys.awk`'s filter over the lines returned 617 ms, reading the kept lines
-  10 ms.
+- The filter's search returns most of the log. Over 200 lines of `REQUIREMENTS.md` (lines
+  300 to 499) against a 12,300-prompt log, each step timed in one shell: 475 search words,
+  8,876 log lines returned and 145 kept; the windows' words 32 ms, splitting the display
+  fields 49 ms, counting 28 ms, picking 60 ms, the search 5 ms, `prompt-keys.awk`'s filter
+  588 ms. The filter now tests a window's second rarest word before the rest, as most lines
+  fail there: 432 to 454 ms, keeping the same 145. Tried and dropped, each keeping the same
+  145: searching the 8 windows whose rarest word is in over 100 prompts by their two rarest
+  words (8,319 lines returned, filter 573 ms); a second grep for any second-rarest word (8,804
+  lines); one `grep -n -o` of every condition word, testing the words found per line before
+  the full filter (430 ms for that test alone). The words searched for are each in some
+  prompts and together in most, so no search narrows the lines much; what is left is the
+  filter's own time. Seen failing first: with the second-word test applied to paraphrases
+  too, K4's two checks failed.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
