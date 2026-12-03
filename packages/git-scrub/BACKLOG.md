@@ -105,6 +105,14 @@ come from somewhere these transcripts don't hold (another machine, a web session
 The fix: skip a run or clause already present in the repo's tracked text before the
 commit adds it, as E5 does for figures.
 
+With that skip (a run or clause whose words appear in a
+row on a line of HEAD's tracked text is dropped before C3.2's lookup), the false hits left
+are lines a prompt holds because they are typed or pasted into it, not
+written as prose: a `curl` command line in `skill/bin/git-scrub`, a `claude plugin` command
+line in a Docker test script, a list of stock phrases in `test/cases/make-corpus.sh`, a
+`git scrub history` usage step in SKILL.md, and a README sentence naming the acceptance
+criteria and definition of done.
+
 ## 7. Move the public repo onto git-scrub — **OPEN**
 
 For E11. Its values, categories and allowlist move to config; the surname and local
