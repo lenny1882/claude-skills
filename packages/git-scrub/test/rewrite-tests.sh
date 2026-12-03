@@ -52,3 +52,35 @@ printf 'the harbour lamps flicker whenever the tide turns early in spring\n' > "
 (cd "$R" && "$GS" rewrite) >/dev/null 2>"$TMP/rw2.err"; rc=$?
 [ "$rc" = 1 ] && /usr/bin/grep -q 'not clean yet' "$TMP/rw2.err" && /usr/bin/grep -q '\[wording\]' "$TMP/rw2.err" \
   && ok "C7.3: wording has no placeholder, is listed, and the history is not called clean" || no "C7.3: wording listed, not clean" "exit $rc: $(cat "$TMP/rw2.err")"
+
+echo "rewrite drops empty commits (C7.7)"
+R=$TMP/rw3; cfg=$(new_repo "$R" 'public=0')
+printf 'secret/\n' > "$cfg/drop-paths.txt"; printf 'Varga\t<reviewer>\n' > "$cfg/map.tsv"
+printf 'Ask Varga about it.\n' > "$R/a.md"; git -C "$R" add a.md; git -C "$R" commit -qm "Add a" --no-verify
+git -C "$R" branch side; git -C "$R" branch side2; git -C "$R" branch topic
+mkdir -p "$R/secret"; printf 'k\n' > "$R/secret/k.md"; git -C "$R" add secret; git -C "$R" commit -qm "Add only secret" --no-verify
+printf 'See the notes.\n' > "$R/c.md"; git -C "$R" add c.md; git -C "$R" commit -qm "Add c" --no-verify
+printf 'Ask <reviewer> about it.\n' > "$R/a.md"; git -C "$R" commit -qam "Use the placeholder" --no-verify
+printf 'More notes.\n' >> "$R/c.md"; git -C "$R" commit -qam "Extend c" --no-verify
+git -C "$R" checkout -q side; mkdir -p "$R/secret"; printf 's\n' > "$R/secret/s.md"
+git -C "$R" add secret; git -C "$R" commit -qm "Side secret only" --no-verify
+git -C "$R" checkout -q side2; printf 'u\n' > "$R/secret/u.md"; git -C "$R" add secret; git -C "$R" commit -qm "Side2 secret only" --no-verify
+git -C "$R" checkout -q topic; mkdir -p "$R/secret"; printf 't\n' > "$R/secret/t.md"; git -C "$R" add secret; git -C "$R" commit -qm "Topic secret only" --no-verify
+git -C "$R" checkout -q main; git -C "$R" merge -q --no-ff --no-verify -m "Merge topic" topic
+c_tree=$(git -C "$R" ls-tree -r --name-only "main^{/Extend c}" | /usr/bin/grep -v '^secret/')
+(cd "$R" && "$GS" rewrite) >/dev/null 2>"$TMP/rw3.err"; rc=$?
+subjects=$(git -C "$R" log --all --format=%s)
+! /usr/bin/grep -q 'Add only secret' <<< "$subjects" && /usr/bin/grep -q '^Add c$' <<< "$subjects" \
+  && [ "$(git -C "$R" log -1 --format=%s "main^{/Add c}~1")" = "Add a" ] \
+  && ok "C7.7: a commit whose only change was a dropped path is in no branch, and its child follows its parent" \
+  || no "C7.7: an empty commit is dropped" "exit $rc: $subjects"
+[ "$(git -C "$R" ls-tree -r --name-only "main^{/Extend c}")" = "$c_tree" ] && [ "$(git -C "$R" show "main^{/Extend c}:c.md")" = $'See the notes.\nMore notes.' ] \
+  && ok "C7.7: the child's tree is unchanged but for the dropped path" || no "C7.7: the child's tree is unchanged" "$(git -C "$R" ls-tree -r --name-only "main^{/Extend c}" 2>&1)"
+! /usr/bin/grep -q 'Use the placeholder' <<< "$subjects" \
+  && ok "C7.7: a commit left with no change by the value map is dropped" || no "C7.7: a commit emptied by the map is dropped" "$subjects"
+# Two branches, since their shared parent is exported under only one of their names.
+[ "$(git -C "$R" log -1 --format=%s side)" = "Add a" ] && [ "$(git -C "$R" log -1 --format=%s side2)" = "Add a" ] \
+  && [ "$(git -C "$R" rev-parse side)" = "$(git -C "$R" rev-parse "main^{/Add c}~1")" ] \
+  && ok "C7.7: a branch whose tip was dropped points at its parent" || no "C7.7: a dropped tip's branch moves to its parent" "$(git -C "$R" log -1 --format=%s side side2 2>&1)"
+[ "$(git -C "$R" rev-list --merges --count main)" = 1 ] && [ "$(git -C "$R" log -1 --format=%s main)" = "Merge topic" ] \
+  && ok "C7.7: a merge commit is kept" || no "C7.7: a merge is kept" "$(git -C "$R" log --format=%s main)"

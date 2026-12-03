@@ -471,6 +471,27 @@ added to `all/values.txt`.
 |---|---|
 | `skill/bin/git-scrub` at 1.0.0 (no `all/`) | 9 of the 12: each shared list unread, no recheck at push |
 
+## 34. Empty commits dropped by `rewrite` — C7.7, E7
+
+Code: after the rewrite's import, `rewrite` exports the new history again through
+`skill/lib/prune.awk` into `git fast-import --force`. A commit with a parent, no merge
+parent and no file change is dropped; every later `from` and `merge` naming it names its
+parent, and its ref is reset to its parent. Root commits and merges are kept. Because the
+second pass reads the rewritten history, a commit the value map leaves unchanged is
+dropped as well as one whose only change was a dropped path.
+
+Test: `test/rewrite-tests.sh` "rewrite drops empty commits (C7.7)": a commit adding only a
+dropped path is in no branch, and its child follows its parent; the child's tree is
+unchanged but for the dropped path; a commit only swapping a value for its placeholder is
+dropped; two branches whose tips were dropped point at their parent (their shared parent
+is exported under only one of their names); a merge is kept.
+
+| Fault | Fails |
+|---|---|
+| `rewrite` before this item (`3b038fd`) | "an empty commit is dropped", "a commit emptied by the map is dropped", "a dropped tip's branch moves to its parent" |
+| No ref reset for a dropped commit | "a dropped tip's branch moves to its parent" |
+| Merges not exempted | "a merge is kept" |
+
 ## 36. Where the record of finished work lives — D2, C4.4
 
 This file. Each entry names the requirements, the code, the tests, and each planted fault

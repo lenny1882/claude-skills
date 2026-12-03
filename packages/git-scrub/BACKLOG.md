@@ -15,7 +15,7 @@ that are also ordinary words; the rest go in `common.txt`. Whatever other repos 
 keep out (the build inputs' values, the Slack export's people and channels, the surname
 and export-path labels, the common names) goes in the shared `state/all/` (C8.8), as
 git-scrub's own copy: no config points at a file inside this repo. Only what applies to
-this repo alone goes in its own folder. Also needs items 28, 31, 32, 33, 34 and 35.
+this repo alone goes in its own folder. Also needs items 28, 31, 32, 33 and 35.
 
 ## 8. Move the private repo's push checker onto git-scrub — **OPEN**
 
@@ -32,7 +32,7 @@ The repo's config folder holds `settings` (`public=1` and the repo's two author
 identities) and an empty `sources.tsv`; the shared lists it needs (the build inputs' values,
 the Slack export's people and channels, the private repo's patterns) go in `state/all/`
 under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
-kept) until the history is scrubbed: that needs items 28, 31 and 34.
+kept) until the history is scrubbed: that needs items 28 and 31.
 While the hooks are off, so is the end-of-reply check (E12).
 
 
@@ -93,11 +93,6 @@ activity figures, the owner's words and local data paths, and its allowed list, 
 The commit checker never treats the company's name, its short form or the owner's first
 name as values; they go in `all/allow.txt`. Its first-name label (case-sensitive), surname
 label and export-path label go in `all/labels.tsv`.
-
-## 34. Empty commits dropped by `rewrite` — **OPEN** for C7.7, E7
-
-A commit left with no change after `rewrite` is dropped and its children re-parented; a
-merge is kept.
 
 ## 35. The rewrite in the differential test — **OPEN** for D3
 

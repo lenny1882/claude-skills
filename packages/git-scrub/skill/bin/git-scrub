@@ -623,6 +623,10 @@ rewrite() {
     | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$work/msglines" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
         -f "$LIB/rewrite.awk" \
     | git fast-import --force --quiet || die "the rewrite failed; the old history is in $bundle"
+  # C7.7: a second pass over the rewritten history drops the commits it left empty.
+  git -c core.quotePath=false fast-export --all --signed-tags=strip --reencode=yes \
+    | LC_ALL=C gawk -f "$LIB/prune.awk" \
+    | git fast-import --force --quiet || die "dropping empty commits failed; the old history is in $bundle"
   git reset -q --hard
   new=$(git rev-list --max-parents=0 HEAD | sort | head -1)
   if [ "$new" != "$old" ]; then   # C8.3: the config follows the new root hash
