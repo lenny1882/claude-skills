@@ -320,10 +320,13 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
   drops a directory) is removed from every commit. Values are replaced where no ASCII
   letter or digit is either side, longest first; the stream is read as bytes, so only
   ASCII letters match regardless of case. A binary blob is passed through unchanged.
-- **C7.3 Lines with no value to swap.** Wording, paraphrase, activity-figure, label and
-  sweep findings have no placeholder. `git scrub history --map` writes each such line to
-  `lines.tsv` in the repo's config, `text<TAB>replacement`, the replacement empty, for me to
-  fill in or leave empty before `rewrite`. `rewrite` replaces every line of every version of
+- **C7.3 Lines with no value to swap.** Wording, paraphrase, activity-figure and sweep
+  findings, and the narrative labels (dated attribution, answered-question log, release
+  history), have no placeholder; a label that matches a value, such as an email address,
+  gets one in `map.tsv`. `git scrub history --map` writes each such line of a file once to
+  `lines.tsv` in the repo's config, `text<TAB>replacement`, split at the last tab, the
+  replacement empty, for me to fill in or leave empty before `rewrite`. Commit-message
+  lines are left to C7.5 and C7.6. `rewrite` replaces every line of every version of
   every file whose text equals a `lines.tsv` entry with its replacement, and deletes it when
   the replacement is empty. It refuses to call the history clean while a finding remains.
   *Acceptance: a narrative line in three versions of a file, and a quoted line in one, are
