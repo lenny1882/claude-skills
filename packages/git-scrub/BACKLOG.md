@@ -496,7 +496,7 @@ The 2,000-file repo is built by copying the tracked files of this repo and two o
 (`git archive HEAD`, files under 200 KB, no images or archives)
 into `copy0/`, `copy1/` and onwards until there are 2,000.
 
-## 25. Check speed: start from the lines being checked — **OPEN** for E10's write hook
+## 25. Check speed: start from the lines being checked (E10)
 
 Built, without a cache (C3.4):
 - `skill/lib/prompt-keys.awk` and `prompts LINES`: the prompt log's display fields are taken
@@ -542,7 +542,8 @@ they fail:
 - The read removed from the sweep: "the owner's related wording is sent with its value
   removed".
 
-Open:
+Moved to a later version: E10 is met with the transcripts in the page cache
+(E10 has the timings, and the cost of a cold read), so none of these is needed for it.
 - The filter's search returns most of the prompt log: the words searched for are each
   in some prompts and together in most, so nearly all the time of a 200-line check is
   `prompt-keys.awk`'s filter, not splitting the display

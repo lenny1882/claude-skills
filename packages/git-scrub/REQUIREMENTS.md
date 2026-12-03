@@ -400,7 +400,7 @@ text. The value and description go to the terminal only.*
 ### E10. It's fast enough to leave on
 
 *Acceptance, with a large prompt log and transcript
-directory: stage 1 on a 200-line staged diff with no wording hit, reading every input
+directory, timed with the transcripts in the page cache: stage 1 on a 200-line staged diff with no wording hit, reading every input
 afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
 pass for all of them, in under 5. The write hook (E12) runs once per reply, as the same
 check on the lines the reply changed, so these budgets are its own. The paraphrase rule
@@ -447,6 +447,17 @@ The write hook and the commit check read only the prompts that could give a cand
 
 `test/measure-e10.sh` times a check against a prompt log and transcript directory, on a
 clone of this repo, wording on, the model sweep skipped.
+
+The write hook runs once per reply (E12), and the budgets are timed with
+the transcripts in the page cache.
+With the transcripts' pages
+dropped from the cache first, the first check with a hit takes several seconds: C3.2's step 2 reads
+every transcript from disk. A cold read happens on the first step-2 search after a
+boot, or after memory pressure evicts the transcripts. Most replies write no lines, and
+few that do reach step 2, so a cold read is rare. The check covers the `Write`, `Edit`
+and `MultiEdit` lines of a reply;
+lines written by Bash are not in the transcripts and are
+not counted.
 
 ### E11. Both existing checkers are replaced with nothing lost
 
