@@ -601,6 +601,8 @@ Open:
   prompts and together in most, so no search narrows the lines much; what is left is the
   filter's own time. Seen failing first: with the second-word test applied to paraphrases
   too, K4's two checks failed.
+- E10's write hook is over its 1 s budget on 200 lines of code: 1,459 to 1,750 ms in a
+  clone of claude-skills (`test/measure-e10.sh`; E10 has the breakdown).
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt

@@ -462,6 +462,19 @@ The write hook, with a 3.1 MB prompt log (12,230 prompts) and 1.1 GB of transcri
 commit check over claude-skills' last 30 commits' added lines: median 2,882 ms before,
 1,360 ms after, with the same output for every commit.
 
+`test/measure-e10.sh` measures against this machine's own prompt log and transcripts, on a
+clone of claude-skills (31,598 text lines at HEAD), wording on, the model sweep skipped.
+With a 3.1 MB prompt log (12,316 prompts) and 1.1 GB of transcripts, at a load average of 4
+to 6 from other work on the machine: 200 lines of `skill/bin/git-scrub` staged as a new
+file, no finding, 1,431 to 1,627 ms; the same with one 6-word run of a typed prompt
+quoted, 1,907 to 2,385 ms (15,235 ms on the first run, with the transcripts not yet in the
+page cache); the write hook on those 200 lines, 1,459 to 1,750 ms over ten calls, over its
+1 s budget; the commit check over the last 30 commits, median 1,176 ms, 47 to 3,101 ms.
+Of one 1.4 s check of those 200 lines: `wording.awk` counting HEAD's words 321 ms, the
+prompt filter 276 ms, reading HEAD's text 265 ms, splitting the prompt log's display
+fields 192 ms, reading the kept prompts with jq 104 ms. 200 lines of invented prose
+sharing no word with a prompt took 419 to 444 ms, and the write hook on them 459 to 485 ms.
+
 ### E11. Both existing checkers are replaced with nothing lost
 
 *Acceptance: D3 passes; the public repo's `.git/hooks/sanitise/` and its two hook files are

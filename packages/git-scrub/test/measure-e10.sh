@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# E10's measured acceptance, against this machine's real prompt log and transcripts, which
+# are only read. Checks a clone of claude-skills, marked public so wording is on, with the
+# model sweep skipped. Prints timings and finding counts, never a finding's text. Logs to
+# ${TMPDIR:-/tmp}/measure-e10.log.
+#   1. stage 1 and wording on a 200-line staged diff of code with no hit (budget 3 s)
+#   2. the same diff with one 6-word run quoted from a real prompt (budget 5 s)
+#   3. the write hook on the same 200 lines (budget 1 s per call), ten calls
+#   4. the commit check over the repo's last 30 commits' added lines, the median
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GS="$here/../skill/bin/git-scrub"
+src=$(git -C "$here" rev-parse --show-toplevel)
+exec > >(tee "${TMPDIR:-/tmp}/measure-e10.log") 2>&1
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export CLAUDE_DIR=${CLAUDE_DIR:-$HOME/.claude} GIT_SCRUB_STATE=$T/state SWEEP_SKIP=1
+export HOME=$T/home GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+mkdir -p "$HOME"
+R=$T/repo; git clone -q "$src" "$R"
+mkdir -p "$GIT_SCRUB_STATE/$(git -C "$R" rev-list --max-parents=0 HEAD | tail -1)"
+cfg=$(cd "$R" && "$GS" id | cut -f2); printf 'public=1\n' > "$cfg/settings"
+echo "prompt log: $(wc -l < "$CLAUDE_DIR/history.jsonl") prompts, $(du -h "$CLAUDE_DIR/history.jsonl" | cut -f1); transcripts: $(du -sh "$CLAUDE_DIR/projects" | cut -f1)"
+echo "HEAD: $(git -C "$R" grep -I -h -c -e . HEAD | gawk -F: '{ n += $NF } END { print n }') text lines, at $(git -C "$R" rev-parse --short HEAD)"
+ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+findings() { tail -1 "$cfg/log" | /usr/bin/grep -o '[0-9]* finding(s)' || echo '? finding(s)'; }
+
+# 200 lines of real code, in a new file: words prompts hold, so prompts and HEAD are read.
+code() { sed -n 400,599p "$R/packages/git-scrub/skill/bin/git-scrub"; }
+code > "$R/e10-plain.md"
+git -C "$R" add e10-plain.md
+for i in 1 2 3; do t0=$(date +%s%N); (cd "$R" && "$GS" staged) >/dev/null 2>&1; echo "1. 200 lines of code: $(ms "$t0") ms, $(findings)"; done
+
+# The same with one line quoting the first 6 words of the longest typed prompt of 8+ words.
+quote=$(jq -r 'select(.display | type == "string") | .display' "$CLAUDE_DIR/history.jsonl" 2>/dev/null \
+  | gawk '{ n = split($0, w, " "); if (n >= 8 && n > best && $0 ~ /^[A-Za-z ,]+$/) { best = n; q = w[1] " " w[2] " " w[3] " " w[4] " " w[5] " " w[6] } } END { print q }')
+printf 'Seen in the notes: %s, and more.\n' "$quote" >> "$R/e10-plain.md"; git -C "$R" add e10-plain.md
+for i in 1 2 3; do t0=$(date +%s%N); (cd "$R" && "$GS" staged) >/dev/null 2>&1; echo "2. 201 lines, one quoted run: $(ms "$t0") ms, $(findings)"; done
+git -C "$R" rm -q --cached e10-plain.md; rm "$R/e10-plain.md"
+
+# The write hook: each call a new session, so all 200 lines are new.
+code > "$R/e10-hook.md"
+times=()
+for i in $(seq 1 10); do
+  t0=$(date +%s%N)
+  printf '{"session_id":"e10-%s","cwd":"%s","hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{}}' "$i" "$R" | "$GS" write-hook >/dev/null 2>&1
+  times+=("$(ms "$t0")")
+done
+echo "3. write hook, 200 lines of code, ten calls: $(printf '%s\n' "${times[@]}" | sort -n | paste -sd' ') ms"
+rm -f "$R/e10-hook.md"
+
+# The commit check: each commit's added lines, as `text` reads them.
+times=()
+for c in $(git -C "$R" rev-list -30 HEAD); do
+  git -C "$R" show --format= -U0 "$c" | gawk '/^\+\+\+ / { f = substr($0, 7); next } /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1) + 0; next }
+    /^\+/ { print f ":" n "\t" substr($0, 2); n++ }' > "$T/added"
+  t0=$(date +%s%N); (cd "$R" && "$GS" text < "$T/added") >/dev/null 2>&1; times+=("$(ms "$t0")")
+done
+echo "4. commit check, last 30 commits: median $(printf '%s\n' "${times[@]}" | sort -n | sed -n 15p) ms, range $(printf '%s\n' "${times[@]}" | sort -n | sed -n '1p;$p' | paste -sd-) ms"
+echo "measure-e10: done"
