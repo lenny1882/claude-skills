@@ -106,3 +106,15 @@ echo "C8.4: no config fails closed"
 R=$TMP/r3; rm -rf "$R"; git init -q "$R"; printf 'x\n' > "$R/a"; git -C "$R" add a; git -C "$R" commit -qm a
 (cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/nocfg.err"; rc=$?
 [ "$rc" = 2 ] && /usr/bin/grep -q 'no config found' "$TMP/nocfg.err" && ok "a repo with no config exits 2 and says why" || no "no config exits 2" "exit $rc: $(cat "$TMP/nocfg.err")"
+
+echo "C1.2: a name's part that is a dictionary word is not a value (BACKLOG item 25)"
+# Stage 1 reads only the dictionary words a value could be: each value whole and each of
+# its parts. Zorvath Garden's part 'garden' is a dictionary word, so it is not looked for.
+R=$TMP/r4; cfg=$(new_repo "$R" '')
+jq '. + [{id: "U0TST{.}ZG009", name: "zgarden", real_name: "Zorvath Garden"}]' "$cfg/slack/users.json" > "$TMP/users.json" && mv "$TMP/users.json" "$cfg/slack/users.json"
+printf 'We planted roses in the garden.\n' > "$R/garden.md"; git -C "$R" add garden.md
+(cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/dict.err"; rc=$?
+[ "$rc" = 0 ] && ok "C1.2: 'garden', a dictionary word in a name, is not reported" || no "C1.2: 'garden' is not reported" "exit $rc: $(head -3 "$TMP/dict.err")"
+printf 'Zorvath signed off.\n' > "$R/garden.md"; git -C "$R" add garden.md
+(cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/dict.err"; rc=$?
+[ "$rc" = 1 ] && /usr/bin/grep -q 'Zorvath' "$TMP/dict.err" && ok "C1.2: 'Zorvath', the same name's other part, is reported" || no "C1.2: 'Zorvath' is reported" "exit $rc: $(head -3 "$TMP/dict.err")"
