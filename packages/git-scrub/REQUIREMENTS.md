@@ -103,19 +103,24 @@ throwaway branch adding a line matching a pattern, and a commit there made with
 goes through. A branch deletion is not checked.*
 
 - **C2.1 What a push sends.** `pre-push` checks, for each ref, each new commit's added
-  lines, message, author and committer. The tip's tree is not read: every line in it came
-  in through some commit, which was checked at commit time, at an earlier push, or as a
-  new commit here. New commits are `<tip> --not
+  lines, message, author and committer. The tip's tree is read only as C2.4 says: every
+  line in it came in through some commit, which was checked at commit time, at an earlier
+  push, or as a new commit here. New commits are `<tip> --not
   <remote sha>`, or `<tip> --not --remotes` for a new branch. A deleted ref is skipped.
   `git scrub push [<tip> <rev-list args>]` runs the same by hand. Figures (E5) are
   checked at commit only: at push, HEAD already holds the figures being pushed.
 - **C2.4 A value already in the tree is refused at push.** A push is refused while the
   pushed tip's tree holds a line the config forbids, including a line committed before
   the value, pattern or label that forbids it was added. The private repo's push checker
-  reads the tip's whole tree on every push (E11); this keeps that.
+  reads the tip's whole tree on every push (E11); this keeps that. A line in the tree can
+  only become forbidden through a config change, so after one, each pushed tip's tree is
+  checked once at stage 1 (values, patterns, labels; no wording, no sweep), and the
+  config's hash is recorded in `.git/scrub/tree-config` when it is clean; while the hash
+  is the same, the tree is not read again.
   *Acceptance: a value committed and pushed cleanly, then added to `values.txt`, makes the
   next push refused, naming its file and line, though the push sends no new commit
-  holding it.*
+  holding it; a push sending no new commit is refused too; with the line removed the push
+  goes through; the push after that reads no lines.*
 - **C2.2 Identity is per-repo config.** A repo can require one author and committer
   (name and email), or a list of allowed ones, or nothing.
 - **C2.3 GitHub visibility check.** `git scrub private` asks the GitHub API anonymously for

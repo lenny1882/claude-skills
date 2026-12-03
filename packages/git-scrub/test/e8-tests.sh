@@ -36,6 +36,27 @@ git -C "$R" checkout -q main
 [ "$rc" = 0 ] && ok "a branch deletion is not checked" || no "a branch deletion is not checked" "exit $rc: $(cat "$TMP/p.out")"
 git -C "$R" branch -q -D throwaway
 
+echo "a value already in the tree (C2.4)"
+R=$TMP/e8t; cfg=$(new_repo "$R" 'public=0'); SRC4=$TMP/e8t-remote.git; rm -rf "$SRC4"; git init -q --bare "$SRC4"
+git -C "$R" remote add origin "$SRC4"; (cd "$R" && "$GS" enable) >/dev/null
+printf 'Ship it with the quorvex adapter.\n' > "$R/q.md"; git -C "$R" add q.md; (cd "$R" && git commit -qm "Add q")
+(cd "$R" && git push -q origin main) > "$TMP/t4.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && ok "C2.4: a clean line is committed and pushed" || no "C2.4: the first push" "exit $rc: $(cat "$TMP/t4.out")"
+printf 'quorvex\n' >> "$cfg/values.txt"
+printf 'Another note.\n' > "$R/n.md"; git -C "$R" add n.md; (cd "$R" && git commit -q --no-verify -m "Add n")
+(cd "$R" && git push -q origin main) > "$TMP/t4.out" 2>&1; rc=$?
+[ "$rc" = 1 ] && /usr/bin/grep -q 'q.md:1  \[real value\]  quorvex' "$TMP/t4.out" \
+  && ok "C2.4: once the value is added, the next push is refused, naming the file and line already in the tree" \
+  || no "C2.4: a value already in the tree is refused at push" "exit $rc: $(cat "$TMP/t4.out")"
+(cd "$R" && "$GS" push "$(git rev-parse HEAD)" --not HEAD) >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && ok "C2.4: a push sending no new commit is refused too" || no "C2.4: refused with no new commit" "exit $rc"
+git -C "$R" rm -q q.md; (cd "$R" && git commit -qm "Drop q") >/dev/null 2>&1
+(cd "$R" && git push -q origin main) > "$TMP/t4.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && ok "C2.4: with the line gone from the tree, the push goes through" || no "C2.4: the push passes once the line is gone" "exit $rc: $(cat "$TMP/t4.out")"
+(cd "$R" && "$GS" push "$(git rev-parse HEAD)" --not HEAD) >/dev/null 2>&1
+n2=$(tail -1 "$R/.git/scrub/log" | gawk '{ print $3 }')
+[ -s "$R/.git/scrub/tree-config" ] && [ "$n2" = 0 ] && ok "C2.4: once the tree is clean under a config, the next push does not read it again" || no "C2.4: the tree is read once per config" "$(cat "$R/.git/scrub/tree-config" 2>&1), $n2 lines read"
+
 echo "tree (C6.2, C6.3)"
 printf 'Quillon Varga reviewed it.\n' >> "$R/ok.md"
 (cd "$R" && "$GS" tree) > /dev/null 2>&1; rc=$?

@@ -112,7 +112,8 @@ stdin, with no tools, never a value from the lists. A batch it cannot answer blo
 with exit 2. From a commit hook, where `claude` cannot run at all (inside Claude Code's
 sandbox, with no network to the API), the commit is made without the sweep and is not
 marked as passed, so the push sweeps it. At push, commits that passed their hooks under
-the current config are not swept or checked again. A push reads only its new commits, never the pushed tree.
+the current config are not swept or checked again. A push reads only its new commits, and the pushed tree only on the first push after the
+config changes, at stage 1, until the tree is clean under it.
 
 The write hook is a `Stop` hook, run at the end of every reply; it keeps the session's
 last-seen uncommitted lines in `.git/scrub/` and checks only new ones. `rewrite` pipes `git

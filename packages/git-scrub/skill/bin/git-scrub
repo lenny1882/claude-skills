@@ -533,6 +533,15 @@ push_check() { # reads TIP<TAB>RANGE-ARGS lines from $work/refs
     done
   done < "$work/refs"
   scan staged "$work/added"; scan message "$work/msgs"
+  # C2.4: a config change can forbid a line already in the tree, so after one, each pushed
+  # tip's tree is read once, stage 1 only; the config's hash is recorded when it is clean.
+  local treecfg=$SD/tree-config w=$words before
+  if [ "$(cat "$treecfg" 2>/dev/null)" != "$h" ]; then
+    : > "$work/tree"
+    while IFS=$'\t' read -r tip args; do tree_lines "$tip" >> "$work/tree"; done < "$work/refs"
+    before=$(wc -l < "$work/found"); words=0; scan tree "$work/tree"; words=$w
+    [ "$(wc -l < "$work/found")" = "$before" ] && [ -n "$SD" ] && mkdir -p "$SD" 2>/dev/null && printf '%s\n' "$h" > "$treecfg"
+  fi
   if [ ! -s "$work/found" ]; then   # the sweep reads only the commits that skipped the hooks
     cat "$work/added" "$work/msgs" > "$work/new"; sweep "$work/new"
   fi
