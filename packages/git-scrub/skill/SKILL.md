@@ -71,7 +71,9 @@ remote a shallow clone needs, a sweep batch the model could not answer).
 - `SWEEP_SKIP=1` skips the model sweep for one run, only when the user asks.
 
 Never bypass a refusal with `--no-verify`: the push check catches it anyway, and a
-bypassed commit is checked again in full at push.
+bypassed commit is checked again in full at push. A commit made from Claude's sandbox
+says when the model sweep did not run; that commit is swept at push, so the push is run
+where `claude` can reach the API (the user's terminal, or `!`).
 
 ## Auditing and rewriting
 

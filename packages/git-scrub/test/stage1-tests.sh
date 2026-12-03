@@ -98,9 +98,9 @@ try_commit notes.md "Join zephlin-core for updates." "Add notes"; rc=$?
 [ "$rc" = 0 ] && ok "the same commit with the allowlisted value is made" || no "the allowlisted commit is made" "exit $rc: $(cat "$TMP/commit.out")"
 try_commit clean.md "The parser reads one line at a time." "Add the parser note"; rc=$?
 [ "$rc" = 0 ] && [ ! -s "$TMP/commit.out" ] && ok "a clean commit is made with no output" || no "a clean commit is made with no output" "exit $rc: $(cat "$TMP/commit.out")"
-n=$(tail -1 "$cfg/log" | /usr/bin/grep -c ': 1 line(s), 0 finding(s)$')
-[ "$n" = 1 ] && ok "the clean commit wrote one log line" || no "the clean commit wrote one log line" "$(tail -2 "$cfg/log")"
-/usr/bin/grep -q -i -E 'varga|zephlin|corvane' "$cfg/log" && no "the log holds no matched value (E9)" "a value is in $cfg/log" || ok "the log holds no matched value (E9)"
+n=$(tail -1 "$R/.git/scrub/log" | /usr/bin/grep -c ': 1 line(s), 0 finding(s)$')
+[ "$n" = 1 ] && ok "the clean commit wrote one log line" || no "the clean commit wrote one log line" "$(tail -2 "$R/.git/scrub/log")"
+/usr/bin/grep -q -i -E 'varga|zephlin|corvane' "$R/.git/scrub/log" && no "the log holds no matched value (E9)" "a value is in the log" || ok "the log holds no matched value (E9)"
 
 echo "C8.4: no config fails closed"
 R=$TMP/r3; rm -rf "$R"; git init -q "$R"; printf 'x\n' > "$R/a"; git -C "$R" add a; git -C "$R" commit -qm a

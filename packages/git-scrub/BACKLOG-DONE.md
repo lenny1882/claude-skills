@@ -492,6 +492,31 @@ history is clean.
 | `lines.tsv` not applied to blobs | "an emptied line is deleted from every version", "a line reads as its replacement", "rewrite ends clean" |
 | Narrative labels sent to `map.tsv` | "history --map writes lines.tsv" |
 
+## 30a. Hooks inside Claude Code's sandbox — C8.9
+
+The WorkSpace's git-hook sandbox is item 30 in `BACKLOG.md`.
+
+Code: the log and the passed list are in the repo's `.git/scrub/` (the common git
+directory, shared by worktrees), mode 0600, where a sandboxed hook can write; the config
+folder is only read. `hook-pre-commit` and `hook-commit-msg` run their check with
+`GIT_SCRUB_HOOK=1`; there, a sweep batch whose `claude` exits non-zero is left to the push,
+and the check exits 3, which the hook takes as a pass with no passed mark. Inside Claude
+Code's sandbox, `claude -p` is refused `api.anthropic.com`.
+
+Test: `test/e8-tests.sh` "config folder read-only, as in Claude's sandbox (C8.9)": a clean
+commit is made, logged and listed as passed in `.git/scrub/`; a commit adding a value is
+refused. `test/sweep-tests.sh` "the sweep unreachable at commit (C8.9)", with the fake
+`claude` failing: a clean commit is made and says the sweep did not run; it is not on the
+passed list; the push refuses while `claude` fails and passes once it answers; a commit
+adding a value is refused.
+
+| Fault | Fails |
+|---|---|
+| Log and passed list in the config folder (`fec95eb`) | "a commit with the config read-only" |
+| The sweep never left to the push (`fec95eb`) | "the sweep left to the push at commit", "the push refuses without the sweep" |
+| `hook-pre-commit` without `GIT_SCRUB_HOOK=1` | "the sweep left to the push at commit", "the push refuses without the sweep" |
+| A deferred sweep given a passed mark | "a commit with no sweep is not passed", "the push refuses without the sweep" |
+
 ## 31. Whole commit messages replaced — C7.6, E7
 
 Code: `rewrite` passes the repo's `messages.tsv` to `skill/lib/rewrite.awk`, which gives a

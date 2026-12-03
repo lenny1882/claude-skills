@@ -36,7 +36,7 @@ printf 'public=1\n' > "$cfg/settings"
 (cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/w2.err"; rc=$?
 [ "$rc" = 2 ] && /usr/bin/grep -q 'prompt log' "$TMP/w2.err" && ok "C8.4: wording on with no prompt log exits 2" || no "C8.4: no prompt log exits 2" "exit $rc: $(cat "$TMP/w2.err")"
 mv "$CLAUDE_DIR/history.off" "$CLAUDE_DIR/history.jsonl"
-/usr/bin/grep -q -i -E 'lamps|flicker|calendar|porter' "$cfg/log" && no "the log holds none of my wording (E9)" "wording found in the log" || ok "the log holds none of my wording (E9)"
+/usr/bin/grep -q -i -E 'lamps|flicker|calendar|porter' "$R/.git/scrub/log" && no "the log holds none of my wording (E9)" "wording found in the log" || ok "the log holds none of my wording (E9)"
 
 echo "C3.2's order: the prompt's own session first"
 # O1 is held in its own session and in another; O2 only in another. O3 is a run from a

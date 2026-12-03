@@ -109,14 +109,16 @@ checks exit 2 (the log unreadable) or stop ruling Claude's text out (more
 
 The model sweep sends lines that pass stage 1, in batches of 400, to `claude -p` on
 stdin, with no tools, never a value from the lists. A batch it cannot answer blocks
-with exit 2. At push, commits that passed their hooks under the current config are not
-swept or checked again. A push reads only its new commits, never the pushed tree.
+with exit 2. From a commit hook, where `claude` cannot run at all (inside Claude Code's
+sandbox, with no network to the API), the commit is made without the sweep and is not
+marked as passed, so the push sweeps it. At push, commits that passed their hooks under
+the current config are not swept or checked again. A push reads only its new commits, never the pushed tree.
 
 The write hook is a `Stop` hook, run at the end of every reply; it keeps the session's
 last-seen uncommitted lines in `.git/scrub/` and checks only new ones. `rewrite` pipes `git
 fast-export` through gawk into `git fast-import`.
 
-Every run logs counts and categories, never a value, to the config's `log` and to
+Every run logs counts and categories, never a value, to `.git/scrub/log` and to
 `${TMPDIR:-/tmp}/git-scrub-<subcommand>.log`. Uninstalling refuses to delete the config
 unless given `--keep-state` or `delete` typed at the prompt.
 

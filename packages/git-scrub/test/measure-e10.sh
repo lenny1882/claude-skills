@@ -22,7 +22,7 @@ cfg=$(cd "$R" && "$GS" id | cut -f2); printf 'public=1\n' > "$cfg/settings"
 echo "prompt log: $(wc -l < "$CLAUDE_DIR/history.jsonl") prompts, $(du -h "$CLAUDE_DIR/history.jsonl" | cut -f1); transcripts: $(du -sh "$CLAUDE_DIR/projects" | cut -f1)"
 echo "HEAD: $(git -C "$R" grep -I -h -c -e . HEAD | gawk -F: '{ n += $NF } END { print n }') text lines, at $(git -C "$R" rev-parse --short HEAD)"
 ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
-findings() { tail -1 "$cfg/log" | /usr/bin/grep -o '[0-9]* finding(s)' || echo '? finding(s)'; }
+findings() { tail -1 "$R/.git/scrub/log" | /usr/bin/grep -o '[0-9]* finding(s)' || echo '? finding(s)'; }
 
 # 200 lines of real code, in a new file: words prompts hold, so prompts and HEAD are read.
 code() { sed -n 400,599p "$R/packages/git-scrub/skill/bin/git-scrub"; }
