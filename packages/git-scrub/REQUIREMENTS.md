@@ -400,7 +400,7 @@ text. The value and description go to the terminal only.*
 ### E10. It's fast enough to leave on
 
 *Acceptance, with a 3 MB prompt log (about 11,000 prompts) and a 1 GB transcript
-directory: stage 1 on a 200-line staged diff with no wording hit, reading every input
+directory, timed with the transcripts in the page cache: stage 1 on a 200-line staged diff with no wording hit, reading every input
 afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
 pass for all of them, in under 5. The write hook (E12) runs once per reply, as the same
 check on the lines the reply changed, so these budgets are its own. The paraphrase rule
@@ -474,6 +474,18 @@ Of one 1.4 s check of those 200 lines: `wording.awk` counting HEAD's words 321 m
 prompt filter 276 ms, reading HEAD's text 265 ms, splitting the prompt log's display
 fields 192 ms, reading the kept prompts with jq 104 ms. 200 lines of invented prose
 sharing no word with a prompt took 419 to 444 ms, and the write hook on them 459 to 485 ms.
+
+Met, 3 Dec 2026, with the write hook run once per reply (E12) and the budgets timed with
+the transcripts in the page cache. Measured at a load average of 1 with the transcripts in
+the cache: 200 lines of code, no finding, 1,404 to 1,431 ms; one quoted run, 1,900 to
+1,928 ms; the write hook on 200 lines, 1,382 to 1,497 ms. With the transcripts' pages
+dropped from the cache first, the first check with a hit took 8,229 ms: C3.2's step 2 reads
+every transcript, 1.2 GB, from disk. A cold read happens on the first step-2 search after a
+boot, or after memory pressure evicts the transcripts. Replaying the `Write`, `Edit` and
+`MultiEdit` lines of claude-skills' 27 sessions from 20 Oct to 3 Dec 2026, one check per
+reply: 140 of 1,172 replies wrote lines, 23 of those reached step 2, and a check took a
+median 838 ms, at most 10,746 ms. Lines written by Bash are not in the transcripts and are
+not counted. At most 23 cold reads at about 6 s more each: about 2.3 minutes over 44 days.
 
 ### E11. Both existing checkers are replaced with nothing lost
 

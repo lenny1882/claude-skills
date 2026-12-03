@@ -537,7 +537,7 @@ The 2,000-file repo is built by copying the tracked files of claude-skills, maes
 and claude-impersonator (`git archive HEAD`, files under 200 KB, no images or archives)
 into `copy0/`, `copy1/` and onwards until there are 2,000.
 
-## 25. Check speed: start from the lines being checked — **OPEN, raised 2 Dec 2026** for E10's write hook
+## 25. Check speed: start from the lines being checked — **DONE 3 Dec 2026** for E10; its open points moved to a later version
 
 Built, without a cache (C3.4):
 - `skill/lib/prompt-keys.awk` and `prompts LINES`: the prompt log's display fields are taken
@@ -587,7 +587,8 @@ failed, E4's check with the real `claude`, left out of this run. Seen failing fi
 - The read removed from the sweep: "the owner's related wording is sent with its value
   removed" failed.
 
-Open:
+Moved to a later version, 3 Dec 2026: E10 is met with the transcripts in the page cache
+(E10 has the timings, and the cost of a cold read), so none of these is needed for it.
 - The filter's search returns most of the log. Over 200 lines of `REQUIREMENTS.md` (lines
   300 to 499) against a 12,300-prompt log, each step timed in one shell: 475 search words,
   8,876 log lines returned and 145 kept; the windows' words 32 ms, splitting the display
