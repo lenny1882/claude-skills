@@ -21,8 +21,8 @@ this repo alone goes in its own folder. Also needs items 32, 33 and 35.
 
 For E11. It is a change in another project, so it is made from a session there. Its test
 harness labels, log lines and `FAULT=` runs stay. Its forbidden-pattern file moves into
-the shared `state/all/patterns.ere` (C8.8), and the file it was read from is deleted. Also needs items
-29 and 30.
+the shared `state/all/patterns.ere` (C8.8), and the file it was read from is deleted. Also needs
+item 30.
 
 ## 9. Turn git-scrub on in claude-skills — **OPEN**
 
@@ -53,12 +53,6 @@ none of these blocks a requirement. E10 has the timings.
   prompt once per 400-line batch.
 - Reading only HEAD's lines that hold a wanted word does not pay: most lines hold one, and
   a case-insensitive `git grep` for 400 words is slower than reading every line.
-
-## 29. A value already in the tree, refused at push — **OPEN** for C2.4, E11
-
-The private repo's push checker reads the pushed tip's whole tree on every push. C2.1
-reads only the commits sent, so a value added to the config after its line was pushed is
-never refused at push. The mechanism has to keep E10's budgets.
 
 ## 30. Hooks under a remote workstation's git-hook sandbox — **OPEN** for C8.9, E11
 

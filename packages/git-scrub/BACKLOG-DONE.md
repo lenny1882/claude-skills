@@ -489,6 +489,25 @@ history is clean.
 | `lines.tsv` not applied to blobs | "an emptied line is deleted from every version", "a line reads as its replacement", "rewrite ends clean" |
 | Narrative labels sent to `map.tsv` | "history --map writes lines.tsv" |
 
+## 29. A value already in the tree, refused at push — C2.4, C2.1, E11
+
+Code: `push_check` in `skill/bin/git-scrub`, after the new commits: when the config's hash
+differs from `.git/scrub/tree-config`, each pushed tip's tree is read with `tree_lines`
+and checked at stage 1 with wording off; the hash is written there only when that finds
+nothing. The tree read is one pass over the pushed tree's text lines, once
+per config change.
+
+Test: `test/e8-tests.sh` "a value already in the tree (C2.4)": a clean line committed and
+pushed; once its value is added to `values.txt`, the next push is refused naming the file
+and line, as is a push sending no new commit; with the line removed the push goes through;
+the push after that reads no lines.
+
+| Fault | Fails |
+|---|---|
+| `push_check` with no recheck of the pushed tree | "a value already in the tree is refused at push", "refused with no new commit", "the tree is read once per config" |
+| The hash recorded when the tree has findings | "refused with no new commit" |
+| The hash never recorded | "the tree is read once per config", "a push reads no lines for a passed commit", "a change in all/ rechecks passed commits" |
+
 ## 30a. Hooks inside Claude Code's sandbox — C8.9
 
 The workstation's git-hook sandbox is item 30 in `BACKLOG.md`.
