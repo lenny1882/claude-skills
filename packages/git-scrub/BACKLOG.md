@@ -543,8 +543,13 @@ they fail:
   removed".
 
 Open:
-- The filter's search words can be single letters or other words in most prompts, so the
-  search returns most of the log: count and search whole words of the split display field.
+- The filter's search returns most of the log. It already counts and searches whole words
+  of the split display field, but a window made only of words common in prompts has a
+  common rarest word, such as `1`, `s`, `claude` or `run`. On a 200-line check most of
+  the prompt log comes back and few lines are kept; `prompt-keys.awk`'s filter over the
+  lines returned takes most of the time, more than splitting the display fields,
+  counting, the search and reading the kept lines
+  together.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
