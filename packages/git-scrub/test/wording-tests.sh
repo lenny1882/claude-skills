@@ -135,6 +135,22 @@ printf 'public=1\nsweep=0\n' > "$cfg/settings"
 got=$(o K6 'The parser reads one line at a time.')
 [ -z "$got" ] && ok "K6: a line with no finding is not reported" || no "K6: not reported" "got: $got"
 read_p "$filler" && no "K6 (E10): with the sweep off, the prompts are not read for it" "a filler prompt was read" || ok "K6 (E10): with the sweep off, the prompts are not read for it"
+# K7: HEAD's text is read only when the wording check asks about its words. A fake git
+# records each read of it.
+realgit=$(command -v git)
+printf '#!/bin/sh\ncase "$*" in *"grep -I -h -e . HEAD"*) echo x >> "%s" ;; esac\nexec "%s" "$@"\n' "$TMP/headreads" "$realgit" > "$TMP/jqbin/git"; chmod 755 "$TMP/jqbin/git"
+: > "$TMP/headreads"; got=$(o K7 'Quorvane zibbet plinth.')
+[ -z "$got" ] && [ ! -s "$TMP/headreads" ] && ok "K7 (E10): with no prompt that could give a candidate, HEAD's text is not read" || no "K7 (E10): HEAD's text is not read" "got: ${got:-pass}; HEAD read $(wc -l < "$TMP/headreads") time(s)"
+: > "$TMP/headreads"; got=$(o K7 'The copper kettle whistles loudly on the stove every evening.')
+[ "$(wc -l < "$TMP/headreads")" = 1 ] && ok "K7 (C6.4): with a prompt that could, HEAD's text is read once" || no "K7 (C6.4): HEAD's text is read once" "read $(wc -l < "$TMP/headreads") time(s)"
+rm "$TMP/jqbin/git"
+# K8 (C3.3): words on many of HEAD's lines don't count. With K4's words on 6 lines of HEAD
+# each, more than its limit of 5, K4's line shares too few words to be reported.
+for n in 1 2 3 4 5 6; do echo "Note $n: the keeper, the lantern, the gull, the lighthouse and the beacon."; done > "$R/common.md"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases; git -C "$R" add common.md; git -C "$R" commit -qm common
+got=$(o K8 'A keeper trimmed the lantern while a gull circled the lighthouse beacon.')
+[ -z "$got" ] && ok "K8 (C3.3): words common in HEAD don't count towards a paraphrase" || no "K8 (C3.3): words common in HEAD don't count" "got: $got"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases; git -C "$R" reset -q --hard HEAD~1
 printf 'public=1\n' > "$cfg/settings"
 jq -c '{text: .display, ts: .timestamp}' "$CLAUDE_DIR/history.jsonl" > "$TMP/history.other"; mv "$TMP/history.other" "$CLAUDE_DIR/history.jsonl"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases; printf '%s\n' 'The copper kettle whistles loudly on the stove every evening.' > "$R/cases/K5.md"; git -C "$R" add cases/K5.md

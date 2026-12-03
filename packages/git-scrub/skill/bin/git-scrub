@@ -272,7 +272,7 @@ wording() { # LINES
   LC_ALL=C gawk -v wantonly=1 "${wa[@]}" /dev/null > "$work/want" || die "the wording check failed"
   : > "$work/headw"
   # Split as wording.awk splits, then a whole-word search for each word and its plural.
-  [ -s "$work/want" ] && { LC_ALL=C tr 'A-Z' 'a-z' < "$work/head" | LC_ALL=C tr -c "a-z0-9'\n" ' ' \
+  [ -s "$work/want" ] && head_text && { LC_ALL=C tr 'A-Z' 'a-z' < "$work/head" | LC_ALL=C tr -c "a-z0-9'\n" ' ' \
     | { LC_ALL=C "$GREP" -w -F -f <(sed 'p; s/$/s/' "$work/want") || [ $? = 1 ]; }; } > "$work/headw"
   LC_ALL=C gawk -v headlines="$(wc -l < "$work/head")" -v headwords=1 "${wa[@]}" "$work/headw" "$1" > "$work/cands" || die "the wording check failed"
   [ -s "$work/cands" ] || return 0
@@ -359,10 +359,15 @@ prepare() {
   labels > "$work/labels"
   gawk -f "$LIB/labelfn.awk" "$work/labels" > "$work/labels.awk" || die "labels failed"
   cat "$cfg/message-lines.ere" 2>/dev/null > "$work/msglines"
-  : > "$work/head"; : > "$work/found"; : > "$work/prompts"; nlines=0
-  if { [ "$figures" = 1 ] || [ "$words" = 1 ]; } && git rev-parse -q --verify HEAD >/dev/null; then
-    git grep -I -h -e . HEAD > "$work/head" 2>/dev/null   # C6.4: once per run
-  fi
+  : > "$work/head"; : > "$work/found"; : > "$work/prompts"; nlines=0; head_read=0
+}
+
+# HEAD's text, read only when a check needs it, and once per run (C6.4).
+head_text() {
+  [ "$head_read" = 1 ] && return 0
+  head_read=1
+  if git rev-parse -q --verify HEAD >/dev/null; then git grep -I -h -e . HEAD > "$work/head" 2>/dev/null; fi
+  return 0
 }
 
 # Stage 1 and wording over LINES, findings appended to found.
@@ -371,6 +376,7 @@ scan() { # MODE LINES
   [ -s "$lines" ] || return 0
   nlines=$((nlines + $(wc -l < "$lines")))
   case $mode in staged|message|text) fig=$figures ;; esac
+  [ "$fig" = 1 ] && head_text
   gawk -v mode="$mode" -v figures="$fig" -f "$LIB/stage1.awk" -f "$work/labels.awk" \
     "$work/values" "$work/dict" "$work/common" "$work/allow" "$work/labels" "$work/msglines" \
     "$([ "$fig" = 1 ] && echo "$work/head" || echo /dev/null)" "$lines" >> "$work/found" || die "stage 1 failed"   # HEAD only for figures (E5)

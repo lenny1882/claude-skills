@@ -605,4 +605,15 @@ Open:
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
   once per 400-line batch.
-- HEAD's text is read on every check, 250 ms in claude-skills.
+- HEAD's text takes 260 ms to read in claude-skills (31,566 lines). It is now read only
+  when a check needs it, once per run (C6.4): for stage 1 with figures on, and for the
+  wording check once a prompt could give a candidate and a line has a word to ask HEAD
+  about. Of 18 five-line edits of `skill/bin/git-scrub`, 6 had no such prompt and skip the
+  read; 200-line samples of code kept 27 to 69 prompts and still read it. Reading only the
+  lines holding a wanted word does not pay: 23,421 of the 31,566 hold one, and a
+  case-insensitive `git grep` for 406 words took 29 s; HEAD's line count alone takes 19 ms.
+  `test/wording-tests.sh` adds K7 (no such prompt: HEAD not read; K1's line: read once) and
+  K8 (C3.3: K4's words on 6 of HEAD's lines each, so K4 is not reported). The suite: 220
+  passed, 1 failed, E4's check with the real `claude`, left out of this run. Seen failing
+  first: the code before this change failed K7's first check; HEAD never read for wording
+  failed K7's second check and K8. Before K8, no check failed with HEAD unread.
