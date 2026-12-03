@@ -15,7 +15,7 @@ that are also ordinary words; the rest go in `common.txt`. Whatever other repos 
 keep out (the build inputs' values, the Slack export's people and channels, the surname
 and export-path labels, the common names) goes in the shared `state/all/` (C8.8), as
 git-scrub's own copy: no config points at a file inside this repo. Only what applies to
-this repo alone goes in its own folder. Also needs items 28, 31, 32, 33 and 35.
+this repo alone goes in its own folder. Also needs items 28, 32, 33 and 35.
 
 ## 8. Move the private repo's push checker onto git-scrub — **OPEN**
 
@@ -32,7 +32,7 @@ The repo's config folder holds `settings` (`public=1` and the repo's two author
 identities) and an empty `sources.tsv`; the shared lists it needs (the build inputs' values,
 the Slack export's people and channels, the private repo's patterns) go in `state/all/`
 under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
-kept) until the history is scrubbed: that needs items 28 and 31.
+kept) until the history is scrubbed: that needs item 28.
 While the hooks are off, so is the end-of-reply check (E12).
 
 
@@ -76,11 +76,6 @@ test log folder is writable, and `core.hooksPath` comes from `GIT_CONFIG_*`, so 
 list go, and what a commit does there when the sweep or the wording check can't run (refuse,
 pass with the check named as not run, or defer the check to the push from outside the
 sandbox).
-
-## 31. Whole commit messages replaced — **OPEN** for C7.6, E7
-
-`messages.tsv` maps a subject to a new message, so subjects can be replaced from a map
-and doc commits cut to their subject, as the public repo needs.
 
 ## 32. The public repo's categories for every public repo — **OPEN** for C4.4, C8.8
 

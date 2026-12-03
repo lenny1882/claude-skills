@@ -4,6 +4,8 @@
 # Variables, each a file:
 #   map      value<TAB>placeholder, one per line (C7.2)
 #   msgre    message-line EREs; matching lines are deleted from messages (C7.5)
+#   msgmap   subject<TAB>new message; a commit with that subject gets the new message, \n
+#            in it a line break, before the other message rules apply (C7.6)
 #   drop     paths to drop, one per line; a path ending in / drops a directory
 #   ident    "Name <email>" every author and committer becomes; empty keeps them
 # Values are replaced case-insensitively where no ASCII letter or digit is either side,
@@ -19,6 +21,10 @@ BEGIN {
   }
   asort(keys, keys, "bylen")
   while ((getline l < msgre) > 0) if (l != "" && l !~ /^#/) mre[++nm] = l
+  while ((getline l < msgmap) > 0) {
+    if (l ~ /^#/ || (t = index(l, "\t")) < 2) continue
+    v = substr(l, t + 1); gsub(/\\n/, "\n", v); newmsg[substr(l, 1, t - 1)] = v
+  }
   while ((getline l < drop) > 0) if (l != "" && l !~ /^#/) dp[++nd] = l
   if ((getline idline < ident) <= 0) idline = ""
   kind = ""
@@ -55,7 +61,9 @@ function dropped(path,   i) {
 
 # Message lines matching a C7.5 pattern are deleted, then any blank lines a deleted
 # trailer leaves at the end; the rest is kept as it was, with values replaced.
-function message(s,   n, L, i, j, keep, m, K, out) {
+function message(s,   n, L, i, j, keep, m, K, out, subj) {
+  subj = s; sub(/\n.*/, "", subj)
+  if (kind == "commit" && subj in newmsg) s = newmsg[subj] "\n"
   n = split(s, L, "\n"); m = 0
   if (n && L[n] == "") n--
   for (i = 1; i <= n; i++) {

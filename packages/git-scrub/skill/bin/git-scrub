@@ -611,8 +611,8 @@ rewrite() {
   gd=$(git rev-parse --absolute-git-dir)
   [ -z "$(git status --porcelain --untracked-files=no)" ] || die "the working tree has changes; commit or stash them first"
   both message-lines.ere > "$work/msglines"
-  [ -s "$cfg/map.tsv" ] || [ -s "$work/msglines" ] || [ -s "$cfg/drop-paths.txt" ] || [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] \
-    || die "nothing to rewrite: no map.tsv, message-lines.ere, drop-paths.txt or identity in $cfg"
+  [ -s "$cfg/map.tsv" ] || [ -s "$work/msglines" ] || [ -s "$cfg/messages.tsv" ] || [ -s "$cfg/drop-paths.txt" ] || [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] \
+    || die "nothing to rewrite: no map.tsv, message-lines.ere, messages.tsv, drop-paths.txt or identity in $cfg"
   mkdir -p "$gd/scrub"; bundle=$gd/scrub/rewrite-$(date -u +%Y%m%dT%H%M%SZ).bundle
   git bundle create "$bundle" --all 2>/dev/null || die "could not write the backup bundle $bundle"
   chmod 600 "$bundle"
@@ -620,7 +620,7 @@ rewrite() {
   printf '%s\n' "$ident" > "$work/ident"
   old=$(git rev-list --max-parents=0 HEAD | sort | head -1)
   git -c core.quotePath=false fast-export --all --signed-tags=strip --tag-of-filtered-object=drop --reencode=yes \
-    | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$work/msglines" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
+    | LC_ALL=C gawk -v map="$cfg/map.tsv" -v msgre="$work/msglines" -v msgmap="$cfg/messages.tsv" -v drop="$cfg/drop-paths.txt" -v ident="$work/ident" \
         -f "$LIB/rewrite.awk" \
     | git fast-import --force --quiet || die "the rewrite failed; the old history is in $bundle"
   # C7.7: a second pass over the rewritten history drops the commits it left empty.
