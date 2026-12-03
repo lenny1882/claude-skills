@@ -6,8 +6,9 @@ The values live in per-repo config outside the tree, so the repo never holds the
 list of what it must not hold.
 
 What it must do is in [`REQUIREMENTS.md`](REQUIREMENTS.md), with acceptance
-criteria and a definition of done; what is built and what is still open is in
-[`BACKLOG.md`](BACKLOG.md).
+criteria and a definition of done; what is still open is in
+[`BACKLOG.md`](BACKLOG.md), and what is built, with its tests, in
+[`BACKLOG-DONE.md`](BACKLOG-DONE.md).
 
 Part of [claude-skills](https://github.com/lenny1882/claude-skills), which holds several packages
 that are each versioned, released and installed on their own.
