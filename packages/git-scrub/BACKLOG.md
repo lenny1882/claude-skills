@@ -105,6 +105,16 @@ I had pasted from somewhere these transcripts don't hold (another machine, a web
 To measure: skip a run or clause already present in the repo's tracked text before the
 commit adds it, as E5 does for figures, and count what is left.
 
+Measured 3 Dec 2026, with a prototype of that skip (a run or clause whose words appear in a
+row on a line of HEAD's tracked text is dropped before C3.2's lookup), over the last 50
+commits of each public repo, each commit's added lines checked at its parent: claude-skills
+8 wording findings without the skip and 4 with it; claude-impersonator 1 and 1. Of the 5
+left, all are lines the prompts hold because they were typed or pasted into a prompt, not
+written as prose: a `curl` command line in `skill/bin/git-scrub`, a `claude plugin` command
+line in a Docker test script, a list of stock phrases in `test/cases/make-corpus.sh`, a
+`git scrub history` usage step in SKILL.md, and a README sentence naming the acceptance
+criteria and definition of done. None was a paraphrase finding.
+
 ## 7. Move the public repo onto git-scrub — **OPEN, raised 14 Nov 2026**
 
 For E11. Its values, categories and allowlist move to config; the surname and local
