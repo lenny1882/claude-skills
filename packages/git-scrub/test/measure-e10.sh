@@ -5,7 +5,7 @@
 # ${TMPDIR:-/tmp}/measure-e10.log.
 #   1. stage 1 and wording on a 200-line staged diff of code with no hit (budget 3 s)
 #   2. the same diff with one 6-word run quoted from a real prompt (budget 5 s)
-#   3. the write hook on the same 200 lines (budget 1 s per call), ten calls
+#   3. the write hook on the same 200 lines, at the end of a reply (budget 3 s), ten calls
 #   4. the commit check over the repo's last 30 commits' added lines, the median
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -42,7 +42,7 @@ code > "$R/e10-hook.md"
 times=()
 for i in $(seq 1 10); do
   t0=$(date +%s%N)
-  printf '{"session_id":"e10-%s","cwd":"%s","hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{}}' "$i" "$R" | "$GS" write-hook >/dev/null 2>&1
+  printf '{"session_id":"e10-%s","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$i" "$R" | "$GS" write-hook >/dev/null 2>&1
   times+=("$(ms "$t0")")
 done
 echo "3. write hook, 200 lines of code, ten calls: $(printf '%s\n' "${times[@]}" | sort -n | paste -sd' ') ms"

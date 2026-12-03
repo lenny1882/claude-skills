@@ -19,18 +19,18 @@ FILES=(
 # See reference/layout.md.
 STATE_DIRS=()
 
-# E12: the write hook after every tool call, and its clean-up when a session ends.
+# E12: the write hook at the end of every reply, and its clean-up when a session ends.
 settings_merge() {
   jq --arg post "~/.local/bin/git-scrub write-hook" --arg fin "~/.local/bin/git-scrub write-hook-end" '
     .hooks //= {}
-    | .hooks.PostToolUse = ((.hooks.PostToolUse // []) + [{ matcher: "*", hooks: [{ type: "command", command: $post }] }])
+    | .hooks.Stop = ((.hooks.Stop // []) + [{ hooks: [{ type: "command", command: $post }] }])
     | .hooks.SessionEnd = ((.hooks.SessionEnd // []) + [{ hooks: [{ type: "command", command: $fin }] }])
   '
 }
 
 REGISTRATIONS=(
   "skills/git-scrub"
-  "PostToolUse (every tool): git-scrub write-hook"
+  "Stop (end of every reply): git-scrub write-hook"
   "SessionEnd: git-scrub write-hook-end"
 )
 

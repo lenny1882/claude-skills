@@ -2,18 +2,23 @@
 # wording-tests.sh, which put the planted prompt log and transcripts in $CLAUDE_DIR.
 
 echo "write hook (E12)"
+# C12.1: registered as a Stop hook, at the end of every reply, and on no tool call.
+reg=$( (. "$REPO/manifest.sh"; echo '{}' | settings_merge) )
+jq -e '[.hooks.Stop[]?.hooks[]?.command] | any(endswith("git-scrub write-hook"))' >/dev/null <<< "$reg" \
+  && ! jq -e '.hooks.PostToolUse' >/dev/null <<< "$reg" \
+  && ok "C12.1: the write hook is a Stop hook, not a PostToolUse one" || no "C12.1: the write hook is a Stop hook" "$(jq -c .hooks <<< "$reg")"
 R=$TMP/wh1; cfg=$(new_repo "$R" $'public=1'); (cd "$R" && "$GS" enable) >/dev/null
-hook() { # SESSION: run the hook as Claude Code would after a tool call in $R
-  printf '{"session_id":"%s","cwd":"%s","hook_event_name":"PostToolUse","tool_name":"Write","tool_input":{}}' "$1" "$R" \
+hook() { # SESSION: run the hook as Claude Code would at the end of a reply in $R
+  printf '{"session_id":"%s","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$1" "$R" \
     | "$GS" write-hook
 }
-out=$(hook s1); [ -z "$out" ] && ok "the first call with nothing written says nothing" || no "nothing written, nothing said" "$out"
+out=$(hook s1); [ -z "$out" ] && ok "the first reply with nothing written says nothing" || no "nothing written, nothing said" "$out"
 printf 'We keep the ferry timetable on paper for the night crews at harbour gate.\n' > "$R/notes.md"
 out=$(hook s1)
 jq -e '.decision == "block"' >/dev/null 2>&1 <<< "$out" && /usr/bin/grep -q 'notes.md:1  \[wording\]' <<< "$(jq -r .reason <<< "$out")" \
   && ok "a Write holding a 6-word typed clause is reported to Claude with file, line and rule" || no "Write with a typed clause" "$out"
 /usr/bin/grep -q -i 'ferry timetable' <<< "$out" && no "the report never holds the wording" "it does" || ok "the report never holds the wording"
-out=$(hook s1); [ -z "$out" ] && ok "C12.4: an unfixed line is not reported again on the next call" || no "not reported again" "$out"
+out=$(hook s1); [ -z "$out" ] && ok "C12.3: an unfixed line does not stop the next reply again" || no "not reported again" "$out"
 printf 'The parser reads one line at a time.\n' > "$R/clean.md"; git -C "$R" add clean.md >/dev/null
 out=$(hook s1); [ -z "$out" ] && ok "a clean write produces nothing" || no "a clean write produces nothing" "$out"
 git -C "$R" commit -qm clean --no-verify
@@ -30,7 +35,7 @@ printf '{"session_id":"s1","cwd":"%s","hook_event_name":"SessionEnd"}' "$R" | "$
 [ ! -e "$R/.git/scrub/seen-s1" ] && ok "C12.4: the saved diff is removed when the session ends" || no "saved diff removed at session end" "still there"
 seq 1 200 | gawk '{ print "Line " $1 " of the parser notes, kept plain." }' > "$R/long.md"
 t0=$(date +%s%N); out=$(hook s2); t=$(( ($(date +%s%N) - t0) / 1000000 ))
-[ "$t" -lt 1000 ] && ok "a 200-line change is checked in ${t} ms, inside E10's 1 s" || no "200 lines within 1 s" "${t} ms"
+[ "$t" -lt 3000 ] && ok "a 200-line change is checked in ${t} ms, inside E10's 3 s" || no "200 lines within 3 s" "${t} ms"
 printf 'public=0\n' > "$cfg/settings"; printf 'Quillon Varga\n' > "$R/v.md"
 first=$(hook s3)
 best=99999; for i in 1 2 3 4 5; do t0=$(date +%s%N); out=$(hook s3); t=$(( ($(date +%s%N) - t0) / 1000000 )); [ "$t" -lt "$best" ] && best=$t; done

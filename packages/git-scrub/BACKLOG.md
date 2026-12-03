@@ -601,8 +601,9 @@ Open:
   prompts and together in most, so no search narrows the lines much; what is left is the
   filter's own time. Seen failing first: with the second-word test applied to paraphrases
   too, K4's two checks failed.
-- E10's write hook is over its 1 s budget on 200 lines of code: 1,459 to 1,750 ms in a
-  clone of claude-skills (`test/measure-e10.sh`; E10 has the breakdown).
+- E10's write hook was over its 1 s budget per tool call on 200 lines of code: 1,459 to
+  1,750 ms in a clone of claude-skills (`test/measure-e10.sh`; E10 has the breakdown).
+  Item 26 moves it to the end of each reply, under E10's 3 s budget.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
@@ -619,3 +620,20 @@ Open:
   passed, 1 failed, E4's check with the real `claude`, left out of this run. Seen failing
   first: the code before this change failed K7's first check; HEAD never read for wording
   failed K7's second check and K8. Before K8, no check failed with HEAD unread.
+
+## 26. The write hook once per reply — **DONE 3 Dec 2026** for E12, C12.1, C12.3, E10
+
+The write hook was a `PostToolUse` hook on every tool, so every tool call that wrote lines
+waited for the check: 1.5 s for 200 new lines, against a 1 s budget per call. Over 30
+sessions of this repo, 352 file edits against 141 replies holding one. It is now a `Stop`
+hook: when Claude finishes a reply, it checks the lines changed since the end of the
+session's previous reply and, on a finding, blocks the reply from ending with the file,
+line and rule, so Claude rewrites the line before handing back. A line written early in a
+reply can be copied by a later write before the check sees it; the check reports both.
+E10's 1 s per tool call is gone; the hook's check is the same as at commit, under its 3 s.
+
+`test/write-hook-tests.sh` adds "C12.1: the write hook is a Stop hook, not a PostToolUse
+one", from `manifest.sh`'s `settings_merge`, and runs every write-hook check with a `Stop`
+event; its 200-line check is timed against 3 s. The suite: 221 passed, 1 failed, E4's check
+with the real `claude`, left out of this run. Seen failing first: with the earlier
+`manifest.sh`, that check failed, showing the `PostToolUse` entry.
