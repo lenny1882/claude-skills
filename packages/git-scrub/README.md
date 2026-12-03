@@ -94,6 +94,11 @@ move or a moved checkout finds it again. A shallow clone reads its root from a
 commits-only bare clone of its remote. With no config found, every check refuses. The
 skill's `SKILL.md` lists the files.
 
+Lists every repo keeps out go in `~/.claude/skills/git-scrub/state/all/`: values,
+patterns, JSON sources, allowlist, labels, common words, sweep categories and forbidden
+message lines. Each check reads them first, then the repo's own folder. A repo still
+needs a folder of its own to be checked.
+
 Stage 1 is bash, gawk, jq and git. The wording check reads `~/.claude/history.jsonl`
 for what you typed, never its pasted text, and for a line that hits, looks the words up
 in `~/.claude/projects/` to rule out text Claude, a tool or a subagent produced first.

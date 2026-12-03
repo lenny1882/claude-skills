@@ -32,6 +32,13 @@ checks by hand: a hand-run grep is not the same check, and misses what it misses
 | `message-lines.ere` | whole commit-message lines that are forbidden, and deleted by `rewrite` |
 | `map.tsv`, `drop-paths.txt` | for `rewrite`: `value<TAB>placeholder`, and paths to remove |
 
+Lists every repo keeps out go in the shared folder `~/.claude/skills/git-scrub/state/all/`:
+`values.txt`, `patterns.ere`, `sources.tsv` (a relative file is read from `all/`),
+`allow.txt`, `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Each check
+reads them first, then the repo's own. `settings`, `map.tsv` and `drop-paths.txt` are per
+repo only, and a repo with no folder of its own is still refused. Put a value, pattern or
+source every repo needs in `all/`; never point a config at a file inside another repo.
+
 These files hold the values themselves. Never copy one into a tracked file, a commit
 message, or this conversation: check a value against them with a count, not a print.
 
