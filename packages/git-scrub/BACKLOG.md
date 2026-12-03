@@ -560,4 +560,14 @@ Open:
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
   once per 400-line batch.
-- HEAD's text is read on every check, whether or not the check needs it.
+- Reading HEAD's whole text costs every check. It is now read only
+  when a check needs it, once per run (C6.4): for stage 1 with figures on, and for the
+  wording check once a prompt could give a candidate and a line has a word to ask HEAD
+  about. Small edits of code often have no such prompt and skip the
+  read, while 200-line samples of code still read it. Reading only the
+  lines holding a wanted word does not pay: most lines hold one, and a
+  case-insensitive `git grep` for 400 words is slower than reading every line.
+  `test/wording-tests.sh` adds K7 (no such prompt: HEAD not read; K1's line: read once) and
+  K8 (C3.3: K4's words on 6 of HEAD's lines each, so K4 is not reported). Without
+  the read only when needed, K7's first check fails; with HEAD never read for wording,
+  K7's second check and K8 fail. K8 is the only check that needs HEAD read.
