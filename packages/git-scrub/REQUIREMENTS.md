@@ -337,8 +337,10 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
 - **C7.7 Empty commits dropped.** A commit that `rewrite` leaves with no change from its
   parent is dropped, and its children are re-parented, as `git filter-branch
   --prune-empty` does. A merge commit is kept.
+  A branch whose tip is dropped points at the tip's parent.
   *Acceptance: a commit whose only change was a dropped path is in no branch after
-  `rewrite`; its child's tree is unchanged.*
+  `rewrite`; its child's tree is unchanged; a commit the value map leaves with no change is
+  dropped; two branches whose tips were dropped point at their parent; a merge is kept.*
 - **C7.4 Before and after.** It refuses on a dirty tree, writes a bundle backup first, and
   finishes by running `history`. The bundle goes in `.git/scrub/rewrite-<date>.bundle`,
   mode 0600: git never tracks or pushes a file there, and the old objects stay in
