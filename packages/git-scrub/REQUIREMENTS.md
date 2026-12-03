@@ -346,7 +346,7 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
   Its last output lists what only I can do: force-push every rewritten ref, re-clone every
   other clone, ask the host (GitHub Support; Bitbucket support) to purge cached views and
   old commits reachable by SHA, and delete the bundle once the pushed refs are checked,
-  since `git gc` never removes it.
+  since `git gc` never removes it. `git scrub disable` keeps the bundles.
 - **C7.5 Message lines to delete.** A repo's config lists extended regular expressions
   for whole message lines, such as session trailers. `rewrite` deletes every matching line
   from every commit message, along with a blank line left trailing. The same patterns are
@@ -421,7 +421,8 @@ commit the push sends is checked again.*
   `enable` installs into that directory's place without changing the tracked hooks: it
   points `core.hooksPath` at git-scrub's own hook directory for that repo, which calls
   the tracked hooks. `git scrub disable` restores the repo's previous `core.hooksPath`
-  and hooks exactly.
+  and hooks exactly. When any of `enable`'s writes fails (a hook file, `scrub.id`,
+  `core.hooksPath`), it exits 2 and names each one, and does not say it is enabled.
 - **C8.5 Uninstalling keeps the config.** git-scrub's uninstall refuses to remove `state/`
   while it holds any repo's config, unless given `--keep-state` or a confirmation typed at
   the prompt (the word `delete`; `--yes` does not count, and with no terminal the answer
@@ -593,13 +594,14 @@ run, so nothing depends on this one.
 holding a 6-word typed clause, an `Edit` adding a dated attribution, and a Bash heredoc
 appending a `released as 1.2` line each produce a finding shown to Claude, naming the file,
 line and rule; a clean write produces nothing; a `Write` holding 6 words Claude wrote
-earlier in the same test session, which the test prompt then repeated, produces nothing; in a repo not marked public, or not enabled,
+earlier in the same test session, which the test prompt then repeated, produces nothing; in a repo not marked public, or not enabled, or after `git scrub disable`,
 the hook does nothing and exits 0 within 50 ms; a stage-1 check on a 200-line change
 finishes within E10's 3-second budget.*
 
 - **C12.1 The hook.** A `Stop` hook, which Claude Code runs when Claude finishes a reply,
   registered by git-scrub's own `manifest.sh`. It returns at once outside an enabled public
-  repo. Inside one, it diffs the working tree against what it saw at the end of the
+  repo: one with `scrub.id` set, `public=1` in its config, and git-scrub's `pre-commit` hook
+  installed, so `disable` turns it off. Inside one, it diffs the working tree against what it saw at the end of the
   session's previous reply (the index and HEAD at the end of its first), and passes only the
   new and changed lines on, whoever changed them. A line is
   matched by its path and text, so one that only moved is not new. Untracked text files

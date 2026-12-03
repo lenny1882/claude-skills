@@ -540,35 +540,39 @@ hook_file() { # NAME NEXT: the hook script, chaining to NEXT
 ours() { "$GREP" -q '^# git-scrub hook' "$1" 2>/dev/null; }
 
 enable() {
-  local gd top name f id hp prev dir
+  local gd top name f id hp prev dir failed=()
   gd=$(git rev-parse --absolute-git-dir) || die "not in a git repository"
   top=$(git rev-parse --show-toplevel)
   if ! id=$(repo_id); then
     git rev-parse -q --verify HEAD >/dev/null && die "no id found ($(sed "s/; $//" "$work/tried"))"
     id="new-$(cat /proc/sys/kernel/random/uuid)"   # C8.3: moved to the root hash at the first commit
   fi
-  git config scrub.id "$id"
+  git config scrub.id "$id" 2>/dev/null || failed+=("scrub.id in $gd/config")
   hp=$(git config --get core.hooksPath)
   if [ -n "$hp" ] && [ "$hp" != "$gd/scrub-hooks" ]; then
     # C8.7: the repo's own hooks directory stays as it is; git-scrub's directory calls it.
     case $hp in /*) prev=$hp ;; *) prev=$top/$hp ;; esac
-    dir=$gd/scrub-hooks; mkdir -p "$dir"
-    git config scrub.prevHooksPath "$hp"
+    dir=$gd/scrub-hooks; mkdir -p "$dir" 2>/dev/null || failed+=("$dir")
+    git config scrub.prevHooksPath "$hp" 2>/dev/null || failed+=("scrub.prevHooksPath in $gd/config")
     for f in "$prev"/*; do
       [ -f "$f" ] && [ -x "$f" ] || continue
       name=${f##*/}; case " ${HOOKS[*]} " in *" $name "*) continue ;; esac
-      hook_file "$name" "$f" > "$dir/$name"; chmod 755 "$dir/$name"
+      { hook_file "$name" "$f" > "$dir/$name" && chmod 755 "$dir/$name"; } 2>/dev/null || failed+=("$dir/$name")
     done
-    for name in "${HOOKS[@]}"; do hook_file "$name" "$prev/$name" > "$dir/$name"; chmod 755 "$dir/$name"; done
-    git config core.hooksPath "$dir"
+    for name in "${HOOKS[@]}"; do
+      { hook_file "$name" "$prev/$name" > "$dir/$name" && chmod 755 "$dir/$name"; } 2>/dev/null || failed+=("$dir/$name")
+    done
+    git config core.hooksPath "$dir" 2>/dev/null || failed+=("core.hooksPath in $gd/config")
   elif [ -z "$hp" ]; then
-    mkdir -p "$gd/hooks"
+    mkdir -p "$gd/hooks" 2>/dev/null || failed+=("$gd/hooks")
     for name in "${HOOKS[@]}"; do
       f=$gd/hooks/$name
-      if [ -e "$f" ] && ! ours "$f"; then mv "$f" "$f.scrub-chained"; fi
-      hook_file "$name" "$f.scrub-chained" > "$f"; chmod 755 "$f"
+      if [ -e "$f" ] && ! ours "$f"; then mv "$f" "$f.scrub-chained" 2>/dev/null || { failed+=("$f.scrub-chained"); continue; }; fi
+      { hook_file "$name" "$f.scrub-chained" > "$f" && chmod 755 "$f"; } 2>/dev/null || failed+=("$f")
     done
   fi
+  # C8.7: a write that failed leaves the repo unprotected, so enable says which and fails.
+  [ "${#failed[@]}" = 0 ] || die "enable could not write: $(printf '%s, ' "${failed[@]}" | sed 's/, $//'); fix them and run git scrub enable again"
   echo "git-scrub: enabled in $top, id $id"
   [ -d "$STATE/$id" ] || echo "git-scrub: no config at $STATE/$id yet; every check refuses until there is one"
 }
@@ -585,8 +589,9 @@ disable() {
       [ -e "$f.scrub-chained" ] && mv "$f.scrub-chained" "$f"
     done
   fi
-  rm -rf "$gd/scrub"
-  echo "git-scrub: disabled; the config is kept"
+  # C7.4: rewrite's backup bundles stay; only the per-session files go.
+  rm -f "$gd"/scrub/seen-* "$gd/scrub/pending"; rmdir "$gd/scrub" 2>/dev/null
+  echo "git-scrub: disabled; the config and any rewrite backups are kept"
 }
 
 # C7.2: a starting map from history's findings, one placeholder per distinct value,
@@ -663,6 +668,7 @@ write_hook() {
   cd "$cwd" 2>/dev/null || exit 0
   id=$(git config --get scrub.id 2>/dev/null) || exit 0
   "$GREP" -q -x 'public=1' "$STATE/$id/settings" 2>/dev/null || exit 0
+  ours "$(git rev-parse --git-path hooks/pre-commit)" || exit 0   # E12: off after disable
   gd=$(git rev-parse --absolute-git-dir) || exit 0
   mkdir -p "$gd/scrub"; seen=$gd/scrub/seen-$session
   worktree_lines > "$work/now"
