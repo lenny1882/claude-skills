@@ -555,8 +555,32 @@ Shown the same as before: candidates over 2,000 lines built from the real prompt
 and claude-skills' last 30 commits. The suite: 206 passed, 1 failed, the live sweep checks.
 E10 has the timings.
 
+Tests: `test/wording-tests.sh` adds K1 to K5 over a prompt log of 250 filler prompts and
+the prompts under test past its first 200 lines: K1, a 6-word run quoted, is reported and
+its prompt read, and not every prompt; K2, a prompt sharing two of K1's words, and K3, a
+filler prompt, are not read; K4, a paraphrase sharing 5 of 7 content words only in the
+plural, is reported and its prompt read, and not every prompt; K5, a prompt log in another
+format, exits 2. `test/stage1-tests.sh` adds a name whose part is a dictionary word
+(`garden`), not reported, and its other part, reported. The suite: 215 passed, 1 failed,
+E4's check with the real `claude`, left out of this run.
+
+Seen failing first, each fault planted in a copy of the package:
+- The code before this item (`845907d^`): K1's and K4's "not every prompt" checks, K2 and
+  K3 failed.
+- The search without each word's plural: K4's two checks failed.
+- A paraphrase needing every content word in the prompt, not 4: K4's two checks failed.
+- The log format check removed: K5 failed, exiting 0.
+- Only each value whole asked of the dictionary, not its parts: "'garden', a dictionary
+  word in a name, is not reported" failed.
+- HEAD never given to stage 1: "N2 (E5): pass" failed, already in the suite.
+
+A staged check with no finding reads every prompt again for the model sweep, so K1's and
+K4's read checks also check that a filler prompt is not read; without that, the faults
+above that stopped K4 being reported still passed its read check.
+
 Open:
-- No test of its own yet, and none seen failing first (D2).
+- A staged check with no finding reads every prompt (`staged`, for the sweep) even when
+  `sweep=0`, where the sweep reads none.
 - The filter's search words can be single letters or other words in most prompts, so the
   search returns most of the log: count and search whole words of the split display field.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes

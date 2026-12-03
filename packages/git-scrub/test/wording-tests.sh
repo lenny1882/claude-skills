@@ -102,3 +102,37 @@ read_s s-c1 && ok "P1 (C3.2): the transcript holding every word is read" || no "
 read_s s-d1 && no "P1 (C3.2): a transcript holding only some words is not read" "s-d1.jsonl was read" || ok "P1 (C3.2): a transcript holding only some words is not read"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases
 mv "$TMP/history.keep" "$CLAUDE_DIR/history.jsonl"; rm -rf "$CLAUDE_DIR/projects/-work-proj-c" "$CLAUDE_DIR/projects/-work-proj-d"
+
+echo "BACKLOG item 25: only the prompts that could give a candidate are read"
+# The prompt log gets 250 filler prompts, then the prompts under test, so each lies past
+# the first 200 lines, which are read to check the log's format. K1 is quoted as a 6-word
+# run; K2 shares two words with K1's line, too few to give a candidate; K4 shares 5 of
+# the 7 content words of K4's line, each only in the plural; K5 is a log in another format.
+# The fake jq records which prompts are read: the whole log when jq is given it as a file.
+# A staged check with no finding reads every prompt again for the model sweep, so a check
+# that a prompt is read also checks that a filler prompt is not.
+cp "$CLAUDE_DIR/history.jsonl" "$TMP/history.keep"
+pr() { jq -nc --arg t "$1" --argjson ts "$2" '{display: $t, pastedContents: {}, project: "/work/proj-k", sessionId: "s-k1", timestamp: $ts}'; }
+for n in $(seq 1 250); do pr "filler prompt alpha bravo charlie number $n" $((1767800000000 + n)); done >> "$CLAUDE_DIR/history.jsonl"
+k1p='remember the copper kettle whistles loudly on the stove when it boils'
+k2p='the copper pot is on the shelf'
+k4p='keepers trims lanterns as gulls circle lighthouses and beacons'
+pr "$k1p" 1767800001000 >> "$CLAUDE_DIR/history.jsonl"
+pr "$k2p" 1767800002000 >> "$CLAUDE_DIR/history.jsonl"
+pr "$k4p" 1767800003000 >> "$CLAUDE_DIR/history.jsonl"
+read_p() { /usr/bin/grep -q 'history\.jsonl$' "$TMP/jq.args" || /usr/bin/grep -q -F "\"display\":\"$1\"" "$TMP/jq.stdin"; }   # TEXT: did jq read that prompt
+got=$(o K1 'The copper kettle whistles loudly on the stove every evening.')
+same_set "$got" "wording,close to wording" && ok "K1 (C3.6): a prompt past line 200 quoted as a run is reported" || no "K1 (C3.6): reported as wording and close to wording" "got: ${got:-pass}"
+filler='filler prompt alpha bravo charlie number 240'
+read_p "$k1p" && ! read_p "$filler" && ok "K1 (E10): the prompt quoted is read, and not every prompt" || no "K1 (E10): the prompt quoted is read, and not every prompt" "quoted read: $(read_p "$k1p" && echo yes || echo no); filler read: $(read_p "$filler" && echo yes || echo no)"
+read_p "$k2p" && no "K2 (E10): a prompt with too few of the line's words is not read" "read" || ok "K2 (E10): a prompt with too few of the line's words is not read"
+read_p "$filler" && no "K3 (E10): a prompt with none of the line's words is not read" "read" || ok "K3 (E10): a prompt with none of the line's words is not read"
+got=$(o K4 'A keeper trimmed the lantern while a gull circled the lighthouse beacon.')
+[ "$got" = "close to wording" ] && ok "K4 (C3.3): a paraphrase sharing words only in the plural is reported" || no "K4 (C3.3): reported as a paraphrase" "got: ${got:-pass}"
+read_p "$k4p" && ! read_p "$filler" && ok "K4 (E10): the paraphrased prompt is read, and not every prompt" || no "K4 (E10): the paraphrased prompt is read, and not every prompt" "paraphrased read: $(read_p "$k4p" && echo yes || echo no); filler read: $(read_p "$filler" && echo yes || echo no)"
+jq -c '{text: .display, ts: .timestamp}' "$CLAUDE_DIR/history.jsonl" > "$TMP/history.other"; mv "$TMP/history.other" "$CLAUDE_DIR/history.jsonl"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases; printf '%s\n' 'The copper kettle whistles loudly on the stove every evening.' > "$R/cases/K5.md"; git -C "$R" add cases/K5.md
+(cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/k5.err"; rc=$?
+[ "$rc" = 2 ] && /usr/bin/grep -q 'no prompt could be read' "$TMP/k5.err" && ok "K5 (C8.4): a prompt log in another format exits 2" || no "K5 (C8.4): a prompt log in another format exits 2" "exit $rc: $(head -3 "$TMP/k5.err")"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases
+mv "$TMP/history.keep" "$CLAUDE_DIR/history.jsonl"
