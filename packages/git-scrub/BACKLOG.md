@@ -543,13 +543,19 @@ they fail:
   removed".
 
 Open:
-- The filter's search returns most of the log. It already counts and searches whole words
-  of the split display field, but a window made only of words common in prompts has a
-  common rarest word, such as `1`, `s`, `claude` or `run`. On a 200-line check most of
-  the prompt log comes back and few lines are kept; `prompt-keys.awk`'s filter over the
-  lines returned takes most of the time, more than splitting the display fields,
-  counting, the search and reading the kept lines
-  together.
+- The filter's search returns most of the prompt log: the words searched for are each
+  in some prompts and together in most, so nearly all the time of a 200-line check is
+  `prompt-keys.awk`'s filter, not splitting the display
+  fields, counting, picking or the search.
+  The filter tests a window's second rarest word before the rest, as most lines
+  fail there, and keeps the same lines. None of these narrows the lines or is faster,
+  each keeping the same lines: searching windows with a common rarest word by their two rarest
+  words; a second grep for any second-rarest word;
+  one `grep -n -o` of every condition word, testing the words found per line before
+  the full filter.
+  What is left is the
+  filter's own time. With the second-word test applied to paraphrases
+  too, K4's two checks fail.
 - C3.2's step 1 finds each prompt's session with a `find` over every transcript and decodes
   the whole session; the paraphrase loop lower-cases the matched lines once per key.
 - `history_identities` runs four processes per commit; `sweep-wording.awk` reads every prompt
