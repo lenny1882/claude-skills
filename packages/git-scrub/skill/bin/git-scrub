@@ -506,6 +506,9 @@ report() { # MODE
   printf '%s %s: %d line(s), %d finding(s)%s\n' "$(date -u +%FT%TZ)" "$mode" "$nlines" "$n" "${counts:+: $counts}" \
     | logline
   if [ "$n" = 0 ] && [ "$sweep_deferred" = 1 ]; then
+    # One note per commit: commit-msg, which always has lines to sweep, says it; pre-commit
+    # leaves it out.
+    [ "$mode" = staged ] && exit 3
     if [ "$LOCKED" = 1 ]; then
       printf 'git-scrub: the model sweep did not run (this hook cannot write the repo or reach claude); git scrub sweep checks this commit before it is pushed\n' >&2
     else
