@@ -133,6 +133,32 @@ out=$(wh s7); /usr/bin/grep -q 'v.md:1' <<< "$(jq -r .reason <<< "$out" 2>/dev/n
   && ok "E12: enabled again, the end-of-reply check reports the line" || no "E12: enable turns the end-of-reply check back on" "$out"
 rm -f "$R/v.md"
 
+echo "a hooks folder set only in git's environment, as the WorkSpace's git-hook-sandbox sets it (C8.9)"
+# The WorkSpace points core.hooksPath at its wrappers through GIT_CONFIG_COUNT (git 2.31
+# on); git 2.25 here takes the same setting from GIT_CONFIG_PARAMETERS, and git-scrub
+# drops it from both. A wrapper here exits 1, so a hook that calls one fails.
+W=$TMP/wrappers; mkdir -p "$W"
+for h in pre-commit commit-msg post-commit pre-push reference-transaction post-index-change; do printf '#!/bin/sh\nexit 1\n' > "$W/$h"; chmod 755 "$W/$h"; done
+envhp=("GIT_CONFIG_PARAMETERS='core.hookspath=$W'")
+R=$TMP/e8w; cfg=$(new_repo "$R" 'public=1')
+(cd "$R" && env "${envhp[@]}" "$GS" enable) >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && [ ! -d "$R/.git/scrub-hooks" ] && [ -z "$(git -C "$R" config --get core.hooksPath)" ] \
+  && /usr/bin/grep -q '^# git-scrub hook' "$R/.git/hooks/pre-commit" 2>/dev/null \
+  && ok "C8.9: enable writes its hooks in the repo's own .git/hooks, not a folder of the wrappers' copies" \
+  || no "C8.9: enable ignores a hooks folder set only in the environment" "exit $rc; core.hooksPath $(git -C "$R" config --get core.hooksPath); $(ls "$R/.git/scrub-hooks" 2>/dev/null | wc -l) files in .git/scrub-hooks"
+/usr/bin/grep -q "$W" "$R"/.git/hooks/* "$R"/.git/scrub-hooks/* 2>/dev/null \
+  && no "C8.9: no git-scrub hook calls a wrapper, which would call it back" "a hook names $W" \
+  || ok "C8.9: no git-scrub hook calls a wrapper, which would call it back"
+printf 'The parser reads one line at a time.\n' > "$R/w.md"; git -C "$R" add w.md
+(cd "$R" && "$R/.git/hooks/pre-commit") >/dev/null 2>&1 && ok "C8.9: the pre-commit hook, run as the wrappers run it, passes a clean commit" \
+  || no "C8.9: the pre-commit hook passes a clean commit" "exit $?"
+git -C "$R" commit -qm w --no-verify
+wh() { printf '{"session_id":"%s","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$1" "$R" | env "${envhp[@]}" "$GS" write-hook; }
+printf 'Ask Varga about it.\n' > "$R/v.md"
+out=$(wh s9); /usr/bin/grep -q 'v.md:1' <<< "$(jq -r .reason <<< "$out" 2>/dev/null)" \
+  && ok "C8.9, E12: with the hooks folder set only in the environment, the end-of-reply check still runs" || no "C8.9, E12: the end-of-reply check under an environment hooks folder" "$out"
+rm -f "$R/v.md"
+
 echo "config lookup (E8, C8.3, C8.4)"
 R=$TMP/e8d; cfg=$(new_repo "$R" 'public=0'); git -C "$R" config uploadpack.allowFilter true
 want=$(basename "$cfg")

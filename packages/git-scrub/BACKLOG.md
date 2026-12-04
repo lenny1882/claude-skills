@@ -61,13 +61,13 @@ none of these blocks a requirement. E10 has the timings.
 - Reading only HEAD's lines that hold a wanted word does not pay: most lines hold one, and
   a case-insensitive `git grep` for 400 words is slower than reading every line.
 
-## 30. Hooks under the WorkSpace's git-hook sandbox — **OPEN** for C8.9, E11
+## 30. Hooks under the WorkSpace's git-hook sandbox — **OPEN** for C8.9, C8.10, E11
 
-The WorkSpace runs every git hook in `bwrap` with no network, the transcripts hidden and
-only the test log folder writable, and sets `core.hooksPath` through `GIT_CONFIG_*`, so
-the hooks `enable` installs in the repo's own config never run. `enable` there installs
-hooks the WorkSpace's wrappers run, and the wording check behaves as the sweep does when
-its prompt log and transcripts are hidden. Needed for item 8.
+Built: `enable` leaves out a `core.hooksPath` set only in the environment, and `git scrub
+sweep` (C8.10) does the model sweep outside git's hooks, which under the sandbox write
+nothing and call no `claude`. Passes on this machine and on aws-workspace's test box
+(`test/workspace-rig.sh`). Open: the same rig run on the WorkSpace itself, which
+aws-workspace's `TARGET=real` reaches over SSH. Needed for item 8.
 
 ## 32. The public repo's categories for every public repo — **OPEN** for C4.4, C8.8
 

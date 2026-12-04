@@ -72,8 +72,11 @@ remote a shallow clone needs, a sweep batch the model could not answer).
 
 Never bypass a refusal with `--no-verify`: the push check catches it anyway, and a
 bypassed commit is checked again in full at push. A commit made from Claude's sandbox
-says when the model sweep did not run; that commit is swept at push, so the push is run
-where `claude` can reach the API (the user's terminal, or `!`).
+says when the model sweep did not run; the end-of-reply check runs `git scrub sweep`,
+which sweeps it outside git's hooks and records it as passed. A push refused with
+`not swept` ("run git scrub sweep, then push again") comes from a hook that cannot reach
+`claude`, such as under the WorkSpace's git-hook sandbox: run `git scrub sweep` where
+`claude` can reach the API (Claude's Bash, the user's terminal, or `!`), then push again.
 
 ## Auditing and rewriting
 

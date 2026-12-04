@@ -456,25 +456,45 @@ commit the push sends is checked again.*
   deletes a message line only `all/message-lines.ere` matches; a commit
   that passed is checked again at push after a value is added to `all/values.txt`.*
 - **C8.9 Hooks that run sandboxed.** git-scrub's hooks and checks work where a hook runs
-  with its files read-only, no network, Claude's transcripts hidden and one folder
-  writable: inside Claude Code's sandbox on this machine, and under the WorkSpace's git-hook
-  sandbox, which runs every git hook in `bwrap` and sets `core.hooksPath` through
-  `GIT_CONFIG_*`, ahead of the repo's own config. There, `git scrub enable` installs hooks
-  that the WorkSpace's hook wrappers run; the log and the passed list are written in the
-  repo's `.git/scrub/`, which a sandboxed hook can write, and the config folder is only
-  read. From a commit hook, a model sweep whose `claude` cannot run (no network to the API)
-  is left to the push: the other checks still run and refuse as before, the commit is made
-  with a line saying the sweep did not run, and it is not marked as passed, so the push
-  sweeps it and refuses while the sweep still cannot run.
+  sandboxed: inside Claude Code's sandbox on this machine, where the repo's `.git` can be
+  written and `claude` may not reach the API, and under the WorkSpace's git-hook sandbox,
+  where nothing in the repo can be written and there is no network (C8.10). The WorkSpace
+  sets `core.hooksPath` to its wrappers through `GIT_CONFIG_*`, ahead of the repo's own
+  config, and each wrapper runs the repo's own hook; `git scrub enable` and the end-of-reply
+  check read the repo's own hooks folder with any `core.hooksPath` set only in the
+  environment (`GIT_CONFIG_*` or `GIT_CONFIG_PARAMETERS`) left out, so git-scrub's hooks are
+  never chained to the wrappers, which would call them back. The log and the passed list
+  are kept in the repo's `.git/scrub/`; the config folder is only read. From a commit hook,
+  a model sweep whose `claude` cannot run (no network to the API) is left to `git scrub
+  sweep` or the push: the other checks still run and refuse as before, the commit is made
+  with a line saying the sweep did not run, and it is not marked as passed.
   *Acceptance: with the config folder read-only, a clean commit is made, logged and listed
   as passed in `.git/scrub/`, and a commit adding a value is refused; with `claude`
   failing, a clean commit is made, says the sweep did not run, and is not on the passed
   list, a commit adding a value is refused, the push refuses while `claude` fails and
-  passes once it answers.*
-  *Acceptance: on the WorkSpace's test box, a clean commit and push in an enabled repo pass
-  and a planted value is refused, each through the git-hook sandbox; on this machine, a
-  commit made from Claude's sandboxed Bash records the commit as passed, so the push reads
-  no lines for it.*
+  passes once it answers; with `core.hooksPath` set only in the environment, `enable`
+  writes its hooks in the repo's own `.git/hooks`, no hook names the environment's folder,
+  and the end-of-reply check still runs.*
+- **C8.10 The model sweep outside git's hooks.** `git scrub sweep [TIP ARGS]` runs stage 1
+  and the model sweep over every commit in the range (by default `HEAD --not --remotes`,
+  what a push would send) that is not on the passed list under the config's current hash,
+  and when all of them are clean records each as passed; a finding records none and exits
+  1. The end-of-reply check (C12.1) runs it in every enabled repo when such a commit
+  exists, and shows Claude any finding. A hook that cannot write the repo's git folder
+  writes nothing there and calls no `claude`: the commit hook runs stage 1 and the wording
+  checks and refuses as before, and the push hook refuses each pushed commit not on the
+  passed list with "run git scrub sweep, then push again". The WorkSpace's git-hook sandbox
+  gives git hooks no network and no write to the repo by design (aws-workspace C19.1), and
+  Claude Code's own hooks run outside it, so the sweep runs there.
+  *Acceptance: with the repo's `.git` read-only while a hook runs, a clean staged change
+  passes the pre-commit hook with no `claude` call, nothing written and `git scrub sweep`
+  named, and a value is refused; the pre-push hook refuses an unswept commit with no
+  `claude` call and names `git scrub sweep`; `git scrub sweep` with a finding exits 1 and
+  records nothing, and with none records the commit, and a second run with nothing new
+  calls no `claude`; the pre-push hook then passes; the end-of-reply check sweeps and
+  records a commit no hook swept, and reports one it refuses. On aws-workspace's test box
+  (`test/workspace-rig.sh`), through the real git-hook sandbox: a clean commit is made, a
+  value is refused, the push is refused until `git scrub sweep` has run, then passes.*
 - **C8.2 The skill.** Covers enabling and disabling, adding values, patterns, labels and
   allowlist entries, reading a block, running an audit, and the rewrite with its outward
   steps. It never runs a force-push or contacts a host's support.
