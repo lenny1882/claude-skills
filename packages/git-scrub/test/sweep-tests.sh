@@ -69,8 +69,8 @@ R=$TMP/sw9; cfg=$(new_repo "$R" 'public=1'); (cd "$R" && "$GS" enable) >/dev/nul
 printf 'The parser writes one report per run.\n' > "$R/n.md"; git -C "$R" add n.md; rm -f "$TMP/calls"
 (cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' git commit -qm "Add n") > "$TMP/sw9.out" 2>&1; rc=$?
 c=$(git -C "$R" rev-parse HEAD)
-[ "$rc" = 0 ] && [ "$(git -C "$R" log -1 --format=%s)" = "Add n" ] && [ -s "$TMP/calls" ] && /usr/bin/grep -q 'model sweep did not run' "$TMP/sw9.out" \
-  && ok "C8.9: with claude unreachable, a clean commit is made and says the sweep is left to the push" \
+[ "$rc" = 0 ] && [ "$(git -C "$R" log -1 --format=%s)" = "Add n" ] && [ -s "$TMP/calls" ] && [ "$(/usr/bin/grep -c 'model sweep did not run' "$TMP/sw9.out")" = 1 ] \
+  && ok "C8.9: with claude unreachable, a clean commit is made and says once that the sweep is left to the push" \
   || no "C8.9: the sweep left to the push at commit" "exit $rc: $(cat "$TMP/sw9.out")"
 ! /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" 2>/dev/null \
   && ok "C8.9: that commit is not on the passed list" || no "C8.9: a commit with no sweep is not passed" "it is"
@@ -91,9 +91,10 @@ git -C "$R" update-ref refs/remotes/origin/main HEAD; base=$(git -C "$R" rev-par
 locked() { chmod 555 "$R/.git"; (cd "$R" && "$@"); local rc=$?; chmod 755 "$R/.git"; return $rc; }
 printf 'The parser writes one report per run.\n' > "$R/l.md"; git -C "$R" add l.md; rm -f "$TMP/calls"
 locked .git/hooks/pre-commit > "$TMP/l1.out" 2>&1; rc=$?
-[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && [ ! -e "$R/.git/scrub" ] && /usr/bin/grep -q 'git scrub sweep' "$TMP/l1.out" \
+printf 'Add l\n' > "$TMP/l1.msg"; locked .git/hooks/commit-msg "$TMP/l1.msg" >> "$TMP/l1.out" 2>&1 || rc=$?
+[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && [ ! -e "$R/.git/scrub" ] && [ "$(/usr/bin/grep -c 'git scrub sweep' "$TMP/l1.out")" = 1 ] \
   && ! /usr/bin/grep -q -i 'cannot create\|read-only' "$TMP/l1.out" \
-  && ok "C8.9: a pre-commit hook that cannot write the repo passes a clean commit, calls no claude, writes nothing and names git scrub sweep" \
+  && ok "C8.9: commit hooks that cannot write the repo pass a clean commit, call no claude, write nothing and name git scrub sweep once" \
   || no "C8.9: a pre-commit hook that cannot write the repo" "exit $rc; claude calls $(wc -l < "$TMP/calls" 2>/dev/null); $(cat "$TMP/l1.out")"
 printf 'Ask Varga.\n' > "$R/lv.md"; git -C "$R" add lv.md
 locked .git/hooks/pre-commit >/dev/null 2>&1; rc=$?
