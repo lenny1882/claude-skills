@@ -646,3 +646,11 @@ wording from the prompt log's `display` field alone (C3.1), where no summary app
 one typed question shares four content words with the lines it matched: three are the
 product name and the fourth is "started", in a document about that product. No fix and no
 planted case follow; D3 keeps reporting these findings as the commit checker's alone.
+
+## 43. The real-claude sweep checks and the repo-wide suite — D1, E4
+
+The repo-wide `test/run-tests.sh` passes at `9cd05f6`: 10 packages, none failed. git-scrub's
+suite passes 272 checks, 0 failed, among them E4's checks against the real `claude` (S3 to
+S9 and C0). The others: again 28, compare 30, flutter-hot-reload-mac 125, mate 36,
+one-by-one 32, owl 30, phase-worktrees 49, repo-remote-control-server 100,
+repo-remote-control-session 51, each with 0 failed.
