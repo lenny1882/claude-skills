@@ -21,8 +21,7 @@ this repo alone goes in its own folder. Also needs items 32, 33 and 35.
 
 For E11. It is a change in another project, so it is made from a session there. Its test
 harness labels, log lines and `FAULT=` runs stay. Its forbidden-pattern file moves into
-the shared `state/all/patterns.ere` (C8.8), and the file it was read from is deleted. Also needs
-item 30.
+the shared `state/all/patterns.ere` (C8.8), and the file it was read from is deleted.
 
 ## 9. Turn git-scrub on in claude-skills — **OPEN**
 
@@ -60,14 +59,6 @@ none of these blocks a requirement. E10 has the timings.
   prompt once per 400-line batch.
 - Reading only HEAD's lines that hold a wanted word does not pay: most lines hold one, and
   a case-insensitive `git grep` for 400 words is slower than reading every line.
-
-## 30. Hooks under the WorkSpace's git-hook sandbox — **OPEN** for C8.9, C8.10, E11
-
-Built: `enable` leaves out a `core.hooksPath` set only in the environment, and `git scrub
-sweep` (C8.10) does the model sweep outside git's hooks, which under the sandbox write
-nothing and call no `claude`. Passes on this machine and on aws-workspace's test box
-(`test/workspace-rig.sh`). Open: the same rig run on the WorkSpace itself, which
-aws-workspace's `TARGET=real` reaches over SSH. Needed for item 8.
 
 ## 32. The public repo's categories for every public repo — **OPEN** for C4.4, C8.8
 

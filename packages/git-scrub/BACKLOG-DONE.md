@@ -654,3 +654,32 @@ suite passes 272 checks, 0 failed, among them E4's checks against the real `clau
 S9 and C0). The others: again 28, compare 30, flutter-hot-reload-mac 125, mate 36,
 one-by-one 32, owl 30, phase-worktrees 49, repo-remote-control-server 100,
 repo-remote-control-session 51, each with 0 failed.
+
+## 30. Hooks under the WorkSpace's git-hook sandbox — C8.9, C8.10, E11
+
+The WorkSpace sets `core.hooksPath` to its hook wrappers through `GIT_CONFIG_*` and runs
+each repo hook in `bwrap` with no network and nothing in the repo writable (aws-workspace
+C19.1). Claude Code's own hooks run outside it.
+
+Code: `git_own` runs git with a `core.hooksPath` set only in the environment left out;
+`enable` and the end-of-reply check read the repo's own hooks folder through it (C8.9).
+`set_sd` finds `.git/scrub` and probes whether the repo's git folder can be written; when
+it cannot, the hooks write nothing and call no `claude`, and the push hook refuses a
+commit not on the passed list as `not swept`. `git scrub sweep` (`sweep_cmd`) runs stage 1
+and the model sweep outside git's hooks over the commits not yet pushed, and records them;
+the end-of-reply check runs it in every enabled repo with such a commit (`unswept`)
+(C8.10).
+
+Tests: `test/e8-tests.sh` "a hooks folder set only in git's environment" (4 checks);
+`test/sweep-tests.sh` "hooks that cannot write the repo ... and git scrub sweep" (9
+checks). `test/workspace-rig.sh` runs a commit, a value, a push, the sweep and the push
+again through the real git-hook sandbox: in aws-workspace's test box (TARGET=box) and on
+the WorkSpace over SSH (TARGET=real, through aws-workspace's `scripts/target.sh`). Both
+pass at `a70c801`: the push is refused as `not swept` until `git scrub sweep` has run, then
+passes, and `claude` is called only outside the hook sandbox.
+
+| Fault | Checks that fail |
+|---|---|
+| `enable` reading `core.hooksPath` with plain `git config` (before `a70c801`) | the 4 checks of "a hooks folder set only in git's environment"; on the box, each commit runs git-scrub 16 times until `bwrap` fails with ENOSPC |
+| no read-only handling or `git scrub sweep` (before `a70c801`) | 8 of the 9 hook and sweep checks; "a value is still refused" passed before |
+| the end-of-reply check started outside the repo, reading `.git/scrub` from its start directory | "the end-of-reply check sweeps", "the end-of-reply sweep reports a finding" |
