@@ -623,3 +623,21 @@ D3 does not compare `close to wording` findings. git-scrub's paraphrase rule (C3
 the commit checker's share none: a fault in git-scrub's rule changes nothing D3
 compares, so a list of known differences guards nothing. The rule is guarded by
 `test/wording-tests.sh` P1, K4 and K8.
+
+## 42. The paraphrase findings only the commit checker gives — C3.1, C3.3, E3
+
+These findings are not paraphrases git-scrub misses. Each comes from a transcript
+entry holding the sentence it matched, under the commit checker's own clause split,
+content words and match rule:
+
+| Source of the matched sentence | HEAD | History |
+|---|---|---|
+| A compaction summary (`isCompactSummary`): Claude's text, not typed | yes | yes |
+| A typed question sharing only a product name and one verb | yes | yes |
+
+The commit checker reads every user-type text entry of its projects' transcripts as the
+owner's wording, which takes in Claude Code's compaction summaries. git-scrub reads typed
+wording from the prompt log's `display` field alone (C3.1), where no summary appears. The
+commit checker also matches a typed question on content words that are only a product
+name and one common verb, in a document about that product. D3 reports these findings
+as the commit checker's alone.

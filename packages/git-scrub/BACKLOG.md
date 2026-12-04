@@ -88,14 +88,6 @@ history rewrites, from a copy of its history before them. No backup bundle of th
 is kept, so this runs only from the pre-rewrite commits in the public repo's reflog, while it
 holds them.
 
-## 42. The paraphrase findings only the commit checker gives — **OPEN** for C3.3, E3
-
-In the public repo, lines the commit checker reports as close paraphrases of prompt
-wording, in HEAD's tree and its history, are not reported by git-scrub's paraphrase rule
-(D3). Whether those are paraphrases git-scrub misses or the commit
-checker's false hits is not known: a sample of them, read against the prompts they match,
-answers it, and a miss becomes a planted case.
-
 ## 43. The real-claude sweep checks and the repo-wide suite — **OPEN** for D1, E4
 
 The package suite's E4 checks against the real `claude` and
