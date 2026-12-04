@@ -41,6 +41,7 @@ naming the file, line and rule, and rewrites it before handing back.
     git scrub id                   this repo's id and config folder
     git scrub staged | message F   what the hooks run
     git scrub push [TIP ARGS]      what pre-push runs
+    git scrub sweep [TIP ARGS]     model-sweep unpushed commits no hook swept, and record them
     git scrub tree [COMMIT]        every tracked line at a commit
     git scrub history [--sweep|--map]  every blob, message and identity ever committed
     git scrub rewrite              replace values through history, after a bundle backup
@@ -111,7 +112,16 @@ The model sweep sends lines that pass stage 1, in batches of 400, to `claude -p`
 stdin, with no tools, never a value from the lists. A batch it cannot answer blocks
 with exit 2. From a commit hook, where `claude` cannot run at all (inside Claude Code's
 sandbox, with no network to the API), the commit is made without the sweep and is not
-marked as passed, so the push sweeps it. At push, commits that passed their hooks under
+marked as passed, so `git scrub sweep` or the push sweeps it.
+
+`git scrub sweep` runs the model sweep outside git's hooks, over the commits not yet pushed
+that are not on the passed list, and records them when they are clean. The `Stop` hook runs
+it at the end of every reply in an enabled repo that has such a commit. Under the
+git-hook sandbox of a remote workstation, where a hook can write nothing and has no network, the hooks
+write nothing and call no `claude`: the commit hook runs stage 1 and the wording checks,
+and the push hook refuses a commit not yet swept, naming `git scrub sweep`. `enable` and the
+`Stop` hook ignore a `core.hooksPath` set only in the environment, as such a sandbox sets it
+for its hook wrappers. At push, commits that passed their hooks under
 the current config are not swept or checked again. A push reads only its new commits, and the pushed tree only on the first push after the
 config changes, at stage 1, until the tree is clean under it.
 

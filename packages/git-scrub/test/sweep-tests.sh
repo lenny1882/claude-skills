@@ -82,3 +82,47 @@ printf 'Ask Varga.\n' > "$R/v.md"; git -C "$R" add v.md
 (cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' git commit -qm "Add v") >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && [ "$(git -C "$R" rev-parse HEAD)" = "$c" ] && ok "C8.9: with claude unreachable, a commit adding a value is still refused" || no "C8.9: values refused without the sweep" "exit $rc"
 git -C "$R" reset -q; rm -f "$R/v.md"
+
+echo "hooks that cannot write the repo, as under a remote workstation's git-hook sandbox, and git scrub sweep (C8.9, C8.10)"
+# A remote workstation runs a git hook with every file read-only and no network. A read-only .git
+# here stands in for it: each hook is run by hand, as git would run it, while .git is 555.
+R=$TMP/sw10; cfg=$(new_repo "$R" 'public=1'); (cd "$R" && "$GS" enable) >/dev/null
+git -C "$R" update-ref refs/remotes/origin/main HEAD; base=$(git -C "$R" rev-parse HEAD)
+locked() { chmod 555 "$R/.git"; (cd "$R" && "$@"); local rc=$?; chmod 755 "$R/.git"; return $rc; }
+printf 'The parser writes one report per run.\n' > "$R/l.md"; git -C "$R" add l.md; rm -f "$TMP/calls"
+locked .git/hooks/pre-commit > "$TMP/l1.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && [ ! -e "$R/.git/scrub" ] && /usr/bin/grep -q 'git scrub sweep' "$TMP/l1.out" \
+  && ! /usr/bin/grep -q -i 'cannot create\|read-only' "$TMP/l1.out" \
+  && ok "C8.9: a pre-commit hook that cannot write the repo passes a clean commit, calls no claude, writes nothing and names git scrub sweep" \
+  || no "C8.9: a pre-commit hook that cannot write the repo" "exit $rc; claude calls $(wc -l < "$TMP/calls" 2>/dev/null); $(cat "$TMP/l1.out")"
+printf 'Ask Varga.\n' > "$R/lv.md"; git -C "$R" add lv.md
+locked .git/hooks/pre-commit >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && ok "C8.9: a pre-commit hook that cannot write the repo still refuses a value" || no "C8.9: a value refused by a hook that cannot write the repo" "exit $rc"
+git -C "$R" reset -q lv.md; rm -f "$R/lv.md"
+git -C "$R" commit -qm "Add l" --no-verify; c=$(git -C "$R" rev-parse HEAD); rm -f "$TMP/calls"
+pp="refs/heads/main $c refs/heads/main $base"
+locked sh -c "printf '%s\n' '$pp' | .git/hooks/pre-push origin /dev/null" > "$TMP/l2.out" 2>&1; rc=$?
+[ "$rc" = 1 ] && [ ! -e "$TMP/calls" ] && /usr/bin/grep -q 'run git scrub sweep, then push again' "$TMP/l2.out" \
+  && ok "C8.10: a pre-push hook that cannot write the repo refuses a commit not yet swept, calls no claude and names git scrub sweep" \
+  || no "C8.10: a pre-push hook that cannot write the repo refuses an unswept commit" "exit $rc; claude calls $(wc -l < "$TMP/calls" 2>/dev/null); $(cat "$TMP/l2.out")"
+(cd "$R" && FAKE_CLAUDE_ANSWER='FINDING\tl.md:1\t2\tan unreleased codename' "$GS" sweep) > "$TMP/l3.out" 2>&1; rc=$?
+[ "$rc" = 1 ] && ! /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" 2>/dev/null \
+  && ok "C8.10: git scrub sweep with a finding exits 1 and records nothing" || no "C8.10: a sweep finding records nothing" "exit $rc: $(cat "$TMP/l3.out")"
+rm -f "$TMP/calls"; (cd "$R" && "$GS" sweep) > "$TMP/l4.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ -s "$TMP/calls" ] && /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" 2>/dev/null \
+  && ok "C8.10: git scrub sweep checks the commits not yet pushed and records them as passed" || no "C8.10: git scrub sweep records the commit" "exit $rc: $(cat "$TMP/l4.out")"
+rm -f "$TMP/calls"; (cd "$R" && "$GS" sweep) >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && ok "C8.10: a second sweep with nothing new calls no claude" || no "C8.10: nothing new, no claude" "exit $rc"
+locked sh -c "printf '%s\n' '$pp' | .git/hooks/pre-push origin /dev/null" > "$TMP/l5.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && [ ! -e "$TMP/calls" ] && ok "C8.10: after the sweep, the pre-push hook that cannot write the repo passes the push" \
+  || no "C8.10: the push passes after the sweep" "exit $rc: $(cat "$TMP/l5.out")"
+printf 'The parser keeps one report per day.\n' > "$R/m.md"; git -C "$R" add m.md; git -C "$R" commit -qm "Add m" --no-verify
+c2=$(git -C "$R" rev-parse HEAD); rm -f "$TMP/calls"
+printf '{"session_id":"s10","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$R" | "$GS" write-hook > "$TMP/l6.out" 2>&1
+[ -s "$TMP/calls" ] && /usr/bin/grep -q "^$c2	" "$R/.git/scrub/passed" 2>/dev/null \
+  && ok "C8.10: the end-of-reply check sweeps a commit no hook could sweep and records it" || no "C8.10: the end-of-reply check sweeps" "$(cat "$TMP/l6.out")"
+git -C "$R" commit -q --allow-empty -m "Ask Varga" --no-verify; c3=$(git -C "$R" rev-parse HEAD)
+out=$(printf '{"session_id":"s10","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$R" | "$GS" write-hook 2>/dev/null)
+jq -e '.decision == "block"' >/dev/null 2>&1 <<< "$out" && /usr/bin/grep -q 'git scrub sweep' <<< "$(jq -r .reason <<< "$out")" \
+  && ! /usr/bin/grep -q "^$c3	" "$R/.git/scrub/passed" 2>/dev/null \
+  && ok "C8.10: a commit the end-of-reply sweep refuses is reported to Claude and not recorded" || no "C8.10: the end-of-reply sweep reports a finding" "$out"
