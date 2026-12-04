@@ -641,3 +641,9 @@ wording from the prompt log's `display` field alone (C3.1), where no summary app
 commit checker also matches a typed question on content words that are only a product
 name and one common verb, in a document about that product. D3 reports these findings
 as the commit checker's alone.
+
+## 43. The real-claude sweep checks and the repo-wide suite — D1, E4
+
+The repo-wide `test/run-tests.sh` runs every package's suite. git-scrub's
+suite includes E4's checks against the real `claude` (S3 to
+S9 and C0).

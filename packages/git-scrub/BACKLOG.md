@@ -36,7 +36,7 @@ kept) until the history is scrubbed with `history --map` and `rewrite`.
 While the hooks are off, so is the end-of-reply check (E12), from the first release holding
 item 38.
 
-The scrub runs on a released copy (P3), so it needs a release holding items 28, 31 and 34.
+The scrub runs on a released copy (P2), so it needs a release holding items 28, 31 and 34.
 Every match of the built-in labels in the tree (session links and ids,
 email addresses, Slack ids, session ordinals, recommendation markers, redaction
 labels, Atlassian domains, a scratch path, a uuid) is given a placeholder or
@@ -87,12 +87,6 @@ D3 compares the commit checks only. It also compares `rewrite` against the publi
 history rewrites, from a copy of its history before them. No backup bundle of that history
 is kept, so this runs only from the pre-rewrite commits in the public repo's reflog, while it
 holds them.
-
-## 43. The real-claude sweep checks and the repo-wide suite — **OPEN** for D1, E4
-
-The package suite's E4 checks against the real `claude` and
-the repo-wide `test/run-tests.sh` must run against the current code
-before the next release.
 
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
