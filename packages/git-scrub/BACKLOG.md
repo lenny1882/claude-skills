@@ -88,14 +88,6 @@ history rewrites, from a copy of its history before them. No backup bundle of th
 is kept; the public repo's reflog (757 entries) may still reach the commits from before the
 rewrites. Without such a copy, this cannot be run on this machine.
 
-## 42. The paraphrase findings only the commit checker gives — **OPEN** for C3.3, E3
-
-In the public repo, the commit checker reports 12 lines of HEAD's tree and 407 locations in
-its history as close paraphrases of typed wording; git-scrub's paraphrase rule reports
-none (D3 at `f7c112d`). Whether those are paraphrases git-scrub misses or the commit
-checker's false hits is not known: a sample of them, read against the prompts they match,
-answers it, and a miss becomes a planted case.
-
 ## 43. The real-claude sweep checks and the repo-wide suite — **OPEN** for D1, E4
 
 The package suite's E4 checks against the real `claude` have not run since `3b038fd`, and

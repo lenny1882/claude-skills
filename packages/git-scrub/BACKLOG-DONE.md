@@ -627,3 +627,22 @@ repo, in its HEAD tree or its history (D3 at `f7c112d`: 12 and 407 such findings
 the commit checker alone). With none shared, a fault in git-scrub's rule changes nothing D3
 compares, so a list of known differences guards nothing. The rule is guarded by
 `test/wording-tests.sh` P1, K4 and K8.
+
+## 42. The paraphrase findings only the commit checker gives — C3.1, C3.3, E3
+
+None of them is a paraphrase git-scrub misses. Each of the 419 findings (D3 at `9cd05f6`: 12
+lines of the public repo's HEAD tree, 407 locations in its history, 8 of them commit
+messages) was traced to the transcript entry holding the sentence it matched, with the
+commit checker's own clause split, content words and match rule:
+
+| Source of the matched sentence | HEAD | History |
+|---|---|---|
+| A compaction summary (`isCompactSummary`): Claude's text, not typed | 11 | 356 |
+| One typed question, sharing only a product name and one verb | 1 | 51 |
+
+The commit checker reads every user-type text entry of three projects' transcripts as the
+owner's wording, which takes in Claude Code's compaction summaries. git-scrub reads typed
+wording from the prompt log's `display` field alone (C3.1), where no summary appears. The
+one typed question shares four content words with the lines it matched: three are the
+product name and the fourth is "started", in a document about that product. No fix and no
+planted case follow; D3 keeps reporting these findings as the commit checker's alone.
