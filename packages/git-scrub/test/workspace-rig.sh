@@ -1,47 +1,72 @@
 #!/usr/bin/env bash
-# C8.9 under a sandbox that runs git hooks read-only, in a test container (the setuptest
-# container that scripts/setup-container-test.sh up builds with the real setup.sh). Runs as
-# the box's user in a login shell, so git's core.hooksPath comes from GIT_CONFIG_* and every
-# hook runs through git-hook-sandbox in bwrap, as on the workstation.
+# C8.9 and C8.10 under the workstation's git-hook sandbox. Runs as the user in a login shell,
+# so git's core.hooksPath comes from GIT_CONFIG_* and every hook runs through
+# git-hook-sandbox in bwrap, as setup.sh sets it up.
 #
 #   test/workspace-rig.sh [SETUP-REPO-CHECKOUT]
+#   TARGET=real test/workspace-rig.sh [SETUP-REPO-CHECKOUT]
 #
-# Brings the box up first if it isn't running. Copies this checkout's payload and test cases
-# into the box (nothing is installed: git-scrub runs from the copy, with CLAUDE_DIR and the
-# state in a scratch folder), makes a test repo with a bare remote, and reports what a clean
-# commit, a commit adding a value and a push do through a workstation's hooks, what the
-# same push does with the hooks run directly, and that after git scrub sweep (run outside
-# git's hooks) the push through a workstation's hooks passes (C8.10). The model sweep is a
-# stand-in claude that answers CLEAN when it can reach api.anthropic.com and fails when it
-# can't. Logs to /tmp/git-scrub-workspace-rig.log.
+# TARGET=box (the default) runs in the setup repo's test box, the setuptest container that
+# its scripts/setup-container-test.sh up builds with the real setup.sh, and brings the box up
+# first if it isn't running. TARGET=real runs on the workstation itself, over SSH (WS_SSH,
+# set by target.sh) as the workstation's user, through the setup repo's scripts/target.sh; it needs no
+# root, and stops if gawk is missing there.
+#
+# Copies this checkout's payload and test cases to ~/gs-rig on the target (nothing is
+# installed: git-scrub runs from the copy, with CLAUDE_DIR and the state in that folder),
+# makes a test repo with a bare remote there, and reports what a clean commit, a commit
+# adding a value and a push do through the workstation's hooks, what the same push does with
+# the hooks run directly, and that after git scrub sweep (run outside git's hooks) the push
+# through the workstation's hooks passes. The model sweep is a stand-in claude that answers
+# CLEAN when it can reach api.anthropic.com and fails when it can't. Logs to
+# /tmp/git-scrub-workspace-rig-box.log or -real.log on this machine.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pkg=$(cd "$here/.." && pwd)
 aws=${1:-${WS_CHECKOUT:?set WS_CHECKOUT to the workstation setup repo checkout}}
-log=/tmp/git-scrub-workspace-rig.log
+log=/tmp/git-scrub-workspace-rig-${TARGET:-box}.log
 exec > >(tee "$log") 2>&1
-BOX=setuptest ME=dev
 echo "git-scrub: $(git -C "$pkg" log -1 --format=%h)  $(date -u +%FT%TZ)"
+[ -f "$aws/scripts/target.sh" ] || { echo "DONE: no setup repo checkout at $aws (its scripts/target.sh)"; exit 2; }
+BOX=setuptest
+. "$aws/scripts/target.sh"
+tgt_docker_shim "$BOX"
 
-if [ "$(docker inspect -f '{{.State.Running}}' "$BOX" 2>/dev/null)" != true ]; then
-  [ -x "$aws/scripts/setup-container-test.sh" ] || { echo "DONE: no box and no checkout at $aws"; exit 2; }
-  echo "box: not running; bringing it up with its setup script (its own log)"
-  "$aws/scripts/setup-container-test.sh" up >/dev/null 2>&1 || { echo "DONE: the box's setup script failed; see its log"; exit 2; }
+if tgt_real; then
+  ME=$(tgt_user 'id -un') && ME_UID=$(tgt_user 'id -u') && ME_HOME=$(tgt_user 'echo $HOME') \
+    || { echo "DONE: TARGET=real: $WS_SSH doesn't answer over SSH"; exit 2; }
+  echo "target: the workstation ($WS_SSH) as $ME"
+else
+  ME=dev ME_UID=1500 ME_HOME=/home/dev
+  if [ "$(docker inspect -f '{{.State.Running}}' "$BOX" 2>/dev/null)" != true ]; then
+    [ -x "$aws/scripts/setup-container-test.sh" ] || { echo "DONE: no box and no box setup script in $aws/scripts"; exit 2; }
+    echo "box: not running; bringing it up with its setup script (its own log)"
+    "$aws/scripts/setup-container-test.sh" up >/dev/null 2>&1 || { echo "DONE: the box's setup script failed; see its log"; exit 2; }
+  fi
+  echo "box: running"
+  docker exec "$BOX" bash -c 'command -v gawk >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gawk >/dev/null' \
+    || { echo "DONE: could not install gawk in the box"; exit 2; }
 fi
-echo "box: running"
-docker exec "$BOX" bash -c 'command -v gawk >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gawk >/dev/null' \
-  || { echo "DONE: could not install gawk in the box"; exit 2; }
+docker exec -u "$ME" "$BOX" bash -c 'command -v gawk >/dev/null && command -v jq >/dev/null' \
+  || { echo "DONE: gawk or jq is not installed for $ME on the target; git-scrub needs both"; exit 2; }
 
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/gs-rig/pkg" "$t/gs-rig/cases"
 ( cd "$pkg" && tar -cf - $(cat PAYLOAD) ) | ( cd "$t/gs-rig/pkg" && tar -xf - )
 cp -r "$here/cases/sources" "$t/gs-rig/cases/"
 tar -C "$t" -cf "$t/gs-rig.tar" gs-rig
-docker cp "$t/gs-rig.tar" "$BOX:/tmp/gs-rig.tar" >/dev/null
-docker exec "$BOX" bash -c "rm -rf /home/$ME/gs-rig && tar -xf /tmp/gs-rig.tar -C /home/$ME && chown -R $ME: /home/$ME/gs-rig && rm /tmp/gs-rig.tar"
+# The copy is owned by the user: on the workstation through scp as its user, in the box
+# through docker cp (written as root) and a chown.
+if tgt_real; then
+  tgt_cp "$t/gs-rig.tar" "$ME_HOME/gs-rig.tar" || { echo "DONE: could not copy the payload to $WS_SSH"; exit 2; }
+else
+  docker cp "$t/gs-rig.tar" "$BOX:$ME_HOME/gs-rig.tar" >/dev/null && docker exec "$BOX" chown "$ME:" "$ME_HOME/gs-rig.tar"
+fi
+docker exec -u "$ME" "$BOX" bash -c 'cd && rm -rf gs-rig && tar -xf gs-rig.tar && rm gs-rig.tar' \
+  || { echo "DONE: could not unpack the payload in $ME_HOME"; exit 2; }
 
-docker exec -i -u "$ME" -w "/home/$ME" \
-  -e XDG_RUNTIME_DIR=/run/user/1500 -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1500/bus \
+docker exec -i -u "$ME" -w "$ME_HOME" \
+  -e XDG_RUNTIME_DIR=/run/user/$ME_UID -e DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$ME_UID/bus \
   "$BOX" bash -l <<'BOXSCRIPT'
 set -u
 B=$HOME/gs-rig; GS=$B/pkg/skill/bin/git-scrub

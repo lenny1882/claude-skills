@@ -647,3 +647,32 @@ as the commit checker's alone.
 The repo-wide `test/run-tests.sh` runs every package's suite. git-scrub's
 suite includes E4's checks against the real `claude` (S3 to
 S9 and C0).
+
+## 30. Hooks under a workstation's git-hook sandbox — C8.9, C8.10, E11
+
+A remote workstation sets `core.hooksPath` to its hook wrappers through `GIT_CONFIG_*` and runs
+each repo hook in `bwrap` with no network and nothing in the repo writable (the setup repo's
+C19.1). Claude Code's own hooks run outside it.
+
+Code: `git_own` runs git with a `core.hooksPath` set only in the environment left out;
+`enable` and the end-of-reply check read the repo's own hooks folder through it (C8.9).
+`set_sd` finds `.git/scrub` and probes whether the repo's git folder can be written; when
+it cannot, the hooks write nothing and call no `claude`, and the push hook refuses a
+commit not on the passed list as `not swept`. `git scrub sweep` (`sweep_cmd`) runs stage 1
+and the model sweep outside git's hooks over the commits not yet pushed, and records them;
+the end-of-reply check runs it in every enabled repo with such a commit (`unswept`)
+(C8.10).
+
+Tests: `test/e8-tests.sh` "a hooks folder set only in git's environment" (4 checks);
+`test/sweep-tests.sh` "hooks that cannot write the repo ... and git scrub sweep" (9
+checks). `test/workspace-rig.sh` runs a commit, a value, a push, the sweep and the push
+again through the real git-hook sandbox: in the setup repo's test box (TARGET=box) and on
+the workstation over SSH (TARGET=real, through the setup repo's `scripts/target.sh`). Both
+check that the push is refused as `not swept` until `git scrub sweep` has run, then
+passes, and `claude` is called only outside the hook sandbox.
+
+| Fault | Checks that fail |
+|---|---|
+| `enable` reading `core.hooksPath` with plain `git config` | the 4 checks of "a hooks folder set only in git's environment"; on the box, each commit runs git-scrub recursively until `bwrap` fails with ENOSPC |
+| no read-only handling or `git scrub sweep` | every hook and sweep check but "a value is still refused" |
+| the end-of-reply check started outside the repo, reading `.git/scrub` from its start directory | "the end-of-reply check sweeps", "the end-of-reply sweep reports a finding" |
