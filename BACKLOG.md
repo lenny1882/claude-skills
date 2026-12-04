@@ -9,7 +9,7 @@ move to that package's own `BACKLOG.md`; once a hook is taken up in
 
 ## 1. `/owl` — redo the last answer end to end — **DONE 26 Oct 2026, raised 26 Oct 2026**
 
-**Built 26 Oct 2026** as `packages/owl`; released as 1.0.0 the same day.
+Built as `packages/owl`, in its 1.0.0.
 
 **What.** A skill that redoes the last answer after Claude skipped most of its
 steps. It lists every step in order. For each step it gives where it runs
@@ -27,7 +27,7 @@ added to that project's `MEMORY.md` index, so it was never loaded.
 
 ## 2. `/again` — re-present the last question set or list in full — **DONE 26 Oct 2026, raised 26 Oct 2026**
 
-**Built 26 Oct 2026** as `packages/again`; released as 1.0.0 the same day.
+Built as `packages/again`, in its 1.0.0.
 
 **What.** A skill that gives the last set of questions or list again, complete:
 every item with its context, the current behaviour and the options. No bare

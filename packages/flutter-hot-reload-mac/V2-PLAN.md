@@ -187,7 +187,7 @@ not.
 ### Needed in maestro-drive first
 
 Sent 11 Nov 2026 to the `maestro-drive-f2` session. All four are on
-`maestro-drive`'s `main` at `2b6d703` and released in 2.2.0.
+`maestro-drive`'s `main` at `2b6d703` and in 2.2.0.
 
 1. A library version constant in `bin/lib.sh` (see section 5).
 2. A machine-readable `framework.sh describe` — for example `describe --env`
@@ -251,5 +251,5 @@ Two differences from `rrc`:
   check can't run before the conf check, so `verify_probe` (no project) must
   set `MAESTRO_DRIVE_CONF` to a minimal test conf.
 - The constant did not exist when this was written; `maestro-drive` added it
-  (`MAESTRO_DRIVE_LIB_VERSION=1`, `2b6d703`, released in 2.2.0), with the
+  (`MAESTRO_DRIVE_LIB_VERSION=1`, `2b6d703`, in 2.2.0), with the
   version-1 function list in its `test/run-tests.sh`.

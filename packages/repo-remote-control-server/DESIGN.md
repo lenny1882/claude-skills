@@ -54,7 +54,7 @@ and linger with them.
 The build differed from what was agreed in these places. Each was put to the
 user one at a time on 2 Nov, and its decision follows it. The Docker run
 (item 8) passed on 2 Nov, linger at install included; see
-"Test results (Docker, 2 Nov 2026)".
+"Test results (Docker, the split packages)".
 
 1. **Linger.** Agreed: the installer checks `loginctl show-user -p Linger`
    and runs `loginctl enable-linger`. Built: `ensureLinger` in every
@@ -173,7 +173,7 @@ user one at a time on 2 Nov, and its decision follows it. The Docker run
 
    **Decided 2 Nov: "no URL" stays.** Why it changed: the wait loop moved
    into the shared code, which also waits for a one-off session's
-   `https://claude.ai/code/session_…` URL, and that is not an environment
+   `https://claude.ai/code/…` session URL, and that is not an environment
    URL. The last error and the output path in the same message say why it
    failed, so naming the kind of URL would add nothing.
 
@@ -422,7 +422,7 @@ exists so the `claude` process outlives the `rrc` call that started it, and
   each stop the process first, so none is left holding the folder.
   "already served" stops it too, then starts again every 15 seconds for up
   to 300: a folder stays refused for 131 to 194 seconds after its last
-  session stops (see "Test results (Docker, 2 Nov 2026, sessions without
+  session stops (see "Test results (Docker, sessions without
   systemd)"), not the 70 measured for servers. SKILL.md gives the call a
   600000 ms timeout to match. It is `waitForSession` in `rrc`, not the library: only `rrc` needs
   it, and `rrcd` keeps `waitForUrl`, so `RRC_LIB_VERSION` stays 1.
@@ -623,7 +623,7 @@ All of this is from Claude Code 2.1.304's code, read out of the binary.
 - **Branch base:** the branch `origin/HEAD` points at, fetched if stale, or
   local HEAD if the fetch fails. Branches are created `--no-track`.
 
-## Test results (Docker, 20 Oct 2026)
+## Test results (Docker, the design's assumptions)
 
 `test/docker/confirm.sh` runs Claude Code 2.1.304 in a container
 (`rrcconfirm`) set up like the box, with a test repo `demo`. It checks
@@ -638,7 +638,7 @@ exist yet. Evidence: `test/docker/results/20261020-232722/`.
 | folder-served | Session mode in a repo with a server | Refused: "This folder is already served by a terminal `claude remote-control` on this device." |
 | tmux-queue | Message typed into a busy session | Invalid test. Claude ran the `sleep` in the background, so the session wasn't busy. It does show `tmux send-keys` input gets answered. |
 
-## Test results (Docker, 22 Oct 2026)
+## Test results (Docker, the app checks)
 
 Claude Code 2.1.308: the container had updated itself from 2.1.304 before
 `DISABLE_AUTOUPDATER=1` was added. `confirm.sh` was rewritten the same day:
@@ -668,7 +668,7 @@ failed only because a session in default mode can't see its own mode.
 Run any check as `test/docker/confirm.sh <check>`; `start` restarts a stopped
 container, `down` removes it.
 
-## Test results (Docker, 2 Nov 2026)
+## Test results (Docker, the split packages)
 
 Claude Code 2.1.308. The split packages, with the shared library, linger at
 install, kit 1.3.0, the shared `~/.claude.json` lock and no `rrcd url *`
@@ -740,7 +740,7 @@ with systemd 255.
   the same path as an excluded `rrc`), wrote all 24 after the call returned.
 - **A real detached session works.** `setsid nohup claude remote-control
   --spawn session --permission-mode auto`, started with `!` in
-  `infra-box`, wrote its `https://claude.ai/code/session_…` URL to a
+  `infra-box`, wrote its `https://claude.ai/code/…` session URL to a
   plain log file. Opened from claude.ai after the call returned, it answered
   with the right directory and branch. Ended in the app, its process exited.
 - **Logout:** `/etc/systemd/logind.conf` leaves `KillUserProcesses` at its
@@ -748,13 +748,13 @@ with systemd 255.
 - **Quitting Claude Code does not end it.** Started with `!` from a second
   Claude Code in `infra-box`, the process (PID 497454) was still running
   8 minutes later, after that Claude Code had been quit.
-- **A second session in the same folder resumes the first, and fails if it
+- **Another session in the same folder resumes the first, and fails if it
   was ended in the app.** `claude` keeps each folder's last Remote Control
   session in `~/.claude/projects/<folder>/bridge-pointer.json`
   (`{"sessionId":"session_…","environmentId":"env_…","source":"standalone","pid":…,"procStart":"…"}`).
   When a session ends, the pointer stays ("Resume this session by running
   `claude remote-control --continue`"). The next `--spawn session` in that
-  folder printed the same `session_01EXAMPLE3` URL, logged
+  folder printed the same session URL, logged
   "CCR v2 worker registration failed … Request failed with status code 404",
   and stayed running with the folder held: the URL showed "this session
   couldn't be found", and a third start was refused as "already served".
@@ -762,7 +762,7 @@ with systemd 255.
   Docker check opened one session per folder, so never saw it. The file is
   Claude Code's own and undocumented.
 
-## Test results (Docker, 2 Nov 2026, sessions without systemd)
+## Test results (Docker, sessions without systemd)
 
 Both packages as built that evening, unreleased, from the checkout:
 `rrc session` as a `setsid` process with a PID file and the pointer
@@ -775,7 +775,7 @@ Three runs failed on the script, not the packages:
   the repo was missing. `origin/web.git` was left from runs that used
   `client_x/web`, with another history, so the push was rejected, the
   script stopped, and nothing it had started was torn down.
-- `20261102-224157`: the second session in `one-off-x` was refused as
+- `20261102-224157`: the next session in `one-off-x` was refused as
   "already served" 75 seconds after `rrc teardown`. The script waited a
   fixed 75, from the server figure.
 - `20261102-224626`: `rrcd start` failed with "Transport endpoint is not
@@ -795,7 +795,7 @@ and `20261102-231228`, with `rrc session` waiting it out itself.
 | --- | --- |
 | Server checks with hyphens in the path (`client-x/my-web`) | start, list, restart, the update watcher, hooks and remove all passed |
 | `rrc session` in `one-off-x` | URL printed; process alive after `rrc` returned; no unit linked; listed; stopped by teardown |
-| A second session after `rrc teardown` | a new URL, not the last one |
+| Another session after `rrc teardown` | a new URL, not the last one |
 | A session ended in the app | its process exited; the next session got a new URL and answered, rather than "this session couldn't be found" |
 | How long a folder stays refused after its last session stops | after `rrc teardown`: 179 s, then 194 s; after ending it in the app: 148 s, then 131 s; leftovers killed by the cleanup: 35 s |
 

@@ -211,7 +211,7 @@ Each item's status was checked against 1.0.0 on 9 Nov 2026, and against
 
 16. **This skill gets reached for when the ask was to DRIVE, four times in one
     day.** 15 Sep 2026, four separate sessions in a client app project
-    opened by starting hot reload when James had asked for UI driving —
+    opened by starting hot reload when the user had asked for UI driving —
     *"You made this same mistake yesterday. Did I ask for hot reload?"*,
     *"Right, you keep jumping straight to hot reload, why?"*, *"stop with the
     fucking hot reload skill"*, *"The fuck are you doing? maestro skill."*
@@ -283,7 +283,7 @@ Each item's status was checked against 1.0.0 on 9 Nov 2026, and against
     The fixed paths make it worse: `bin/lib.sh:69-73` sets `/tmp/frun.py`,
     `/tmp/frun.in`, `/tmp/frun.log`, `/tmp/frun.err` and `/tmp/frun-shot.png`,
     one each per Mac (`remote/frun.py:38-39` hard-codes the fifo and log too),
-    so a second session's `start.sh` takes over the first's fifo and log.
+    so another session's `start.sh` takes over the first's fifo and log.
     *Fix:* record the PID `frun.py` starts in a per-device state file and kill
     only that; key the fifo/log/script paths by UDID (which item 8 needs anyway).
 
@@ -575,7 +575,6 @@ Each item's status was checked against 1.0.0 on 9 Nov 2026, and against
     now run on the Mac. Then, also on the Mac, 5 of 5: a real fast-forward
     from a new local commit, one save through `watch.sh` since `c3ee011`,
     `watch.sh`'s exit 2 when the run dies under it, and `PROFILE` layering.
-    Merged to `main`, released as 2.0.0 and installed from its tarball
-    12 Nov 2026. The bridge and local transports
+    Merged to `main`; in 2.0.0. The bridge and local transports
     are item 20, done 12 Nov 2026; the Mac checks were rerun that day after
     `reload.sh` and `watch.sh` began waiting for flutter's answer (88 tests).

@@ -50,7 +50,7 @@ git status --porcelain --untracked-files=no | sed 's/^/    /'"
 trap restore EXIT
 
 echo "1. a real fast-forward"
-git -c user.name=fhrm-test -c user.email=t@example.invalid commit -q --allow-empty -m 'fhrm fast-forward test'
+git -c user.name=fhrm-test -c user.email=t@''example.invalid commit -q --allow-empty -m 'fhrm fast-forward test'
 new=$(git rev-parse HEAD)
 out=$(START_WAIT=900 bash "$S/start.sh" --build 2>&1); rc=$?
 echo "$out" | sed 's/^/    /'

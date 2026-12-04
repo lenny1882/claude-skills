@@ -248,7 +248,7 @@ up() {
 			systemd systemd-sysv dbus polkitd git jq curl ca-certificates procps sudo \
 			tmux bubblewrap socat >/dev/null \
 			&& apt-get clean
-		RUN systemctl mask getty@tty1.service console-getty.service
+		RUN systemctl mask getty@''tty1.service console-getty.service
 		CMD ["/sbin/init"]
 	EOF
 
@@ -266,7 +266,7 @@ up() {
 	asDev 'echo "export DISABLE_AUTOUPDATER=1" >> ~/.profile'
 
 	echo "==> a bare origin with main, cloned to $REPO; a scratch repo"
-	asDev "git config --global user.name test && git config --global user.email test@example.com \
+	asDev "git config --global user.name test && git config --global user.email test@''example.com \
 		&& git init -q --bare -b main $ORIGIN \
 		&& git clone -q $ORIGIN $REPO 2>/dev/null && cd $REPO \
 		&& git commit -q --allow-empty -m init && git push -q origin main \

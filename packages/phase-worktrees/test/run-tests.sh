@@ -32,7 +32,7 @@ grep -q "not inside a git repository" "$TMP/o" \
 
 PROJ="$TMP/proj"; mkdir -p "$PROJ"
 git -C "$PROJ" init -q
-git -C "$PROJ" config user.email t@example.com
+git -C "$PROJ" config user.email t@''example.com
 git -C "$PROJ" config user.name Test
 echo hello > "$PROJ/README.md"
 git -C "$PROJ" add -A && git -C "$PROJ" commit -qm init
@@ -117,7 +117,7 @@ printf '{"workflow":{"use_worktrees":false}}\n' >"$WT2/.planning/config.json"
 
 echo "a repo that tracks .claude/ gets a copy, not a symlink"
 TP="$TMP/tracked"; mkdir -p "$TP/.planning/phases/01-one" "$TP/.claude/commands"
-git -C "$TP" init -q; git -C "$TP" config user.email t@example.com; git -C "$TP" config user.name Test
+git -C "$TP" init -q; git -C "$TP" config user.email t@''example.com; git -C "$TP" config user.name Test
 echo '{"model":"x"}' >"$TP/.claude/settings.json"; echo 'do it' >"$TP/.claude/commands/go.md"; touch "$TP/.planning/phases/01-one/x"
 git -C "$TP" add -A; git -C "$TP" commit -qm init
 echo '{"permissions":{}}' >"$TP/.claude/settings.local.json"

@@ -15,7 +15,7 @@
 #
 # What a save does depends on where it is (BACKLOG item 7):
 #   WATCH_DIR (lib)            synced, then hot reload (r)
-#   WATCH_ASSETS (assets)      synced, then hot restart (R): a reload leaves the
+#   WATCH_ASSETS (assets)      synced, then hot restart (the R key): a reload leaves the
 #                              old image in Flutter's image cache
 #   WATCH_REBUILD (pubspec.yaml ios android)
 #                              not synced: no reload applies it. Listed as

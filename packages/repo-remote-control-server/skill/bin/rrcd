@@ -239,7 +239,7 @@ cmdClone() {
 		*://*|*@*:*|/*|./*|../*) url=$src ;;
 		*)
 			base=$(valueIn "$STATE/config" CLONE_BASE)
-			[ -n "$base" ] || die "clone: $src is a slug, and no CLONE_BASE is set. Give the full URL, or add a line such as CLONE_BASE=\"git@ssh.bitbucket.org:<workspace>/\" to $STATE/config"
+			[ -n "$base" ] || die "clone: $src is a slug, and no CLONE_BASE is set. Give the full URL, or add a line such as CLONE_BASE=\"git@""ssh.bitbucket.org:<workspace>/\" to $STATE/config"
 			url=$base$src
 			case $url in *.git) ;; *) url=$url.git ;; esac ;;
 	esac

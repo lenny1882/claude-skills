@@ -92,10 +92,13 @@ echo "rrcd"
 # worktrees, systemd-escape, jq on a real ~/.claude.json.
 RRC="$REPO/skill/bin/rrcd"
 FIX="$REPO/test/fixtures"
+# The fixtures hold {.} inside each Claude session link, so the stored files hold none;
+# unfix SRC DEST copies one with it removed.
+unfix() { sed 's/{\.}//g' "$1" > "$2"; }
 STUB="$TMP/stub"; mkdir -p "$STUB/bin"
 export RRCD_SKILL_DIR="$REPO/skill" RRCD_STATE="$TMP/rrc-state" RRC_WAIT=5 RRC_POLL=0.1 STUB
 export PATH="$STUB/bin:$PATH"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@''example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@''example.com
 cat >"$STUB/bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
 echo "$*" >>"$STUB/calls"
@@ -282,7 +285,7 @@ mkdir -p "$TMP/versions" "$HOME/.local/bin"
 cp "$(command -v sleep)" "$TMP/versions/2.1.304"; cp "$(command -v sleep)" "$TMP/versions/2.1.308"
 ln -sfn "$TMP/versions/2.1.308" "$HOME/.local/bin/claude"
 "$TMP/versions/2.1.304" 30 & OLD=$!
-cp "$FIX/server-one-session.out" "$LOGF"
+unfix "$FIX/server-one-session.out" "$LOGF"
 # later starts reset the stand-in's units; web is the one running here
 mkdir -p "$STUB/units"; echo active >"$STUB/units/$UNIT.state"; echo enabled >"$STUB/units/$UNIT.enabled"
 out=$(STUB_PID=$OLD "$RRC" list 2>&1); rc=$?
@@ -552,7 +555,7 @@ grep -qx 'PathChanged=%h/.local/bin' "$REPO/skill/systemd/rrc-update.path" \
   && grep -qx 'ExecStart=%h/.local/bin/rrcd on-update' "$REPO/skill/systemd/rrc-update.service" \
   && ok "the watcher watches the directory holding the claude symlink and its versions directory, and runs rrcd on-update" \
   || no "the watcher watches the directory holding the claude symlink and its versions directory, and runs rrcd on-update" "units differ"
-cp "$FIX/server-one-session.out" "$RRCD_STATE/logs/$(inst "$BUSY").log"
+unfix "$FIX/server-one-session.out" "$RRCD_STATE/logs/$(inst "$BUSY").log"
 "$TMP/versions/2.1.304" 60 & P1=$!
 "$TMP/versions/2.1.304" 60 & P2=$!
 "$TMP/versions/2.1.308" 60 & P3=$!

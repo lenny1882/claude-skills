@@ -192,7 +192,7 @@ sessionWhenFree() { # n: prints the URL
 }
 
 s1=$(sessionWhenFree 1)
-check session-start "rrc session prints the repo and a session URL" grep -q '^https://claude.ai/code/session_' <<<"$s1"
+check session-start "rrc session prints the repo and a session URL" grep -q '^https://claude\.ai/code/session_' <<<"$s1"
 p1=$(sessionPid)
 check session-detached "the session keeps running after rrc returns, and links no unit" \
 	eval 'liveRc "$p1" && ! asDev "test -e ~/.config/systemd/user/rrc-session@.service"'
@@ -203,7 +203,7 @@ sleep 1
 check session-teardown "rrc teardown stops it" eval '! liveRc "$p1"'
 s2=$(sessionWhenFree 2)
 check session-new "a second rrc session in the folder opens a new session, not the last one again" \
-	eval 'grep -q "^https://claude.ai/code/session_" <<<"$s2" && [ "$s2" != "$s1" ]'
+	eval 'grep -q "^https://claude\.ai/code/session_" <<<"$s2" && [ "$s2" != "$s1" ]'
 if [ "$APP" = yes ]; then
 	echo "==> rrc session after a session was ended in the app (you, in the app)"
 	# On 2 Nov a session started in a folder whose last session had been ended
@@ -221,7 +221,7 @@ if [ "$APP" = yes ]; then
 	check session-ended "ending the session in the app ended its process" eval '! liveRc "$p2"'
 	s3=$(sessionWhenFree 3)
 	check session-new-after-ended "a session after one was ended in the app gets a new URL, not the ended one's" \
-		eval 'grep -q "^https://claude.ai/code/session_" <<<"$s3" && [ "$s3" != "$s2" ]'
+		eval 'grep -q "^https://claude\.ai/code/session_" <<<"$s3" && [ "$s3" != "$s2" ]'
 	p3=$(sessionPid)
 	tell "Open $s3" \
 		"This is the case that failed on 2 Nov: a new session in a folder whose last session was ended in the app." \
