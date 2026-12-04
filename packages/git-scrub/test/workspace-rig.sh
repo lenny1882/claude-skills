@@ -53,7 +53,7 @@ docker exec -u "$ME" "$BOX" bash -c 'command -v gawk >/dev/null && command -v jq
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/gs-rig/pkg" "$t/gs-rig/cases"
 ( cd "$pkg" && tar -cf - $(cat PAYLOAD) ) | ( cd "$t/gs-rig/pkg" && tar -xf - )
-cp -r "$here/cases/sources" "$t/gs-rig/cases/"
+. "$here/cases/expand.sh"; expand_cases "$here/cases/sources" "$t/gs-rig/cases/sources"
 tar -C "$t" -cf "$t/gs-rig.tar" gs-rig
 # The copy is owned by the user: on the workstation through scp as its user, in the box
 # through docker cp (written as root) and a chown.

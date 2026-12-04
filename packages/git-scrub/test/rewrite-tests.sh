@@ -2,7 +2,7 @@
 # run-tests.sh after stage1-tests.sh, whose new_repo and paths it uses.
 
 echo "rewrite (E7, C7.1 to C7.5)"
-R=$TMP/rw1; cfg=$(new_repo "$R" $'public=0\nidentity=Scrub Owner <owner@{.}example.invalid>')
+R=$TMP/rw1; cfg=$(new_repo "$R" $'public=0\nidentity=Scrub Owner <owner@'$'example.invalid>')
 printf '^Session-Trace:\n' > "$cfg/message-lines.ere"
 printf 'secret/\n' > "$cfg/drop-paths.txt"
 printf 'Ask Varga about it.\n' > "$R/a.md"; git -C "$R" add a.md; git -C "$R" commit -qm "Add a"
@@ -33,7 +33,7 @@ msg=$(git -C "$R" log --all --format=%B)
 /usr/bin/grep -q 'Session-Trace' <<< "$msg" && no "no message holds the trailer line" "still there" || ok "no message holds the trailer line"
 [ "$(git -C "$R" log -1 --format=%B HEAD~1)" = $'Add b for client_b\n\nThe body stays.' ] && ok "the rest of each message is unchanged" || no "the rest of each message is unchanged" "$(git -C "$R" log -1 --format=%B HEAD~1 | od -c | head -3)"
 [ -z "$(git -C "$R" log --all --format= --name-only | /usr/bin/grep '^secret/')" ] && ok "the dropped path is in no commit" || no "the dropped path is in no commit" "still there"
-[ "$(git -C "$R" log --all --format='%an <%ae> %cn <%ce>' | sort -u)" = "Scrub Owner <owner@{.}example.invalid> Scrub Owner <owner@{.}example.invalid>" ] \
+[ "$(git -C "$R" log --all --format='%an <%ae> %cn <%ce>' | sort -u)" = "Scrub Owner <owner@""example.invalid> Scrub Owner <owner@""example.invalid>" ] \
   && ok "every identity is rewritten to the configured one" || no "identities rewritten" "$(git -C "$R" log --all --format='%an <%ae>' | sort -u)"
 b=$(ls "$R/.git/scrub/"rewrite-*.bundle 2>/dev/null | head -1)
 [ -n "$b" ] && [ "$(stat -c %a "$b")" = 600 ] && ok "the bundle is in .git/scrub, mode 0600" || no "the bundle in .git/scrub" "$b"

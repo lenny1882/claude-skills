@@ -1,7 +1,7 @@
 # Push, tree, hooks and config lookup tests (E2, E6's tree, E8, C2, C6.2, C6.3, C8.3, C8.6,
 # C8.7). Sourced by run-tests.sh after stage1-tests.sh, whose new_repo and paths it uses.
 
-settings_id=$'public=0\nidentity=Test <test@{.}example.invalid>'
+settings_id=$'public=0\nidentity=Test <test@'$'example.invalid>'
 
 echo "push (E2, C2.1, C2.2, C8.6)"
 SRC=$TMP/e8-remote.git; rm -rf "$SRC"; git init -q --bare "$SRC"
@@ -27,7 +27,7 @@ printf 'Deploy to corvane-east-prod at noon.\n' > "$R/bad.md"; git -C "$R" add b
 [ "$rc" != 0 ] && /usr/bin/grep -q '\[pattern\]' "$TMP/p.out" && ok "a --no-verify commit adding a pattern match is refused at push" || no "a --no-verify pattern line is refused at push" "exit $rc: $(cat "$TMP/p.out")"
 git -C "$R" reset -q --hard main
 printf 'A clean line.\n' > "$R/c2.md"; git -C "$R" add c2.md
-(cd "$R" && GIT_AUTHOR_EMAIL=someone@{.}example.com git commit -q --no-verify -m "Add c2")
+(cd "$R" && GIT_AUTHOR_EMAIL=someone@''example.com git commit -q --no-verify -m "Add c2")
 (cd "$R" && git push -q origin throwaway) > "$TMP/p.out" 2>&1; rc=$?
 [ "$rc" != 0 ] && /usr/bin/grep -q '\[identity\]' "$TMP/p.out" && ok "a commit by the wrong author is refused at push" || no "wrong author refused at push" "exit $rc: $(cat "$TMP/p.out")"
 git -C "$R" checkout -q main
@@ -168,7 +168,7 @@ C=$TMP/e8-full; rm -rf "$C"; git clone -q "$R" "$C"
 git -C "$C" config --unset scrub.id
 git -C "$C" remote set-url origin "https://host.example/renamed/other.git"
 [ "$(found "$C")" = "$want" ] && ok "after the remote URL, the repo's name and its host change" || no "after the remote URL changes" "$(found "$C")"
-git -C "$C" config --unset scrub.id; git -C "$C" remote add second "git@{.}host2.example:x/y.git"
+git -C "$C" config --unset scrub.id; git -C "$C" remote add second "git@""host2.example:x/y.git"
 [ "$(found "$C")" = "$want" ] && ok "with two remotes" || no "with two remotes" "$(found "$C")"
 git -C "$C" config --unset scrub.id; git -C "$C" remote remove origin; git -C "$C" remote remove second
 [ "$(found "$C")" = "$want" ] && ok "with no remote" || no "with no remote" "$(found "$C")"

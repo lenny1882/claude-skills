@@ -26,6 +26,7 @@ export LC_ALL=C   # sort and comm agree on order
 log=${TMPDIR:-/tmp}/d3.log; detail=${TMPDIR:-/tmp}/d3-detail.tsv
 exec > >(tee "$log") 2>&1
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+. "$here/cases/expand.sh"; expand_cases "$here/cases" "$T/cases" || exit 2; CASES=$T/cases
 : > "$detail"
 pass=0; fail=0
 ok(){ printf '  ok    %s\n' "$1"; pass=$((pass+1)); }
@@ -53,7 +54,7 @@ echo
 echo "part 1: the planted set"
 (
   export HOME=$T/home; mkdir -p "$HOME"
-  export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@{.}example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@{.}example.invalid
+  export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@''example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@''example.invalid
   export CLAUDE_DIR=$HOME/.claude GIT_SCRUB_STATE=$T/state SWEEP_SKIP=1
   P0=$(cd "$HOOK" && python3 -c 'import check; print(check.PROMPT_DIRS[0])')   # under the temp HOME
   mkdir -p "$P0" "$CLAUDE_DIR/projects"
