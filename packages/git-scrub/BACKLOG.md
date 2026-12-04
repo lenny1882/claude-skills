@@ -79,12 +79,6 @@ label and export-path label go in `all/labels.tsv`.
 D3 compares the commit checks only. It also compares `rewrite` against the public repo's
 history rewrites, from a copy of its history before them.
 
-## 40. D3 compares the `close to wording` findings — **OPEN** for D3
-
-D3 sets apart `close to wording` findings without comparing them, so it still passes if
-git-scrub's paraphrase rule stops finding one the commit checker finds. The current
-locations are kept as known differences, and D3 fails on any beyond them.
-
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
 D9 needs `shellcheck` run over every script.

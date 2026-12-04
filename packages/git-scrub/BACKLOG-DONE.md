@@ -614,3 +614,10 @@ per-session files".
 | Fault | Fails |
 |---|---|
 | `disable` removing `.git/scrub` | "C7.4: disable keeps the bundles", `.git/scrub` gone |
+
+## 40. D3 comparing the `close to wording` findings — dropped, D3
+
+D3 does not compare `close to wording` findings. git-scrub's paraphrase rule (C3.3) and
+the commit checker's share none: a fault in git-scrub's rule changes nothing D3
+compares, so a list of known differences guards nothing. The rule is guarded by
+`test/wording-tests.sh` P1, K4 and K8.
