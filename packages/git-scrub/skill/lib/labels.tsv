@@ -3,7 +3,7 @@
 # also hold a digit after its first character, which stage1.awk checks.
 redaction label	all	\[[^]]{0,40}\yremoved\]
 session ordinal	all	\y(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|later|earlier|previous) session\y
-(R) recommendation marker	all	\(R\)
+recommendation marker	all	\(R\)
 Claude session link or id	all	claude\.ai/code/session_|\ysession_[0-9A-Za-z]{10,}
 session or object uuid	all	\y[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\y
 Claude scratch path	all	/tmp/claude-[0-9]+

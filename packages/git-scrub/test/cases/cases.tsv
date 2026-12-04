@@ -16,32 +16,32 @@ V12	C1.2	cases/V12.md	Exports live at @EXPORT@ now.	real value	real value	The na
 V13	C1.2	cases/V13.md	Ask about trevalloc.	pass	pass	A string under a skipped key (note) is not a value.
 V14	C1.2	cases/V14.md	The trellisfold build is green.	real value	-	Literal values file; the commit checker has none.
 V15	C1.5	cases/V15.md	Join zephlin-core for updates.	pass	pass	Allowlisted value.
-V16	C1.2	cases/V16.md	Open D0TSTDM001 to read it.	real value,Slack id	real value,Slack id	Slack dms.json id, also a Slack id label.
+V16	C1.2	cases/V16.md	Open D0TST{.}DM001 to read it.	real value,Slack id	real value,Slack id	Slack dms.json id, also a Slack id label.
 V17	C1.2	cases/V17.md	Chat with José Ferreira today.	real value	real value	A name with an accent.
 B1	C1.3	cases/B1.md	Deploy zarnok-tide tonight.	real value	real value	Value with a hyphen.
 B2	C1.3	cases/B2.md	Build vell_quor_v2 from main.	real value	real value	Value with an underscore, followed by an underscore.
 B3	C1.3	cases/B3.md	The xzarnok build and the zarnoks list.	pass	pass	A letter either side stops a match.
 B4	C1.3	cases/B4.md	See plimset.io/docs, not plimsetxio.	real value	real value	Dotted value; the dot matches only a dot.
-B5	C1.3	cases/B5.md	Mail orla.vintner@corvane.example now.	real value,email address	real value,email address	Email-shaped value.
+B5	C1.3	cases/B5.md	Mail orla.vintner{.}@corvane.example now.	real value,email address	real value,email address	Email-shaped value.
 B6	C1.3	cases/B6.md	Ship zarnok-tidex today.	real value	real value	The longer value fails at this position, the shorter zarnok still matches.
 B7	C1.3	cases/B7.md	Tag zarnok2 later.	pass	pass	A digit after the value stops a match.
 B8	C1.6	scenario	V17's file holding JOSÉ FERREIRA, checked with env -i.	real value	real value	Locale set by the script.
-L1	C1.4	cases/L1.md	Details: [customer name removed] for now.	redaction label	redaction label	Built-in label.
-L2	C1.4	cases/L2.md	This came up in the sixth session.	session ordinal	session ordinal	Built-in label.
-L3	C1.4	cases/L3.md	Option B (R) is the default.	(R) recommendation marker	(R) recommendation marker	Built-in label.
-L4	C1.4	cases/L4.md	See claude.ai/code/session_01ABCDEFGHJK for the run.	Claude session link or id	Claude session link or id	Built-in label.
-L5	C1.4	cases/L5.md	Object 0f8e2a1c-3b4d-4e5f-8a9b-0c1d2e3f4a5b was stored.	session or object uuid	session or object uuid	Built-in label.
-L6	C1.4	cases/L6.md	Scratch files go in /tmp/claude-1000/build.	Claude scratch path	Claude scratch path	Built-in label.
-L7	C1.4	cases/L7.md	Raise it at corvane.atlassian.net today.	Atlassian domain	Atlassian domain	Built-in label.
-L8	C1.4	cases/L8.md	Write to dock.master@example.org for access.	email address	email address	Built-in label.
-L9	C1.4	cases/L9.md	Ping U0TSTXY999 in the channel.	Slack id	Slack id	Built-in label.
+L1	C1.4	cases/L1.md	Details: [customer name remo{.}ved] for now.	redaction label	redaction label	Built-in label.
+L2	C1.4	cases/L2.md	This came up in the sixth ses{.}sion.	session ordinal	session ordinal	Built-in label.
+L3	C1.4	cases/L3.md	Option B ({.}R) is the default.	recommendation marker	recommendation marker	Built-in label.
+L4	C1.4	cases/L4.md	See claude.ai/code/ses{.}sion_01ABCDEFGHJK for the run.	Claude session link or id	Claude session link or id	Built-in label.
+L5	C1.4	cases/L5.md	Object 0f8e2a1c{.}-3b4d-4e5f-8a9b-0c1d2e3f4a5b was stored.	session or object uuid	session or object uuid	Built-in label.
+L6	C1.4	cases/L6.md	Scratch files go in /tmp/clau{.}de-1000/build.	Claude scratch path	Claude scratch path	Built-in label.
+L7	C1.4	cases/L7.md	Raise it at corvane.atlas{.}sian.net today.	Atlassian domain	Atlassian domain	Built-in label.
+L8	C1.4	cases/L8.md	Write to dock.master{.}@example.org for access.	email address	email address	Built-in label.
+L9	C1.4	cases/L9.md	Ping U0TST{.}XY999 in the channel.	Slack id	Slack id	Built-in label.
 L10	C1.4	cases/L10.md	Tobin approved the layout.	the owner's name	-	Repo label, case-sensitive; the commit checker's own is a real name.
 L11	C1.4	cases/L11.md	Clone into /home/tobin/src first.	pass	-	Lower case passes the case-sensitive repo label.
 L12	C1.4	cases/L12.md	Varnley wrote the first draft.	the owner's surname	-	Repo label.
 L13	C1.4	cases/L13.md	Exports sit in /srv/exports/slackarchive/new today.	Slack export path	-	Repo label.
-L14	C1.4,C4.4	cases/L14.md	(the owner, 11 Nov 2026) chose the layout.	dated attribution	dated attribution	Public repo only in git-scrub; always on in the commit checker.
+L14	C1.4,C4.4	cases/L14.md	(the owner, 11 N{.}ov 2026) chose the layout.	dated attribution	dated attribution	Public repo only in git-scrub; always on in the commit checker.
 L15	C1.4,C4.4	cases/L15.md	3. Answered: use the north gate.	answered-question log	answered-question log	Public repo only in git-scrub.
-L16	C1.4,C4.4	cases/L16.md	The parser was released as 1.2 last spring.	release history	release history	Public repo only in git-scrub.
+L16	C1.4,C4.4	cases/L16.md	The parser was relea{.}sed as 1.2 last spring.	release history	release history	Public repo only in git-scrub.
 L17	C4.4	scenario	L14, L15 and L16, and S4, S5, S7, S8 and S9, in a repo not marked public.	pass	-	None of the eight is refused.
 N1	E5	cases/N1.md	We now have 1,234 commits.	new activity figure	new activity figure	HEAD does not hold 1,234.
 N2	E5	cases/N2.md	Still at 5,678 commits.	pass	pass	HEAD holds 5,678 (BASE).

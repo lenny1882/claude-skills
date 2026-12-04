@@ -41,6 +41,11 @@ email addresses 37, Slack ids 10, session ordinals 7, recommendation markers 7, 
 labels 5, Atlassian domains 2, a scratch path, a uuid), each to be given a placeholder or
 allowed before the hooks go on, or the first push is refused (C2.4).
 
+git-scrub's own files hold none of the values or labels it flags: test scripts build
+them from pieces at run time, the case data holds `{.}` inside each one and
+`test/cases/expand.sh` removes it in the copy a run reads, and the requirements describe
+the labels in words. So none of them is allowed in this repo, and every label stays on.
+
 
 ## 24. `tree` and check speed — **LATER**, for E10
 
@@ -69,7 +74,9 @@ activity figures, the owner's words and local data paths, and its allowed list, 
 ## 33. Never-values and the owner's labels, shared — **OPEN** for E11, C1.4, C8.8
 
 The commit checker never treats the company's name, its short form or the owner's first
-name as values; they go in `all/allow.txt`. Its first-name label (case-sensitive), surname
+name as values. The company's name and short form go in `all/allow.txt`; the first name
+goes in `all/common.txt`, because an allowed value also turns off every label matching it,
+and the first-name label below must still fire. Its first-name label (case-sensitive), surname
 label and export-path label go in `all/labels.tsv`.
 
 ## 35. The rewrite in the differential test — **OPEN** for D3

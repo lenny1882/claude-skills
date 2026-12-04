@@ -2,9 +2,11 @@
 # which sets REPO, TMP, HOME, CLAUDE_DIR and the ok/no counters.
 
 GS="$REPO/skill/bin/git-scrub"
-CASES="$REPO/test/cases"
+. "$REPO/test/cases/expand.sh"
+expand_cases "$REPO/test/cases" "$TMP/cases" || { echo "could not copy the cases"; exit 2; }
+CASES="$TMP/cases"
 STATE="$CLAUDE_DIR/skills/git-scrub/state"
-git config --global user.name "Test" ; git config --global user.email "test@example.invalid"
+git config --global user.name "Test" ; git config --global user.email "test@""example.invalid"
 git config --global init.defaultBranch main
 
 # A test repo with one base commit and its config folder filled from test/cases/sources.
@@ -89,7 +91,7 @@ try_commit notes.md "Quillon Varga reviewed it." "Add notes"; rc=$?
   && ok "the refusal names the file, line, category and value" || no "the refusal names the location" "$(head -3 "$TMP/commit.out")"
 try_commit notes.md "Deploy to corvane-east-prod at noon." "Add notes"; rc=$?
 [ "$rc" != 0 ] && ok "a commit adding a pattern match is refused" || no "a commit adding a pattern match is refused" "exit $rc"
-try_commit notes.md "Raise it at corvane.atlassian.net today." "Add notes"; rc=$?
+try_commit notes.md "Raise it at corvane.atlas""sian.net today." "Add notes"; rc=$?
 [ "$rc" != 0 ] && ok "a commit adding a built-in label is refused" || no "a commit adding a built-in label is refused" "exit $rc"
 try_commit notes.md "A clean line." "Add Quillon Varga to reviewers"; rc=$?
 [ "$rc" != 0 ] && [ "$(git -C "$R" rev-parse HEAD)" = "$head0" ] \
@@ -111,7 +113,7 @@ echo "C1.2: a name's part that is a dictionary word is not a value (BACKLOG item
 # Stage 1 reads only the dictionary words a value could be: each value whole and each of
 # its parts. Zorvath Garden's part 'garden' is a dictionary word, so it is not looked for.
 R=$TMP/r4; cfg=$(new_repo "$R" '')
-jq '. + [{id: "U0TSTZG009", name: "zgarden", real_name: "Zorvath Garden"}]' "$cfg/slack/users.json" > "$TMP/users.json" && mv "$TMP/users.json" "$cfg/slack/users.json"
+jq '. + [{id: "U0TST''ZG009", name: "zgarden", real_name: "Zorvath Garden"}]' "$cfg/slack/users.json" > "$TMP/users.json" && mv "$TMP/users.json" "$cfg/slack/users.json"
 printf 'We planted roses in the garden.\n' > "$R/garden.md"; git -C "$R" add garden.md
 (cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/dict.err"; rc=$?
 [ "$rc" = 0 ] && ok "C1.2: 'garden', a dictionary word in a name, is not reported" || no "C1.2: 'garden' is not reported" "exit $rc: $(head -3 "$TMP/dict.err")"

@@ -14,7 +14,7 @@ src=$(git -C "$here" rev-parse --show-toplevel)
 exec > >(tee "${TMPDIR:-/tmp}/measure-e10.log") 2>&1
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export CLAUDE_DIR=${CLAUDE_DIR:-$HOME/.claude} GIT_SCRUB_STATE=$T/state SWEEP_SKIP=1
-export HOME=$T/home GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
+export HOME=$T/home GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@''example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@''example.invalid
 mkdir -p "$HOME"
 R=$T/repo; git clone -q "$src" "$R"
 mkdir -p "$GIT_SCRUB_STATE/$(git -C "$R" rev-list --max-parents=0 HEAD | tail -1)"

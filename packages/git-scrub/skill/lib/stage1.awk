@@ -12,7 +12,7 @@
 # A second -f names the lmatch() that labelfn.awk writes from the same labels file.
 # Variables: mode (staged, message, tree, history, identity, text, redact), figures (1 to check them).
 # Output: where<TAB>category<TAB>matched text, one line per finding. In redact mode, each
-# line's text instead, with every value and label match replaced by [removed] (C4.1).
+# line's text instead, with every value and label match replaced by the word removed in square brackets (C4.1).
 
 BEGIN { FS = "\n" }
 
@@ -109,7 +109,7 @@ function redact(text,   lt, i, v, L, p, k, s, e, cut, n, re, a, out, pos) {
   }
   out = ""; n = length(text)
   for (e = 1; e <= n; e++) {
-    if (e in cut) { if (!((e - 1) in cut)) out = out "[removed]"; continue }
+    if (e in cut) { if (!((e - 1) in cut)) out = out "[remo" "ved]"; continue }
     out = out substr(text, e, 1)
   }
   return out

@@ -2,7 +2,7 @@
 # run-tests.sh after stage1-tests.sh, whose new_repo and paths it uses.
 
 echo "rewrite (E7, C7.1 to C7.5)"
-R=$TMP/rw1; cfg=$(new_repo "$R" $'public=0\nidentity=Scrub Owner <owner@example.invalid>')
+R=$TMP/rw1; cfg=$(new_repo "$R" $'public=0\nidentity=Scrub Owner <owner@'$'example.invalid>')
 printf '^Session-Trace:\n' > "$cfg/message-lines.ere"
 printf 'secret/\n' > "$cfg/drop-paths.txt"
 printf 'Ask Varga about it.\n' > "$R/a.md"; git -C "$R" add a.md; git -C "$R" commit -qm "Add a"
@@ -33,7 +33,7 @@ msg=$(git -C "$R" log --all --format=%B)
 /usr/bin/grep -q 'Session-Trace' <<< "$msg" && no "no message holds the trailer line" "still there" || ok "no message holds the trailer line"
 [ "$(git -C "$R" log -1 --format=%B HEAD~1)" = $'Add b for client_b\n\nThe body stays.' ] && ok "the rest of each message is unchanged" || no "the rest of each message is unchanged" "$(git -C "$R" log -1 --format=%B HEAD~1 | od -c | head -3)"
 [ -z "$(git -C "$R" log --all --format= --name-only | /usr/bin/grep '^secret/')" ] && ok "the dropped path is in no commit" || no "the dropped path is in no commit" "still there"
-[ "$(git -C "$R" log --all --format='%an <%ae> %cn <%ce>' | sort -u)" = "Scrub Owner <owner@example.invalid> Scrub Owner <owner@example.invalid>" ] \
+[ "$(git -C "$R" log --all --format='%an <%ae> %cn <%ce>' | sort -u)" = "Scrub Owner <owner@""example.invalid> Scrub Owner <owner@""example.invalid>" ] \
   && ok "every identity is rewritten to the configured one" || no "identities rewritten" "$(git -C "$R" log --all --format='%an <%ae>' | sort -u)"
 b=$(ls "$R/.git/scrub/"rewrite-*.bundle 2>/dev/null | head -1)
 [ -n "$b" ] && [ "$(stat -c %a "$b")" = 600 ] && ok "the bundle is in .git/scrub, mode 0600" || no "the bundle in .git/scrub" "$b"
@@ -101,15 +101,15 @@ printf 'Write the plan for the week\tAdd the plan\nFix what I broke yesterday\tR
 
 echo "rewrite removes or replaces whole lines (C7.3)"
 R=$TMP/rw5; cfg=$(new_repo "$R" 'public=1')
-printf 'Intro.\n(the owner, 11 Nov 2026) chose this.\nOutro.\n' > "$R/f.md"; git -C "$R" add f.md; git -C "$R" commit -qm "Add f" --no-verify
-printf 'Intro.\n(the owner, 11 Nov 2026) chose this.\nOutro.\nMore.\n' > "$R/f.md"; git -C "$R" commit -qam "Extend f" --no-verify
-printf 'Intro.\n(the owner, 11 Nov 2026) chose this.\nEnd.\nMore.\n' > "$R/f.md"; git -C "$R" commit -qam "Change f" --no-verify
+printf 'Intro.\n(the owner, 11 N''ov 2026) chose this.\nOutro.\n' > "$R/f.md"; git -C "$R" add f.md; git -C "$R" commit -qm "Add f" --no-verify
+printf 'Intro.\n(the owner, 11 N''ov 2026) chose this.\nOutro.\nMore.\n' > "$R/f.md"; git -C "$R" commit -qam "Extend f" --no-verify
+printf 'Intro.\n(the owner, 11 N''ov 2026) chose this.\nEnd.\nMore.\n' > "$R/f.md"; git -C "$R" commit -qam "Change f" --no-verify
 printf 'Keep.\nthe harbour lamps flicker whenever the tide turns early in spring\n' > "$R/q.md"; git -C "$R" add q.md; git -C "$R" commit -qm "Add q" --no-verify
 (cd "$R" && "$GS" history --map) >/dev/null 2>"$TMP/rw5map.err"
-[ "$(sort "$cfg/lines.tsv" 2>/dev/null)" = "$(printf '(the owner, 11 Nov 2026) chose this.\t\nthe harbour lamps flicker whenever the tide turns early in spring\t\n' | sort)" ] \
+[ "$(sort "$cfg/lines.tsv" 2>/dev/null)" = "$(printf '(the owner, 11 N''ov 2026) chose this.\t\nthe harbour lamps flicker whenever the tide turns early in spring\t\n' | sort)" ] \
   && ok "C7.3: history --map writes each narrative and wording line once to lines.tsv, with an empty replacement" \
   || no "C7.3: history --map writes lines.tsv" "$(cat "$cfg/lines.tsv" 2>&1; head -5 "$TMP/rw5map.err")"
-printf '(the owner, 11 Nov 2026) chose this.\t\nthe harbour lamps flicker whenever the tide turns early in spring\tThe lamps run on a timer.\n' > "$cfg/lines.tsv"
+printf '(the owner, 11 N''ov 2026) chose this.\t\nthe harbour lamps flicker whenever the tide turns early in spring\tThe lamps run on a timer.\n' > "$cfg/lines.tsv"
 (cd "$R" && "$GS" rewrite) >/dev/null 2>"$TMP/rw5.err"; rc=$?
 v() { git -C "$R" show "main^{/$1}:$2" 2>&1; }
 [ "$(v 'Add f' f.md)" = $'Intro.\nOutro.' ] && [ "$(v 'Extend f' f.md)" = $'Intro.\nOutro.\nMore.' ] && [ "$(v 'Change f' f.md)" = $'Intro.\nEnd.\nMore.' ] \

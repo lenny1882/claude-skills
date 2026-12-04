@@ -75,13 +75,16 @@ made with no output beyond one log line. No commit object is created for a refus
   findings as the commit checker over the planted cases `foo-bar`, `foo_bar`, `xfoo`,
   `client.io`, an email-shaped value, and a value that is a prefix of a longer one.*
 - **C1.4 Built-in labels.** Every repo gets these, case-sensitive as the commit checker has
-  them: redaction labels (`[... removed]`), session ordinals ("sixth session"), `(R)`,
+  them: redaction labels (up to 40 characters and the word removed in square brackets),
+  session ordinals (an ordinal such as sixth before the word session), the letter R in
+  round brackets,
   Claude session links and ids, UUIDs, `/tmp/claude-<uid>` paths, email addresses, Slack
   ids, the Atlassian cloud domain. A repo's config can add labels, each case-sensitive or
   not, and turn built-ins off. The commit checker's repo-only labels (the owner's first
   name, matched case-sensitively so `/home/<user>` paths pass; a surname; a local export
   path) move to that repo's config. Three more labels are on only in a repo marked public
-  (C4.4): a dated attribution (`(Name, 11 Nov 2026`, or `the owner` in place of the name),
+  (C4.4): a dated attribution (an opening bracket, a capitalised name or `the owner`, then a
+  day, a month and a year),
   an answered-question log line (`Answered` at the start of a line, after an optional item
   number), and release history (`released as` or `released in` before a version).
   *Overturned 25 Nov 2026: a fourth, a quoted full sentence (`"[A-Z][^"]{10,}[.?!]"`). Over
@@ -99,7 +102,7 @@ made with no output beyond one log line. No commit object is created for a refus
 
 *Acceptance: the push checker's own two fail-first faults are refused: a commit on a
 throwaway branch adding a line matching a pattern, and a commit there made with
-`GIT_AUTHOR_EMAIL=someone@example.com`. A push of clean commits by the configured identity
+`GIT_AUTHOR_EMAIL` set to an address not in the config. A push of clean commits by the configured identity
 goes through. A branch deletion is not checked.*
 
 - **C2.1 What a push sends.** `pre-push` checks, for each ref, each new commit's added
@@ -216,8 +219,8 @@ the prompt.*
   no setting sources, model `sonnet`, from `$TMPDIR`, 10-minute timeout, batches of 400
   lines. It gets the categories and my anonymised wording list (C3), never a stage-1 value.
   The wording list is the typed clauses sharing 2 or more content words with the batch,
-  most shared first, at most 100, with every value and label match replaced by
-  `[removed]`: every prompt ever typed would not fit in one call. It runs only when stage 1
+  most shared first, at most 100, with every value and label match replaced by the
+  word removed in square brackets: every prompt ever typed would not fit in one call. It runs only when stage 1
   found nothing, on `staged`, `message` and `tree`, and at push on the new commits that are
   not on the passed list.
   The prompt also carries a fixed instruction, the same as the commit checker's: be strict
@@ -260,7 +263,7 @@ the prompt.*
   name, public tools and libraries, the repo's own slug, `/home/<user>` paths, the owner's
   published packages).
   *Acceptance: with the repo marked public, a planted dated attribution, an `Answered`
-  line and a `released as 1.2` line are each refused at stage 1, and a planted undated
+  line and a release-history line are each refused at stage 1, and a planted undated
   attribution, a planted run story, a planted placeholder whose sentence names what it
   hides, a short lower-case quoted phrase introduced as the owner's, and a line of reported
   speech without quotes are each reported by the sweep; with the repo not marked, none of
@@ -630,7 +633,7 @@ before the check sees it; the check then reports both. The commit and push hooks
 run, so nothing depends on this one.
 *Acceptance: in a test repo marked public, with a test prompt log and transcript directory: a `Write`
 holding a 6-word typed clause, an `Edit` adding a dated attribution, and a Bash heredoc
-appending a `released as 1.2` line each produce a finding shown to Claude, naming the file,
+appending a release-history line each produce a finding shown to Claude, naming the file,
 line and rule; a clean write produces nothing; a `Write` holding 6 words Claude wrote
 earlier in the same test session, which the test prompt then repeated, produces nothing; in a repo not marked public, or not enabled, or after `git scrub disable`,
 the hook does nothing and exits 0 within 50 ms; a stage-1 check on a 200-line change

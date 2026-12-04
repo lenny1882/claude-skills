@@ -29,7 +29,7 @@ for r in C1.1 C1.2 C1.3 C1.4 C1.5 C1.6 C3.1 C3.2 C3.3 C3.5 C3.6 C4.2 C4.4 C6.2 C
   gawk -F'\t' -v r="$r" 'NR > 1 { n = split($2, a, ","); for (i = 1; i <= n; i++) if (a[i] == r) f = 1 } END { exit !f }' "$m" \
     && ok "a case for $r" || no "a case for $r" "no row names it"
 done
-for l in "redaction label" "session ordinal" "(R) recommendation marker" "Claude session link or id" \
+for l in "redaction label" "session ordinal" "recommendation marker" "Claude session link or id" \
          "session or object uuid" "Claude scratch path" "Atlassian domain" "email address" "Slack id" \
          "the owner's name" "the owner's surname" "Slack export path" \
          "dated attribution" "answered-question log" "release history"; do

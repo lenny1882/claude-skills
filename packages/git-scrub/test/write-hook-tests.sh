@@ -22,11 +22,11 @@ out=$(hook s1); [ -z "$out" ] && ok "C12.3: an unfixed line does not stop the ne
 printf 'The parser reads one line at a time.\n' > "$R/clean.md"; git -C "$R" add clean.md >/dev/null
 out=$(hook s1); [ -z "$out" ] && ok "a clean write produces nothing" || no "a clean write produces nothing" "$out"
 git -C "$R" commit -qm clean --no-verify
-printf 'The parser reads one line at a time.\n(the owner, 11 Nov 2026) chose this.\n' > "$R/clean.md"
+printf 'The parser reads one line at a time.\n(the owner, 11 N''ov 2026) chose this.\n' > "$R/clean.md"
 out=$(hook s1); /usr/bin/grep -q 'clean.md:2  \[dated attribution\]' <<< "$(jq -r .reason <<< "$out" 2>/dev/null)" \
   && ok "an Edit adding a dated attribution is reported" || no "Edit with a dated attribution" "$out"
-cat >> "$R/clean.md" <<'HEREDOC'
-The parser was released as 1.2 last spring.
+cat >> "$R/clean.md" <<HEREDOC
+The parser was relea${E:-}sed as 1.2 last spring.
 HEREDOC
 out=$(hook s1); /usr/bin/grep -q 'clean.md:3  \[release history\]' <<< "$(jq -r .reason <<< "$out" 2>/dev/null)" \
   && ok "a Bash heredoc appending a release line is reported" || no "Bash heredoc release line" "$out"

@@ -14,8 +14,8 @@ mkdir -p "$HOME" "$CLAUDE_DIR"
 cp "$T/corpus/history.jsonl" "$CLAUDE_DIR/"; cp -r "$T/corpus/projects" "$CLAUDE_DIR/"
 R=$T/repo; git init -q "$R"; printf 'corpus\n' > "$R/README.md"
 cp -r "$T/corpus/docs" "$R/docs"   # tracked, as checked lines are, so C3.3's common words apply
-git -C "$R" -c user.name=t -c user.email=t@example.invalid add -A
-git -C "$R" -c user.name=t -c user.email=t@example.invalid commit -qm base
+git -C "$R" -c user.name=t -c user.email=t@''example.invalid add -A
+git -C "$R" -c user.name=t -c user.email=t@''example.invalid commit -qm base
 cfg=$CLAUDE_DIR/skills/git-scrub/state/$(git -C "$R" rev-list --max-parents=0 HEAD); mkdir -p "$cfg"
 for f in "$R"/docs/*.md; do gawk -v f="docs/${f##*/}" '{ print f ":" NR "\t" $0 }' "$f"; done > "$T/lines"
 echo "corpus: $(wc -l < "$CLAUDE_DIR/history.jsonl") prompts, $(wc -l < "$T/lines") doc lines"
