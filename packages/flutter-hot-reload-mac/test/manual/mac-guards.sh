@@ -43,7 +43,7 @@ expect "refused, listing the file" "README.md"
 _ssh "git -C '$REPO' checkout -q -- README.md"
 
 echo "a commit made on the Mac"
-_ssh "git -C '$REPO' -c user.name=fhrm-guard-test -c user.email=t@{.}example.invalid commit -q --no-verify --allow-empty -m 'fhrm guard test'"
+_ssh "git -C '$REPO' -c user.name=fhrm-guard-test -c user.email=t@''example.invalid commit -q --no-verify --allow-empty -m 'fhrm guard test'"
 expect "refused rather than overwritten" "has commits this checkout does not"
 _ssh "cd '$REPO' && [ \"\$(git log -1 --format=%s)\" = 'fhrm guard test' ] && git reset -q --soft HEAD~1"
 

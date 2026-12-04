@@ -74,11 +74,14 @@ echo "rrc"
 # PID files, /proc, jq on a real ~/.claude.json.
 RRC="$REPO/skill/bin/rrc"
 FIX="$REPO/test/fixtures"
+# Each fixture link has {.} inside its path, so the stored files hold no real link;
+# unfix SRC DEST copies a fixture with the {.} removed.
+unfix() { sed 's/{\.}//g' "$1" > "$2"; }
 STUB="$TMP/stub"; mkdir -p "$STUB/bin"
 export RRC_SKILL_DIR="$REPO/skill" RRC_STATE="$TMP/rrc-state" RRC_WAIT=5 RRC_POLL=0.1 STUB
 export RRC_CLAUDE="$STUB/bin/claude"
 export PATH="$STUB/bin:$PATH"
-export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@{.}example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@{.}example.com
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@''example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@''example.com
 trap 'pkill -f -- "$STUB/bin/claude" 2>/dev/null; rm -rf "$TMP"' EXIT
 cat >"$STUB/bin/claude" <<'EOF'
 #!/usr/bin/env bash
@@ -111,7 +114,7 @@ alive() { [ -n "$1" ] && [ -d "/proc/$1" ] && tr '\0' ' ' <"/proc/$1/cmdline" 2>
 
 printf '{"sandbox":{"enabled":true}}\n' >"$CLAUDE_DIR/settings.json"
 printf '{"numStartups":5,"projects":{"/elsewhere":{"hasTrustDialogAccepted":true}}}\n' >"$HOME/.claude.json"
-SURL=https://claude.ai/code/ses{.}sion_01EXAMPLE2
+SURL=https://claude.ai/code/ses''sion_01EXAMPLE2
 SES=$(repo "$HOME/repos/one-off"); mkdir -p "$SES/src"; SI=$(inst "$SES")
 
 mkdir -p "$TMP/plain"
@@ -132,7 +135,7 @@ out=$("$RRC" session "$SES" --permission-mode sometimes 2>&1); rc=$?
 [ "$rc" != 0 ] && grep -q 'must be one of' <<<"$out" \
   && ok "session refuses an unknown permission mode" || no "session refuses an unknown permission mode" "rc=$rc $out"
 
-fresh; cp "$FIX/session-ready.out" "$STUB/output"
+fresh; unfix "$FIX/session-ready.out" "$STUB/output"
 out=$(cd "$SES/src" && "$RRC" session --name "fix the login page" 2>"$TMP/err"); rc=$?
 [ "$rc" = 0 ] && [ "$out" = "$SES"$'\n'"$SURL" ] && grep -q 'never comes back at boot' "$TMP/err" \
   && ok "session from a subdirectory starts one session in the repo root and prints its URL" \
@@ -173,7 +176,7 @@ grep -q 'no session is running' <<<"$out" && [ ! -f "$RRC_STATE/sessions/$SI.pid
   && ok "a reused PID is not a session: list ignores it and drops the PID file" \
   || no "a reused PID is not a session: list ignores it and drops the PID file" "$out"
 printf 'RRC_PID=%s\nRRC_ROOT="%s"\n' "$other" "$SES" >"$RRC_STATE/sessions/$SI.pid"
-cp "$FIX/session-ready.out" "$STUB/output"
+unfix "$FIX/session-ready.out" "$STUB/output"
 out=$("$RRC" session "$SES" 2>&1); rc=$?
 [ "$rc" = 0 ] && [ "$(starts)" = 1 ] && [ -d "/proc/$other" ] \
   && ok "session over a reused PID starts a new one and leaves that process alone" \
@@ -185,19 +188,19 @@ fresh; ODD=$(repo "$HOME/repos/my_app.v2"); OI=$(inst "$ODD")
 PD="$CLAUDE_DIR/projects/$(printf '%s' "$ODD" | sed 's/[^A-Za-z0-9]/-/g')"
 case $PD in */-*-repos-my-app-v2) ;; *) no "the pointer's folder name" "$PD" ;; esac
 mkdir -p "$PD"; printf '{"sessionId":"session_old","pid":999999999}\n' >"$PD/bridge-pointer.json"
-cp "$FIX/session-ready.out" "$STUB/output"
+unfix "$FIX/session-ready.out" "$STUB/output"
 out=$("$RRC" session "$ODD" 2>&1); rc=$?
 [ "$rc" = 0 ] && [ ! -f "$PD/bridge-pointer.json" ] \
   && ok "a pointer to a session no live process holds is deleted before the start" \
   || no "a pointer to a session no live process holds is deleted before the start" "rc=$rc $out $(ls "$PD")"
 pid=$(pidIn "$OI"); printf '{"sessionId":"session_live","pid":%s}\n' "$pid" >"$PD/bridge-pointer.json"
-rm -f "$RRC_STATE/sessions/$OI.pid"; cp "$FIX/session-ready.out" "$STUB/output"
+rm -f "$RRC_STATE/sessions/$OI.pid"; unfix "$FIX/session-ready.out" "$STUB/output"
 "$RRC" session "$ODD" >/dev/null 2>&1
 grep -q session_live "$PD/bridge-pointer.json" 2>/dev/null \
   && ok "a pointer a live remote-control holds is left alone" || no "a pointer a live remote-control holds is left alone" "$(cat "$PD/bridge-pointer.json" 2>&1)"
 
 DEMO=$(repo "$HOME/repos/demo"); DI=$(inst "$DEMO"); fresh
-cp "$FIX/server-untrusted.out" "$STUB/output.1"; cp "$FIX/session-ready.out" "$STUB/output.2"
+cp "$FIX/server-untrusted.out" "$STUB/output.1"; unfix "$FIX/session-ready.out" "$STUB/output.2"
 out=$("$RRC" session "$DEMO" 2>"$TMP/err"); rc=$?
 [ "$rc" = 0 ] && [ "${out#*$'\n'}" = "$SURL" ] && grep -q 'not trusted' "$TMP/err" && [ "$(starts)" = 2 ] \
   && [ "$(pgrep -fc -- "$STUB/bin/claude")" = 1 ] \
@@ -219,7 +222,7 @@ out=$(STUB_EXIT=1 "$RRC" session "$EARLY" 2>&1); rc=$?
 # (seen in Docker), so rrc waits that out, retrying.
 LATE=$(repo "$HOME/repos/late"); LTI=$(inst "$LATE"); fresh
 cp "$FIX/server-already-served.out" "$STUB/output.1"; cp "$FIX/server-already-served.out" "$STUB/output.2"
-cp "$FIX/session-ready.out" "$STUB/output.3"
+unfix "$FIX/session-ready.out" "$STUB/output.3"
 out=$(RRC_REFUSED_RETRY=0.2 "$RRC" session "$LATE" 2>"$TMP/err"); rc=$?
 [ "$rc" = 0 ] && [ "${out#*$'\n'}" = "$SURL" ] && [ "$(starts)" = 3 ] && grep -q 'still registered' "$TMP/err" \
   && [ "$(grep -c 'still registered' "$TMP/err")" = 1 ] && [ "$(pgrep -fc -- "$STUB/bin/claude")" = 1 ] \
@@ -246,7 +249,7 @@ out=$("$RRC" session "$SRV" 2>&1); rc=$?
 [ "$rc" != 0 ] && grep -q 'run rrcd list' <<<"$out" \
   && ok "with no rrcd on PATH, the refusal says where the URL is" || no "with no rrcd on PATH, the refusal says where the URL is" "rc=$rc $out"
 
-fresh; cp "$FIX/session-ready.out" "$STUB/output"; "$RRC" session "$SES" >/dev/null 2>&1; pid=$(pidIn "$SI")
+fresh; unfix "$FIX/session-ready.out" "$STUB/output"; "$RRC" session "$SES" >/dev/null 2>&1; pid=$(pidIn "$SI")
 mkdir -p "$HOME/.config/systemd/user"; ln -s "$REPO/skill/missing@.service" "$HOME/.config/systemd/user/rrc-session@.service"
 out=$("$RRC" teardown 2>&1); rc=$?
 sleep 0.3

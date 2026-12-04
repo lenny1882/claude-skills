@@ -48,7 +48,7 @@ and linger with them.
 The items below give design choices of the two packages and their reasons.
 The Docker tests for the split
 (item 8) cover linger at install; see
-"Docker checks".
+"Test results (Docker, the split packages)".
 
 1. **Linger.** The installer checks `loginctl show-user -p Linger`
    and runs `loginctl enable-linger`.
@@ -157,7 +157,7 @@ The Docker tests for the split
 
    **"no URL" stays.** The wait loop is
    in the shared code, which also waits for a one-off session's
-   `https://claude.ai/code/ses{.}sion_…` URL, and that is not an environment
+   `https://claude.ai/code/…` session URL, and that is not an environment
    URL. The last error and the output path in the same message say why it
    failed, so naming the kind of URL would add nothing.
 
@@ -627,7 +627,7 @@ failed only because a session in default mode can't see its own mode.
 Run any check as `test/docker/confirm.sh <check>`; `start` restarts a stopped
 container, `down` removes it.
 
-## Docker checks
+## Test results (Docker, the split packages)
 
 These checks cover the split packages, with the shared library, linger at
 install, kit 1.3.0, the shared `~/.claude.json` lock and no `rrcd url *`
@@ -705,7 +705,7 @@ with systemd 255.
 - **Quitting Claude Code does not end it.** A process started with `!` from
   another Claude Code in the same repo keeps running
   after that Claude Code quits.
-- **another session in the same folder resumes the first, and fails if it
+- **Another session in the same folder resumes the first, and fails if it
   was ended in the app.** `claude` keeps each folder's last Remote Control
   session in `~/.claude/projects/<folder>/bridge-pointer.json`
   (`{"sessionId":"session_…","environmentId":"env_…","source":"standalone","pid":…,"procStart":"…"}`).
@@ -749,7 +749,7 @@ exit however it exits, and waits for the user's systemd to answer
 | --- | --- |
 | Server checks with hyphens in the path (`client-x/my-web`) | start, list, restart, the update watcher, hooks and remove all work |
 | `rrc session` in `one-off-x` | URL printed; process alive after `rrc` returns; no unit linked; listed; stopped by teardown |
-| another session after `rrc teardown` | a new URL, not the last one |
+| Another session after `rrc teardown` | a new URL, not the last one |
 | A session ended in the app | its process exits; the next session gets a new URL and answers, rather than "this session couldn't be found" |
 | How long a folder stays refused after its last session stops | after `rrc teardown`, after ending the session in the app, and after the cleanup kills leftovers; must stay under the 300-second wait |
 

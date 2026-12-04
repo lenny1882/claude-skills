@@ -236,5 +236,5 @@ Two differences from `rrc`:
   check can't run before the conf check, so `verify_probe` (no project) must
   set `MAESTRO_DRIVE_CONF` to a minimal test conf.
 - `maestro-drive` defines the constant
-  (`MAESTRO_DRIVE_LIB_VERSION=1`), with the
+  (`MAESTRO_DRIVE_LIB_VERSION=1`, from 2.2.0), with the
   version-1 function list in its `test/run-tests.sh`.

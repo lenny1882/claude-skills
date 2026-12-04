@@ -181,5 +181,5 @@ carries nothing; XQuartz only forwards X11 clients. macOS Screen Sharing is
 live on port 5900 (security types `[30, 33, 36, 31, 32, 2, 35]` — 30 is Apple
 Remote Desktop auth, 2 is standard VNC), but
 VNC serves the **whole desktop** — there is no
-single-window mirroring on macOS, and mirroring is used only if it can be
-limited to one app. Screenshot-per-save is used instead.
+single-window mirroring on macOS, and mirroring is used only if it can be limited to the
+one app. Screenshot-per-save is used instead.

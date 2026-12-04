@@ -24,13 +24,13 @@ Ask Claude to open a session in a repo, or run it yourself:
 
     $ rrc session ~/repos/client_acme/shop --name "fix the login page"
     /home/me/repos/client_acme/shop
-    https://claude.ai/code/ses{.}sion_01EXAMPLE2
+    https://claude.ai/code/<session-id>
     one session: it ends when the conversation does, and never comes back at boot
 
     $ rrc list
     /home/me/repos/client_acme/shop
       one session, running
-      https://claude.ai/code/ses{.}sion_01EXAMPLE2
+      https://claude.ai/code/<session-id>
 
 Open the URL. The session ends when the conversation does; nothing comes
 back at boot.
@@ -121,7 +121,7 @@ It relies on Claude Code behaviour checked in Docker (see
 `repo-remote-control-server`'s `DESIGN.md`), any of which an update could
 change:
 
-- The output format: the `https://claude.ai/code/ses{.}sion_…` line, and the
+- The output format: the `https://claude.ai/code/…` session URL line, and the
   "Workspace not trusted" and "already served" errors. A folder is refused
   as "already served" for up to about 3 minutes after its last session stops;
   `rrc session` stops the refused
