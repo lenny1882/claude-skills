@@ -683,3 +683,20 @@ passes, and `claude` is called only outside the hook sandbox.
 | `enable` reading `core.hooksPath` with plain `git config` (before `a70c801`) | the 4 checks of "a hooks folder set only in git's environment"; on the box, each commit runs git-scrub 16 times until `bwrap` fails with ENOSPC |
 | no read-only handling or `git scrub sweep` (before `a70c801`) | 8 of the 9 hook and sweep checks; "a value is still refused" passed before |
 | the end-of-reply check started outside the repo, reading `.git/scrub` from its start directory | "the end-of-reply check sweeps", "the end-of-reply sweep reports a finding" |
+
+## 32. The public repo's categories for every public repo — C4.4, C8.8
+
+The commit checker's categories for people, clients and products, company internals,
+activity figures, the owner's words, the session record and local data paths, and its
+allowed list, are in `state/all/categories.md`, so every public repo is swept for them.
+The narrative, attribution and placeholder categories are already built in
+(`skill/lib/public-categories.md`) and are not repeated.
+
+## 33. Never-values and the owner's labels, shared — E11, C1.4, C8.8
+
+`state/all/allow.txt` holds the company's name and short form. The owner's first name is in
+`state/all/common.txt`, not the allow list: an allowed value also turns off every label
+matching it, so with the name allowed the first-name label never fired. `state/all/labels.tsv`
+holds the first-name label (case-sensitive), the surname label and the export-path label.
+With them in place, `git scrub tree` in claude-skills reports the first-name label on the two
+lines that held it, and reports nothing for it with the name in `allow.txt`.

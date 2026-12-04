@@ -25,27 +25,37 @@ the shared `state/all/patterns.ere` (C8.8), and the file it was read from is del
 
 ## 9. Turn git-scrub on in claude-skills — **OPEN**
 
-For P3 and D6, from the first working version.
+For P3 and D6. The scrub runs on the released copy, 1.1.0 (P2), which holds items 28, 31
+and 34.
 
 The repo's config folder holds `settings` (`public=1` and the repo's two author
-identities) and an empty `sources.tsv`; the shared lists it needs (the build inputs' values,
-the Slack export's people and channels, the private repo's patterns) go in `state/all/`
-under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
-kept) until the history is scrubbed with `history --map` and `rewrite`.
-While the hooks are off, so is the end-of-reply check (E12), from the first release holding
-item 38; the installed 1.0.0 still runs it here.
-
-The scrub runs on a released copy (P2), so it needs a release holding items 28, 31 and 34.
-The tree at `f7c112d` holds 114 matches of the built-in labels (session links and ids 44,
-email addresses 37, Slack ids 10, session ordinals 7, recommendation markers 7, redaction
-labels 5, Atlassian domains 2, a scratch path, a uuid), each to be given a placeholder or
-allowed before the hooks go on, or the first push is refused (C2.4).
+identities), `sources.tsv`, and `allow.txt` with Bitbucket's two SSH addresses
+(`git@ssh.bitbucket.org`, `git@bitbucket.org`), which repo-remote-control-server's docs tell
+users to type. The shared lists are in `state/all/` (items 32 and 33). The hooks are off
+(`git scrub disable`; `scrub.id` and the config kept) until the history is rewritten; while
+they are off, so is the end-of-reply check (E12).
 
 git-scrub's own files hold none of the values or labels it flags: test scripts build
 them from pieces at run time, the case data holds `{.}` inside each one and
 `test/cases/expand.sh` removes it in the copy a run reads, and the requirements describe
-the labels in words. So none of them is allowed in this repo, and every label stays on.
+the labels in words. The other packages' tests do the same for session links, test
+addresses and the `getty` unit. So no label example is allowed in this repo, and every
+label stays on.
 
+The current tree passes stage 1 apart from 4 close-to-wording lines: the root
+`BACKLOG.md` lines 93-94, and repo-remote-control-server's `DESIGN.md` line 497 and its
+SessionStart hook line 49. `history --map` at stage 1 gives 35 values for `map.tsv` and 77
+lines for `lines.tsv`, 44 of them in the current tree.
+
+Still to do, in order:
+1. `git scrub history --sweep`: 16,648 distinct lines in 817 blobs, about 42 batches to
+   Sonnet, roughly 450,000-600,000 input tokens. Stage 1 misses quoted messages and counts
+   measured on the owner's messages, such as those in the root `BACKLOG.md`'s `/owl` item.
+2. Replacements for every value and line both passes find, reviewed before the rewrite.
+   `rewrite` matches `map.tsv` values case-insensitively while the first-name label is
+   case-sensitive, so the owner's first name is replaced through `lines.tsv`; in
+   `map.tsv` it would also change `/home/<user>` paths.
+3. `git scrub rewrite`, the hooks on, and one force-push.
 
 ## 24. `tree` and check speed — **LATER**, for E10
 
@@ -65,20 +75,6 @@ none of these blocks a requirement. E10 has the timings.
 - Reading only HEAD's lines that hold a wanted word does not pay: most lines hold one, and
   a case-insensitive `git grep` for 400 words is slower than reading every line.
 
-## 32. The public repo's categories for every public repo — **OPEN** for C4.4, C8.8
-
-The commit checker's categories for people, clients and products, company internals,
-activity figures, the owner's words and local data paths, and its allowed list, go in
-`all/categories.md`, so every public repo is swept for them.
-
-## 33. Never-values and the owner's labels, shared — **OPEN** for E11, C1.4, C8.8
-
-The commit checker never treats the company's name, its short form or the owner's first
-name as values. The company's name and short form go in `all/allow.txt`; the first name
-goes in `all/common.txt`, because an allowed value also turns off every label matching it,
-and the first-name label below must still fire. Its first-name label (case-sensitive), surname
-label and export-path label go in `all/labels.tsv`.
-
 ## 35. The rewrite in the differential test — **OPEN** for D3
 
 D3 compares the commit checks only. It also compares `rewrite` against the public repo's
@@ -89,3 +85,10 @@ rewrites. Without such a copy, this cannot be run on this machine.
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
 `shellcheck` is not installed on this machine, so D9 has not run.
+
+## 44. History flags lines the tree check passes — **OPEN** for C3.1, C7.3
+
+`git scrub history --map` lists 44 lines as wording or close to wording that are still in
+the current tree, and `git scrub tree` and `git scrub text` over the same files report only
+4 of them. Some of the 44 are quoted messages, others are install paths and usage lines.
+Which check is right for each, and why they differ, is not yet known.
