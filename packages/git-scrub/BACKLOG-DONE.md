@@ -617,3 +617,11 @@ per-session files".
 | Fault | Fails |
 |---|---|
 | `disable` before this item (`757a645`) | "C7.4: disable keeps the bundles", `.git/scrub` gone |
+
+## 40. D3 comparing the `close to wording` findings — dropped, D3
+
+git-scrub's paraphrase rule (C3.3) reports no `close to wording` finding in the public
+repo, in its HEAD tree or its history (D3 at `f7c112d`: 12 and 407 such findings, all from
+the commit checker alone). With none shared, a fault in git-scrub's rule changes nothing D3
+compares, so a list of known differences guards nothing. The rule is guarded by
+`test/wording-tests.sh` P1, K4 and K8.
