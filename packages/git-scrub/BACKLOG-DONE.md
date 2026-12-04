@@ -517,7 +517,9 @@ The WorkSpace's git-hook sandbox is item 30 in `BACKLOG.md`.
 
 Code: the log and the passed list are in the repo's `.git/scrub/` (the common git
 directory, shared by worktrees), mode 0600, where a sandboxed hook can write; the config
-folder is only read. `hook-pre-commit` and `hook-commit-msg` run their check with
+folder is only read. A config folder from before this keeps its old `log` and `passed`,
+unused; the first push in that repo checks every commit not on the remote.
+`hook-pre-commit` and `hook-commit-msg` run their check with
 `GIT_SCRUB_HOOK=1`; there, a sweep batch whose `claude` exits non-zero is left to the push,
 and the check exits 3, which the hook takes as a pass with no passed mark. Inside Claude
 Code's sandbox, `claude -p` is refused `api.anthropic.com`.

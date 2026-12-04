@@ -33,7 +33,14 @@ identities) and an empty `sources.tsv`; the shared lists it needs (the build inp
 the Slack export's people and channels, the private repo's patterns) go in `state/all/`
 under items 32 and 33. The hooks are off (`git scrub disable`; `scrub.id` and the config
 kept) until the history is scrubbed with `history --map` and `rewrite`.
-While the hooks are off, so is the end-of-reply check (E12).
+While the hooks are off, so is the end-of-reply check (E12), from the first release holding
+item 38; the installed 1.0.0 still runs it here.
+
+The scrub runs on a released copy (P3), so it needs a release holding items 28, 31 and 34.
+The tree at `f7c112d` holds 114 matches of the built-in labels (session links and ids 44,
+email addresses 37, Slack ids 10, session ordinals 7, recommendation markers 7, redaction
+labels 5, Atlassian domains 2, a scratch path, a uuid), each to be given a placeholder or
+allowed before the hooks go on, or the first push is refused (C2.4).
 
 
 ## 24. `tree` and check speed — **LATER**, for E10
@@ -77,7 +84,23 @@ label and export-path label go in `all/labels.tsv`.
 ## 35. The rewrite in the differential test — **OPEN** for D3
 
 D3 compares the commit checks only. It also compares `rewrite` against the public repo's
-history rewrites, from a copy of its history before them.
+history rewrites, from a copy of its history before them. No backup bundle of that history
+is kept; the public repo's reflog (757 entries) may still reach the commits from before the
+rewrites. Without such a copy, this cannot be run on this machine.
+
+## 42. The paraphrase findings only the commit checker gives — **OPEN** for C3.3, E3
+
+In the public repo, the commit checker reports 12 lines of HEAD's tree and 407 locations in
+its history as close paraphrases of typed wording; git-scrub's paraphrase rule reports
+none (D3 at `f7c112d`). Whether those are paraphrases git-scrub misses or the commit
+checker's false hits is not known: a sample of them, read against the prompts they match,
+answers it, and a miss becomes a planted case.
+
+## 43. The real-claude sweep checks and the repo-wide suite — **OPEN** for D1, E4
+
+The package suite's E4 checks against the real `claude` have not run since `3b038fd`, and
+the repo-wide `test/run-tests.sh` not since `757a645`. Both run against the current code
+before the next release.
 
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
