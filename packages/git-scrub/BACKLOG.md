@@ -67,9 +67,13 @@ tarball downloads, so the releases are created in the tags' order. A package no 
 `packages/` has no releases, tags or `versions.txt` line, and an old install's update
 check then finds no version to offer.
 
+A rewrite's backup bundles in `.git/scrub/` go once every branch and tag on GitHub is the
+local one. GitHub's `refs/pull/*` refs keep the commits a rewrite replaced: a push can
+neither change nor delete them, and closing a pull request keeps its ref.
+
 Still to do:
-1. GitHub purges cached views and old commits, which stay reachable by hash until then.
-2. The backup bundles in `.git/scrub/` go once the pushed refs are checked.
+1. GitHub Support removes `refs/pull/1/head` and `refs/pull/2/head` and purges cached views
+   and old commits, which stay reachable by hash until then.
 
 ## 46. `lines.tsv` entries starting with `#`, and replacements holding a tab — **OPEN** for C7.3
 
