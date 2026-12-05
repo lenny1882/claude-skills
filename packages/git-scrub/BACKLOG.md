@@ -44,26 +44,24 @@ addresses and the `getty` unit. So no label example is allowed in this repo, and
 label stays on.
 
 
-The repo's scrub config holds the values in `map.tsv` (the
-company's name and a host name among them), the lines in `lines.tsv`, the messages in
-`messages.tsv`, the lines in `allow-lines.txt`, GitHub's SSH address in `allow.txt`,
-and the company's name in `all/values.txt`. After `rewrite`, `history` is clean and every
-rewritten shell script parses.
+Steps 1 to 4 are done. The history is rewritten twice, from configs written and checked on
+scratch clones (C7.8): the first from stage 1's findings, the second from the model sweep's.
+The config holds the values in `map.tsv` (a client's name and a host name among them), the
+lines in `lines.tsv`, the messages in `messages.tsv`, the quoted messages in
+`allow-lines.txt`, GitHub's SSH address in `allow.txt`, and the client's name in
+`all/values.txt`. After each rewrite, `history` is clean, every shell script version
+parses, and the repo-wide suite passes.
 
-Still to do, in order. `history --sweep` calls the model only when stage 1 finds nothing
-in the history (C6.5), so the sweep comes after the stage-1 rewrite:
-1. Claude writes the replacements for the values in `map.tsv` and the lines in
-   `lines.tsv`, and checks them on a scratch clone (C7.8).
-   `rewrite` matches `map.tsv` values case-insensitively while the first-name label is
-   case-sensitive, so the owner's first name is replaced through `lines.tsv`; in
-   `map.tsv` it would also change `/home/<user>` paths.
-2. `git scrub rewrite`. It runs `history` again at the end, which must report nothing.
-3. `git scrub history --sweep`: every distinct line in the history, in 400-line batches to
-   Sonnet. Stage 1 misses quoted messages and counts
-   measured on private data, such as message counts.
-4. Replacements for what the sweep finds, written and checked the same way, and a second
-   `git scrub rewrite`.
-5. The hooks on, and one force-push.
+The model sweep over the whole history comes down to about 100 findings and stays there:
+its answer is sampled, two runs over the same lines agree on few of them, and a reworded
+line is often flagged again in other words. What it still flags is git-scrub's planted
+test fixtures, which must keep looking like what it catches, `Bump <package> to <version>`
+subjects, which the release skill names, and lines one run flags and the next passes.
+
+Still to do, in order:
+1. The hooks on (`git scrub enable`).
+2. One force-push of every rewritten branch and tag. The GitHub releases' tarballs were
+   built from the old history and still hold its text.
 
 ## 46. `lines.tsv` entries starting with `#`, and replacements holding a tab — **OPEN** for C7.3
 
