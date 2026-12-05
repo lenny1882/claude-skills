@@ -168,3 +168,28 @@ git -C "$R" rm -q --cached -r --ignore-unmatch cases; printf '%s\n' 'The copper 
 [ "$rc" = 2 ] && /usr/bin/grep -q 'no prompt could be read' "$TMP/k5.err" && ok "K5 (C8.4): a prompt log in another format exits 2" || no "K5 (C8.4): a prompt log in another format exits 2" "exit $rc: $(head -3 "$TMP/k5.err")"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases
 mv "$TMP/history.keep" "$CLAUDE_DIR/history.jsonl"
+
+echo "commands and allowed lines (C3.1, C3.8)"
+# Q1: a prompt run as a shell command (a leading !) is not wording, so a line quoting it
+# passes; Q2: the same words typed as a sentence are still reported.
+cp "$CLAUDE_DIR/history.jsonl" "$TMP/history.keep"
+jq -nc '{display: "! rsync --archive --delete the-harbour-ledger/ spare-copy-of-the-old-ledger/ --exclude lantern-notes", pastedContents: {}, project: "/work/proj-a", sessionId: "s-x1", timestamp: 1767700000000}' >> "$CLAUDE_DIR/history.jsonl"
+jq -nc '{display: "the gulls nest under the pier every spring and leave by the autumn gales", pastedContents: {}, project: "/work/proj-a", sessionId: "s-x2", timestamp: 1767700060000}' >> "$CLAUDE_DIR/history.jsonl"
+got=$(o Q1 'rsync --archive --delete the-harbour-ledger/ spare-copy-of-the-old-ledger/ --exclude lantern-notes')
+[ -z "$got" ] && ok "Q1 (C3.1): a prompt starting with ! is a command, not wording" || no "Q1 (C3.1): a ! prompt is not wording" "got: $got"
+got=$(o Q2 'Note: the gulls nest under the pier every spring and leave by the autumn gales.')
+[ -n "$got" ] && ok "Q2 (C3.1): the same kind of line typed as a sentence is reported" || no "Q2 (C3.1): a typed sentence is reported" "got: pass"
+# Q3: a line listed in allow-lines.txt, whatever its indentation, is not checked for
+# wording, in a commit and in tree; Q4: the file does not let other lines through.
+printf '%s\n' '  Note: the gulls nest under the pier every spring and leave by the autumn gales.' > "$cfg/allow-lines.txt"
+got=$(o Q3 '	Note: the gulls nest under the pier every spring and leave by the autumn gales.')
+[ -z "$got" ] && ok "Q3 (C3.8): a line in allow-lines.txt is not checked for wording" || no "Q3 (C3.8): an allowed line passes" "got: $got"
+git -C "$R" commit -qm x3 --no-verify
+(cd "$R" && "$GS" tree) >"$TMP/x3.err" 2>&1
+/usr/bin/grep -q 'Q3\.md' "$TMP/x3.err" && no "Q3 (C3.8): tree skips the allowed line" "$(head -3 "$TMP/x3.err")" || ok "Q3 (C3.8): tree skips the allowed line"
+git -C "$R" reset -q --hard HEAD~1
+got=$(o Q4 'Aside: the gulls nest under the pier every spring and leave by the autumn gales.')
+[ -n "$got" ] && ok "Q4 (C3.8): a line not in allow-lines.txt is still reported" || no "Q4 (C3.8): an unlisted line is reported" "got: pass"
+rm -f "$cfg/allow-lines.txt"
+git -C "$R" rm -q --cached -r --ignore-unmatch cases
+mv "$TMP/history.keep" "$CLAUDE_DIR/history.jsonl"

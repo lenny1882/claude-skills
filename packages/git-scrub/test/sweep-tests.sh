@@ -19,6 +19,8 @@ printf 'public=0\n' > "$cfg/settings"; (cd "$R" && "$GS" staged) >/dev/null 2>&1
 printf 'public=1\n' > "$cfg/settings"
 (cd "$R" && FAKE_CLAUDE_ANSWER='FINDING\tcases/C0.md:1\t2\tan unreleased codename' "$GS" staged) 2> "$TMP/sw.err" >/dev/null; rc=$?
 [ "$rc" = 1 ] && /usr/bin/grep -q 'cases/C0.md:1  \[sweep: 2\]  an unreleased codename' "$TMP/sw.err" && ok "a sweep finding blocks with exit 1 and its location" || no "a sweep finding blocks" "exit $rc: $(cat "$TMP/sw.err")"
+(cd "$R" && FAKE_CLAUDE_ANSWER='FINDING cases/C0.md:1 2 an unreleased codename' "$GS" staged) 2> "$TMP/sw.err" >/dev/null; rc=$?
+[ "$rc" = 1 ] && /usr/bin/grep -q 'cases/C0.md:1  \[sweep: 2\]  an unreleased codename' "$TMP/sw.err" && ok "Z1 (C4.2): a finding written with spaces for tabs keeps its location" || no "Z1 (C4.2): a space-separated finding keeps its location" "exit $rc: $(cat "$TMP/sw.err")"
 (cd "$R" && FAKE_CLAUDE_ANSWER='I am not sure' "$GS" staged) 2> "$TMP/sw.err" >/dev/null; rc=$?
 [ "$rc" = 2 ] && /usr/bin/grep -q 'cases/C0.md:1 .. cases/C0.md:1  \[sweep: batch could not be checked\]' "$TMP/sw.err" \
   && ok "X1 (C4.2): an unusable answer blocks with exit 2 and names the batch's lines" || no "X1 (C4.2): unusable answer exits 2" "exit $rc: $(cat "$TMP/sw.err")"

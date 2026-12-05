@@ -713,3 +713,25 @@ tracked text already holds, since it was checked when it was committed. Over HEA
 lines every run and clause match is held, so only the paraphrase matches remain. `tree`
 and `history` check that text itself and keep every match. No fix follows: the 44 lines
 are real wording findings and go to item 9's replacement review.
+
+## 45. Commands, allowed lines and space-separated sweep answers — C3.1, C3.8, C4.2
+
+In claude-skills' HEAD, 15 of the 47 wording findings were not the owner's words: usage
+lines matching prompts run as `!` commands, quoted error messages, and code. A rewrite
+clears a wording finding only by changing the line.
+
+Code: `prompt_rows` skips a prompt whose first non-space character is `!` (C3.1).
+`wording` leaves out every line equal, trimmed, to one in `allow-lines.txt`, read from
+`all/` and then the repo's folder (C3.8). The sweep's answer parser takes the location and
+category from the two words after `FINDING` when the model writes spaces for tabs (C4.2);
+before, all eight of E4's live findings came back with the location `?`.
+
+Tests: `test/wording-tests.sh` Q1 to Q4; `test/sweep-tests.sh` Z1. With the `!` rule
+alone, `git scrub tree` in claude-skills goes from 47 findings to 42: phase-worktrees'
+four usage lines and one install path.
+
+| Fault | Checks that fail |
+|---|---|
+| no `!` rule (before 1.1.1) | Q1 |
+| no `allow-lines.txt` (before 1.1.1) | both Q3 checks |
+| the tab-only answer parser (before 1.1.1) | Z1; the live S1 to S5 and S7 to S9 |

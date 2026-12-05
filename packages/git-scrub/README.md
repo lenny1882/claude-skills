@@ -29,6 +29,8 @@ What it refuses, per repo:
   email addresses, Slack ids, an Atlassian domain;
 - your own typed wording, taken from Claude Code's prompt log: 6 words in a row, a whole
   clause of 5 or more, or a close paraphrase, unless Claude or a tool wrote it first;
+  prompts starting with `!` are commands, not wording, and `allow-lines.txt` lists lines
+  to skip, such as a quoted error message you also typed;
 - new activity figures, when turned on;
 - in a repo marked public: dated attributions, answered-question logs, release history,
   and what a model sweep (`claude -p`) finds: narrative, attributions, reported speech,

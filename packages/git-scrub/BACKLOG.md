@@ -25,8 +25,9 @@ the shared `state/all/patterns.ere` (C8.8), and the file it was read from is del
 
 ## 9. Turn git-scrub on in claude-skills — **OPEN**
 
-For P3 and D6. The scrub runs on the released copy, 1.1.0 (P2), which holds items 28, 31
-and 34.
+For P3 and D6. The scrub runs on the released copy, 1.1.1 (P2), which holds items 28, 31,
+34 and 45. The repo's `allow-lines.txt` (C3.8) lists the quoted error messages, usage
+lines and code that match the owner's prompts without being the owner's words.
 
 The repo's config folder holds `settings` (`public=1` and the repo's two author
 identities), `sources.tsv`, and `allow.txt` with Bitbucket's two SSH addresses
