@@ -44,6 +44,12 @@ addresses and the `getty` unit. So no label example is allowed in this repo, and
 label stays on.
 
 
+The repo's scrub config holds the values in `map.tsv` (the
+company's name and a host name among them), the lines in `lines.tsv`, the messages in
+`messages.tsv`, the lines in `allow-lines.txt`, GitHub's SSH address in `allow.txt`,
+and the company's name in `all/values.txt`. After `rewrite`, `history` is clean and every
+rewritten shell script parses.
+
 Still to do, in order. `history --sweep` calls the model only when stage 1 finds nothing
 in the history (C6.5), so the sweep comes after the stage-1 rewrite:
 1. Claude writes the replacements for the values in `map.tsv` and the lines in
@@ -58,6 +64,15 @@ in the history (C6.5), so the sweep comes after the stage-1 rewrite:
 4. Replacements for what the sweep finds, written and checked the same way, and a second
    `git scrub rewrite`.
 5. The hooks on, and one force-push.
+
+## 46. `lines.tsv` entries starting with `#`, and replacements holding a tab — **OPEN** for C7.3
+
+`rewrite.awk` skips every `lines.tsv` row starting with `#` as a comment, so a Markdown
+heading or a shell comment can't be replaced or deleted as a line. A row is split at its
+last tab, so a replacement can't hold a tab, and a tab-separated line can only be deleted.
+Both pass today's tests. In claude-skills both kinds of line go through `map.tsv` values
+instead. Needs a fault test for each and a fix, such as no comment rows in `lines.tsv` and
+a `\t` escape in the replacement.
 
 ## 24. `tree` and check speed — **LATER**, for E10
 
