@@ -58,14 +58,18 @@ line is often flagged again in other words. What it still flags is git-scrub's p
 test fixtures, which must keep looking like what it catches, `Bump <package> to <version>`
 subjects, which the release skill names, and lines one run flags and the next passes.
 
+A release's tarball holds its package's payload at the tag, so a release built before a
+rewrite holds the old text, and the releases are built from the rewritten tags. A release
+is deleted before its tag: deleting the tag of a release turns the release into a draft. A
+tag GitHub already holds starts no workflow when pushed again, so it is deleted there
+first. The tags are pushed one at a time, oldest first, each once the previous release's
+tarball downloads, so the releases are created in the tags' order. A package no longer in
+`packages/` has no releases, tags or `versions.txt` line, and an old install's update
+check then finds no version to offer.
+
 Still to do:
-1. A release whose tarball predates the rewrite holds the old text, so each is rebuilt from
-   its rewritten tag or removed. To rebuild one, its release is deleted with the tag kept and
-   the tag pushed again, three or fewer per push, so the release workflow builds it and
-   updates `versions.txt`. Deleting a release needs a GitHub token or the web UI. Rebuilding
-   only each package's latest release leaves `update.sh --version` without older versions.
-2. GitHub purges cached views and old commits, which stay reachable by hash until then.
-3. The backup bundles in `.git/scrub/` go once the pushed refs are checked.
+1. GitHub purges cached views and old commits, which stay reachable by hash until then.
+2. The backup bundles in `.git/scrub/` go once the pushed refs are checked.
 
 ## 46. `lines.tsv` entries starting with `#`, and replacements holding a tab — **OPEN** for C7.3
 
