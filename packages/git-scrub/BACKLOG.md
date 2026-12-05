@@ -58,10 +58,11 @@ line is often flagged again in other words. What it still flags is git-scrub's p
 test fixtures, which must keep looking like what it catches, `Bump <package> to <version>`
 subjects, which the release skill names, and lines one run flags and the next passes.
 
-Still to do, in order:
-1. The hooks on (`git scrub enable`).
-2. One force-push of every rewritten branch and tag. The GitHub releases' tarballs were
-   built from the old history and still hold its text.
+Still to do:
+1. Each GitHub release's tarball is rebuilt from its rewritten tag, or the release goes: a
+   tarball built before the rewrite holds the old text.
+2. GitHub purges cached views and old commits, which stay reachable by hash until then.
+3. The backup bundles in `.git/scrub/` go once the pushed refs are checked.
 
 ## 46. `lines.tsv` entries starting with `#`, and replacements holding a tab — **OPEN** for C7.3
 
