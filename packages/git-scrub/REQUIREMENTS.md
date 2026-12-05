@@ -157,7 +157,9 @@ length and the floor kept or changed on that count.*
   removed. The file is never trimmed, and one pass over it
   takes well under a second. Wording typed in one project's session is often quoted in
   another repo's docs, so every project's prompts count, not just this repo's. Any other
-  prompt files listed in config are read the same way.
+  prompt files listed in config are read the same way. A prompt whose first non-space
+  character is `!` is a shell command run from the prompt, not wording, and is skipped:
+  usage lines and commands quoted in docs match such prompts.
 - **C3.2 What rules wording out.** A run or clause from C3.1 is not the owner's when it
   appeared, before the prompt's timestamp, in any of: Claude's reply text; a tool call's
   input (a file Claude wrote or edited, a command it ran); a tool's output; a subagent's
@@ -200,6 +202,13 @@ length and the floor kept or changed on that count.*
   itself and keep every hit. This is BACKLOG item 12.
   *Unlike the commit checker, which reports
   such a line again.*
+- **C3.8 Allowed lines.** `allow-lines.txt`, in `all/` and in the repo's folder, lists
+  whole lines the wording check (runs, clauses and paraphrases) skips, compared with
+  leading and trailing space trimmed. It holds lines that quote text the owner also typed
+  but did not write, such as an application's error message. Stage 1, the labels and the
+  sweep still check those lines.
+  *Acceptance: a line equal to an entry, with other indentation, passes at commit and in
+  `tree`; a line differing by one word is still reported.*
 - **C3.5 Whole-clause rule.** Each typed clause of 5 words or more, lowercased, with
   punctuation removed and spaces collapsed, except a clause that is not the owner's under C3.2.
   A line is refused when, normalised the same way, it holds one of them
@@ -233,7 +242,9 @@ the prompt.*
   argument, which any process can read from `/proc`, and never in a file, which would leave
   the staged lines and the owner's wording on disk.
 - **C4.2 A batch that can't be checked blocks with exit 2.** Its line range is reported and
-  the remaining batches still run. *Fixes the commit checker, which returns exit 1.*
+  the remaining batches still run. *Unlike the commit checker, which returns exit 1.* A
+  finding the model writes with spaces where the tabs belong keeps its location and
+  category: they hold no space, so they are the two words after `FINDING`.
 - **C4.3 Skipping it.** `SWEEP_SKIP=1` skips stage 2 for one run and the log says so. A
   repo's config can turn the sweep off.
 - **C4.4 Public-repo rules.** A repo's config can mark it public. That turns on E3 by
@@ -400,7 +411,8 @@ commit the push sends is checked again.*
   Its files, each optional: `settings` (`key=value` lines: `public`, `figures`,
   `labels_off`, `wording`, `run_length`, `clause_floor`, `prompt_logs`), `values.txt` (literal values, flagged even when they are words),
   `patterns.ere`, `sources.tsv` (`file<TAB>kind<TAB>jq expression`, kind `whole`, `people`
-  or `always`, a relative file read from the folder), `allow.txt`, `labels.tsv`
+  or `always`, a relative file read from the folder), `allow.txt`, `allow-lines.txt`
+  (C3.8), `labels.tsv`
   (`name<TAB>sensitive|insensitive<TAB>ERE`), `common.txt` (words never flagged on their
   own, added to the built-in list), `message-lines.ere`, `map.tsv` and `drop-paths.txt`
   (E7). The config folder is only read by a check; the log and the passed list (C8.6) are
@@ -452,7 +464,7 @@ commit the push sends is checked again.*
 - **C8.8 Lists every repo shares.** The folder `~/.claude/skills/git-scrub/state/all/`
   holds what every enabled repo keeps out, each file optional: `values.txt`,
   `patterns.ere`, `sources.tsv` (a relative file read from `all/`), `allow.txt`,
-  `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Every check, and
+  `allow-lines.txt`, `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Every check, and
   `rewrite`, reads each of these from `all/` and then from the repo's own folder, and uses
   both. `settings`, `map.tsv`, `lines.tsv`, `messages.tsv` and `drop-paths.txt` are read only
   from the repo's folder. A repo still needs a folder of its own (C8.4): `all/` alone is not a

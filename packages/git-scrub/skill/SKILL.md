@@ -26,6 +26,7 @@ checks by hand: a hand-run grep is not the same check, and misses what it misses
 | `patterns.ere` | extended regular expressions, matched case-insensitively |
 | `sources.tsv` | `file<TAB>whole\|people\|always<TAB>jq expression`, for values held in JSON |
 | `allow.txt` | values never flagged |
+| `allow-lines.txt` | whole lines the wording check skips, such as a quoted error message the user also typed |
 | `labels.tsv` | `name<TAB>sensitive\|insensitive<TAB>ERE`, the repo's own labels |
 | `common.txt` | words never flagged on their own |
 | `categories.md` | what the model sweep looks for, beyond the built-in public-repo ones |
@@ -36,7 +37,7 @@ checks by hand: a hand-run grep is not the same check, and misses what it misses
 
 Lists every repo keeps out go in the shared folder `~/.claude/skills/git-scrub/state/all/`:
 `values.txt`, `patterns.ere`, `sources.tsv` (a relative file is read from `all/`),
-`allow.txt`, `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Each check
+`allow.txt`, `allow-lines.txt`, `labels.tsv`, `common.txt`, `categories.md` and `message-lines.ere`. Each check
 reads them first, then the repo's own. `settings`, `map.tsv`, `lines.tsv`, `messages.tsv`
 and `drop-paths.txt` are per repo only, and a repo with no folder of its own is still refused. Put a value, pattern or
 source every repo needs in `all/`; never point a config at a file inside another repo.
@@ -85,8 +86,14 @@ which sweeps it outside git's hooks and records it as passed. A push refused wit
 - `git scrub history --map` writes a starting `map.tsv` from the findings, and a
   `lines.tsv` of the whole lines that have no value to swap (wording, figures, sweep
   findings, dated attributions, answer logs, release lines), each with an empty
-  replacement. Have the user choose each placeholder and each replacement: a placeholder
-  the text around it gives back hides nothing.
+  replacement. Fill in every placeholder and replacement yourself (C7.8): a placeholder
+  the text around it gives back hides nothing, and a line of code gets replacement text,
+  not deletion. Copy the config to a scratch folder (`GIT_SCRUB_STATE`), run `rewrite` on
+  a scratch clone, and check that `history` there reports nothing, that changed scripts
+  parse, that the tests pass, and that HEAD's tree changed only where intended. Then give
+  the user the config and that diff.
+- `history --sweep` calls the model only when stage 1 finds nothing, so in a history with
+  findings it runs after the first rewrite; what it finds takes a second one.
 - `git scrub rewrite` rewrites the whole history in place after a bundle backup in
   `.git/scrub/`, then lists what only the user can do: force-push, re-clone, ask the host
   to purge, delete the bundle. It drops commits the rewrite leaves empty, keeping

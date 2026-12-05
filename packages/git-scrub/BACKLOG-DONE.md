@@ -706,3 +706,25 @@ tracked text already holds, since it was checked when it was committed. Over HEA
 lines every run and clause match is held, so only the paraphrase matches remain. `tree`
 and `history` check that text itself and keep every match. Those lines are real wording
 findings, for item 9's replacement review.
+
+## 45. Commands, allowed lines and space-separated sweep answers — C3.1, C3.8, C4.2
+
+A wording finding can fall on a line that is not typed wording: usage
+lines matching prompts run as `!` commands, quoted error messages, and code. A rewrite
+clears a wording finding only by changing the line.
+
+Code: `prompt_rows` skips a prompt whose first non-space character is `!` (C3.1).
+`wording` leaves out every line equal, trimmed, to one in `allow-lines.txt`, read from
+`all/` and then the repo's folder (C3.8). The sweep's answer parser takes the location and
+category from the two words after `FINDING` when the model writes spaces for tabs (C4.2);
+a parser reading tabs alone gives such a finding the location `?`.
+
+Tests: `test/wording-tests.sh` Q1 to Q4; `test/sweep-tests.sh` Z1. With the `!` rule
+alone, `git scrub tree` does not report a line matching only a `!` command, such as
+a usage line or an install path.
+
+| Fault | Checks that fail |
+|---|---|
+| no `!` rule | Q1 |
+| no `allow-lines.txt` | both Q3 checks |
+| the tab-only answer parser | Z1; the live S1 to S5 and S7 to S9 |

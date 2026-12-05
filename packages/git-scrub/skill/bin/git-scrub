@@ -244,6 +244,7 @@ prompts() { # [LINES]
 }
 prompt_rows() {
   jq -R -r '(fromjson? // empty) | select(type == "object" and (.display | type) == "string")
+    | select(.display | test("^\\s*!") | not)
     | [(.timestamp | tostring), (.sessionId // "" | tostring),
        (.display | gsub("\\[Pasted text #[0-9]+[^\\]]*\\]"; " ") | gsub("\t"; " ") | gsub("\n"; "\u001e"))]
     | join("\t")'
@@ -292,6 +293,15 @@ transcript_lines() { # OUT grep-args...
 # found.
 wording() { # LINES [MODE]
   [ -d "$PROJ" ] && [ -r "$PROJ" ] || die "wording is on but the transcript folder $PROJ is missing or unreadable"
+  # C3.8: lines listed in allow-lines.txt, compared with leading and trailing space
+  # trimmed, are left out of the wording check.
+  both allow-lines.txt | gawk '{ gsub(/^[[:space:]]+|[[:space:]]+$/, "") } NF' > "$work/allowlines"
+  if [ -s "$work/allowlines" ]; then
+    gawk 'ARGIND == 1 { a[$0] = 1; next } { t = substr($0, index($0, "\t") + 1); gsub(/^[[:space:]]+|[[:space:]]+$/, "", t); if (!(t in a)) print }' \
+      "$work/allowlines" "$1" > "$work/wlines"
+    set -- "$work/wlines" "${2:-}"
+    [ -s "$1" ] || return 0
+  fi
   # The prompts that could give a candidate for these lines; prompt numbers below count
   # within them, in the same order as every prompt.
   prompts "$1" > "$work/wprompts" || exit 2
@@ -493,7 +503,11 @@ $(cat "$work/batch")
       printf '%s .. %s\tsweep: batch could not be checked\trerun, or check these lines by hand\n' "$first" "$last" >> "$work/found"
       sweep_failed=1; continue
     fi
-    gawk -F'\t' '/^FINDING/ { if (NF >= 4) print $2 "\tsweep: " $3 "\t" $4; else print "?\tsweep\t" substr($0, 9) }' <<< "$out" >> "$work/found"
+    # An answer with spaces where the tabs should be keeps its location: the location
+    # and category hold no space, so they are the next two words.
+    gawk -F'\t' '/^FINDING/ { if (NF >= 4) { print $2 "\tsweep: " $3 "\t" $4; next }
+        n = split($0, w, /[ \t]+/); if (n < 3) { print "?\tsweep\t" substr($0, 9); next }
+        r = $0; sub(/^FINDING[ \t]+[^ \t]+[ \t]+[^ \t]+[ \t]*/, "", r); print w[2] "\tsweep: " w[3] "\t" r }' <<< "$out" >> "$work/found"
   done
 }
 
