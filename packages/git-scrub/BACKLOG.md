@@ -81,10 +81,3 @@ holds them.
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
 D9 needs `shellcheck` run over every script.
-
-## 44. History flags lines the tree check passes — **OPEN** for C3.1, C7.3
-
-`git scrub history --map` lists lines as wording or close to wording that are still in
-the current tree that `git scrub tree` and `git scrub text` over the same files pass.
-Some are quoted messages, others are install paths and usage lines.
-Which check is right for each, and why they differ, is not yet known.
