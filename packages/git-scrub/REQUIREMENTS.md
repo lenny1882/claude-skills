@@ -322,7 +322,9 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
 - **C7.2 The replacement map.** One `value<TAB>placeholder` per line, kept with the repo's
   config. The placeholder is any text, readable ones included (`<user>`, `client_a`).
   `git scrub history --map` writes a starting map from the findings, with placeholders
-  numbered by category (`[name-01]`, `[repo-03]`), for me to edit before `rewrite`.
+  numbered by category (`[name-01]`, `[repo-03]`). Claude fills in the replacement text,
+  runs `rewrite` on a scratch clone and checks the result (C7.8); the owner is asked only
+  to put the finished config in place, run the real `rewrite`, and push.
 - **C7.2a What else it rewrites.** Every author and committer becomes the repo's first
   `identity` setting, where it has one. Each path in `drop-paths.txt` (a trailing `/`
   drops a directory) is removed from every commit. Values are replaced where no ASCII
@@ -333,13 +335,19 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
   history), have no placeholder; a label that matches a value, such as an email address,
   gets one in `map.tsv`. `git scrub history --map` writes each such line of a file once to
   `lines.tsv` in the repo's config, `text<TAB>replacement`, split at the last tab, the
-  replacement empty, for me to fill in or leave empty before `rewrite`. Commit-message
+  replacement empty. Claude fills in each replacement, or leaves it empty to delete the
+  line, as part of C7.8. Commit-message
   lines are left to C7.5 and C7.6. `rewrite` replaces every line of every version of
   every file whose text equals a `lines.tsv` entry with its replacement, and deletes it when
   the replacement is empty. It refuses to call the history clean while a finding remains.
   *Acceptance: a narrative line in three versions of a file, and a quoted line in one, are
   gone from every version after `rewrite`; a line given a replacement reads as the
   replacement in every version; the rest of each file is unchanged.*
+- **C7.8 Claude prepares the rewrite.** Claude writes `map.tsv`, `lines.tsv`, the message
+  rules and the identity, then runs `rewrite` on a scratch clone with a copy of the config.
+  It checks that `history` there reports nothing, that every changed script still parses,
+  that the repo's tests pass, and that HEAD's tree differs only on the lines it chose. The
+  owner gets the config and the diff of HEAD's tree, not a list of findings to decide.
 - **C7.6 Whole messages replaced.** The repo's config can hold `messages.tsv`,
   `subject<TAB>new message`: `rewrite` replaces the whole message of every commit whose
   subject equals the first column. `\n` in the new message is a line break.

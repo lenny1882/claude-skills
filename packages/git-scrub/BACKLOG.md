@@ -50,7 +50,8 @@ distinct lines. `history --map` at stage 1 gives 35 values for `map.tsv` and 77 
 
 Still to do, in order. `history --sweep` calls the model only when stage 1 finds nothing
 in the history (C6.5), so the sweep comes after the stage-1 rewrite:
-1. Replacements for the 35 values in `map.tsv` and the 77 lines in `lines.tsv`, reviewed.
+1. Claude writes the replacements for the 35 values in `map.tsv` and the 77 lines in
+   `lines.tsv`, and checks them on a scratch clone (C7.8).
    `rewrite` matches `map.tsv` values case-insensitively while the first-name label is
    case-sensitive, so the owner's first name is replaced through `lines.tsv`; in
    `map.tsv` it would also change `/home/<user>` paths.
@@ -58,7 +59,8 @@ in the history (C6.5), so the sweep comes after the stage-1 rewrite:
 3. `git scrub history --sweep`: 16,648 distinct lines in 817 blobs, about 42 batches to
    Sonnet, roughly 450,000-600,000 input tokens. Stage 1 misses quoted messages and counts
    measured on the owner's messages, such as those in the root `BACKLOG.md`'s `/owl` item.
-4. Replacements for what the sweep finds, reviewed, and a second `git scrub rewrite`.
+4. Replacements for what the sweep finds, written and checked the same way, and a second
+   `git scrub rewrite`.
 5. The hooks on, and one force-push.
 
 ## 24. `tree` and check speed — **LATER**, for E10
