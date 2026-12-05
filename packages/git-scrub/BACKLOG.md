@@ -43,15 +43,18 @@ addresses and the `getty` unit. So no label example is allowed in this repo, and
 label stays on.
 
 
-The steps, in order:
-1. `git scrub history --sweep`: every distinct line in every blob, in 400-line batches to
-   Sonnet. Stage 1 misses quoted messages and counts
-   measured on private data, such as message counts.
-2. Replacements for every value and line both passes find, reviewed before the rewrite.
+Still to do, in order. `history --sweep` calls the model only when stage 1 finds nothing
+in the history (C6.5), so the sweep comes after the stage-1 rewrite:
+1. Replacements for the values in `map.tsv` and the lines in `lines.tsv`, reviewed.
    `rewrite` matches `map.tsv` values case-insensitively while the first-name label is
    case-sensitive, so the owner's first name is replaced through `lines.tsv`; in
    `map.tsv` it would also change `/home/<user>` paths.
-3. `git scrub rewrite`, the hooks on, and one force-push.
+2. `git scrub rewrite`. It runs `history` again at the end, which must report nothing.
+3. `git scrub history --sweep`: every distinct line in the history, in 400-line batches to
+   Sonnet. Stage 1 misses quoted messages and counts
+   measured on private data, such as message counts.
+4. Replacements for what the sweep finds, reviewed, and a second `git scrub rewrite`.
+5. The hooks on, and one force-push.
 
 ## 24. `tree` and check speed — **LATER**, for E10
 
