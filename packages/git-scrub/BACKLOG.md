@@ -45,7 +45,8 @@ label stays on.
 
 Still to do, in order. `history --sweep` calls the model only when stage 1 finds nothing
 in the history (C6.5), so the sweep comes after the stage-1 rewrite:
-1. Replacements for the values in `map.tsv` and the lines in `lines.tsv`, reviewed.
+1. Claude writes the replacements for the values in `map.tsv` and the lines in
+   `lines.tsv`, and checks them on a scratch clone (C7.8).
    `rewrite` matches `map.tsv` values case-insensitively while the first-name label is
    case-sensitive, so the owner's first name is replaced through `lines.tsv`; in
    `map.tsv` it would also change `/home/<user>` paths.
@@ -53,7 +54,8 @@ in the history (C6.5), so the sweep comes after the stage-1 rewrite:
 3. `git scrub history --sweep`: every distinct line in the history, in 400-line batches to
    Sonnet. Stage 1 misses quoted messages and counts
    measured on private data, such as message counts.
-4. Replacements for what the sweep finds, reviewed, and a second `git scrub rewrite`.
+4. Replacements for what the sweep finds, written and checked the same way, and a second
+   `git scrub rewrite`.
 5. The hooks on, and one force-push.
 
 ## 24. `tree` and check speed — **LATER**, for E10
