@@ -78,7 +78,9 @@ made with no output beyond one log line. No commit object is created for a refus
   them: redaction labels (up to 40 characters and the word removed in square brackets),
   session ordinals (an ordinal such as sixth before the word session), the letter R in
   round brackets,
-  Claude session links and ids, UUIDs, `/tmp/claude-<uid>` paths, email addresses, Slack
+  Claude session links and ids, UUIDs, `/tmp/claude-<uid>` paths, email addresses (from a
+  first character that is a letter, digit, `_`, `%` or `+`, so the `-` of a shell default
+  such as `${x:-address}` is not part of the match and an allowed address still passes), Slack
   ids, the Atlassian cloud domain. A repo's config can add labels, each case-sensitive or
   not, and turn built-ins off. The commit checker's repo-only labels (the owner's first
   name, matched case-sensitively so `/home/<user>` paths pass; a surname; a local export
