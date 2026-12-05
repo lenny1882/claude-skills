@@ -733,3 +733,25 @@ a usage line or an install path.
 | no `allow-lines.txt` | both Q3 checks |
 | the tab-only answer parser | Z1; the live S1 to S5 and S7 to S9 |
 | the email label starting at any of `._%+-` | J1, J2 |
+
+## 46. `lines.tsv` rows starting with `#`, and tabs in replacements — C7.3
+
+A Markdown heading or a shell comment is a line `rewrite` may need to replace or delete,
+and a tab-separated line may need a replacement holding a tab. Every `lines.tsv` row is an
+entry; none is a comment. A row is still split at its last tab, so the text may hold tabs
+and the replacement holds one as `\t`. `\\` is one backslash, so `\\t` reads as a
+backslash and `t`; any other backslash, such as `\n` or `\x2d`, is kept as written. A config
+written before this reads its replacements byte for byte, so a backslash before `t` or
+`\` in one is doubled to keep its meaning.
+
+Code: `unescape` in `skill/lib/rewrite.awk`, applied to each replacement as `lines.tsv`
+is read.
+
+Tests: `test/rewrite-tests.sh`, "lines.tsv rows starting with #, and escapes in
+replacements": the `#` row, `\t`, and `\\` with other backslashes kept.
+
+| Fault | Checks that fail |
+|---|---|
+| rows starting with `#` skipped | the `#` row |
+| replacements read byte for byte | `\t`; `\\` and other backslashes |
+| `\t` decoded, `\\` not | `\\` and other backslashes |

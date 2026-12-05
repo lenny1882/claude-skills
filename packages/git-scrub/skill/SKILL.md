@@ -32,7 +32,7 @@ checks by hand: a hand-run grep is not the same check, and misses what it misses
 | `categories.md` | what the model sweep looks for, beyond the built-in public-repo ones |
 | `message-lines.ere` | whole commit-message lines that are forbidden, and deleted by `rewrite` |
 | `map.tsv`, `drop-paths.txt` | for `rewrite`: `value<TAB>placeholder`, and paths to remove |
-| `lines.tsv` | for `rewrite`: `line<TAB>replacement`, split at the last tab; an empty replacement deletes the line |
+| `lines.tsv` | for `rewrite`: `line<TAB>replacement`, split at the last tab, every row an entry; in the replacement `\t` is a tab and `\\` one backslash; an empty replacement deletes the line |
 | `messages.tsv` | for `rewrite`: `subject<TAB>new message`, `\n` a line break |
 
 Lists every repo keeps out go in the shared folder `~/.claude/skills/git-scrub/state/all/`:

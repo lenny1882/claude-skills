@@ -118,3 +118,20 @@ v() { git -C "$R" show "main^{/$1}:$2" 2>&1; }
 [ "$(v 'Add q' q.md)" = $'Keep.\nThe lamps run on a timer.' ] \
   && ok "C7.3: a line given a replacement reads as the replacement" || no "C7.3: a line reads as its replacement" "$(v 'Add q' q.md)"
 [ "$rc" = 0 ] && ok "C7.3: with every line handled, rewrite ends with the history clean" || no "C7.3: rewrite ends clean" "exit $rc: $(head -8 "$TMP/rw5.err")"
+
+echo "lines.tsv rows starting with #, and escapes in replacements (C7.3)"
+R=$TMP/rw5b; cfg=$(new_repo "$R" 'public=0')
+printf '# Old heading\nname\tcount\nprintf '\''a\\tb\\n'\''\nkeep\n' > "$R/g.md"
+git -C "$R" add g.md; git -C "$R" commit -qm "Add g" --no-verify
+{ printf '# Old heading\t# New heading\n'
+  printf 'name\tcount\tkey\\tsize\n'
+  printf 'printf '\''a\\tb\\n'\''\tprintf '\''c\\\\td\\n'\'' \\\\ \\x2d\n'; } > "$cfg/lines.tsv"
+(cd "$R" && "$GS" rewrite) >/dev/null 2>"$TMP/rw5b.err"
+g=$(git -C "$R" show "main^{/Add g}:g.md" 2>&1)
+[ "$(sed -n 1p <<< "$g")" = '# New heading' ] \
+  && ok "C7.3: a lines.tsv row starting with # is an entry, not a comment" || no "C7.3: a # row is an entry" "$g"
+[ "$(sed -n 2p <<< "$g")" = $'key\tsize' ] \
+  && ok "C7.3: \\t in a replacement is a tab" || no "C7.3: \\t is a tab" "$(sed -n 2p <<< "$g" | od -c | head -2)"
+[ "$(sed -n 3p <<< "$g")" = 'printf '\''c\td\n'\'' \ \x2d' ] \
+  && ok "C7.3: \\\\ in a replacement is one backslash; any other backslash is kept" || no "C7.3: \\\\ and other backslashes" "$(sed -n 3p <<< "$g")"
+[ "$(sed -n 4p <<< "$g")" = keep ] && ok "C7.3: a line not in lines.tsv is unchanged" || no "C7.3: other lines unchanged" "$g"

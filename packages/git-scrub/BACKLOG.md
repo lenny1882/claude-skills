@@ -75,15 +75,6 @@ Still to do:
 1. GitHub Support removes `refs/pull/1/head` and `refs/pull/2/head` and purges cached views
    and old commits, which stay reachable by hash until then.
 
-## 46. `lines.tsv` entries starting with `#`, and replacements holding a tab — **OPEN** for C7.3
-
-`rewrite.awk` skips every `lines.tsv` row starting with `#` as a comment, so a Markdown
-heading or a shell comment can't be replaced or deleted as a line. A row is split at its
-last tab, so a replacement can't hold a tab, and a tab-separated line can only be deleted.
-Both pass today's tests. In claude-skills both kinds of line go through `map.tsv` values
-instead. Needs a fault test for each and a fix, such as no comment rows in `lines.tsv` and
-a `\t` escape in the replacement.
-
 ## 24. `tree` and check speed — **LATER**, for E10
 
 E10 is met with the transcripts in the page cache, and no hook calls `tree` (C2.1), so

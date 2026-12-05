@@ -348,14 +348,16 @@ send it; a dirty working tree makes `rewrite` refuse before doing anything.*
   history), have no placeholder; a label that matches a value, such as an email address,
   gets one in `map.tsv`. `git scrub history --map` writes each such line of a file once to
   `lines.tsv` in the repo's config, `text<TAB>replacement`, split at the last tab, the
-  replacement empty. Claude fills in each replacement, or leaves it empty to delete the
+  replacement empty. Every row is an entry, so a line starting with `#` can be one. In a
+  replacement `\t` is a tab and `\\` one backslash; any other backslash is kept. Claude fills in each replacement, or leaves it empty to delete the
   line, as part of C7.8. Commit-message
   lines are left to C7.5 and C7.6. `rewrite` replaces every line of every version of
   every file whose text equals a `lines.tsv` entry with its replacement, and deletes it when
   the replacement is empty. It refuses to call the history clean while a finding remains.
   *Acceptance: a narrative line in three versions of a file, and a quoted line in one, are
   gone from every version after `rewrite`; a line given a replacement reads as the
-  replacement in every version; the rest of each file is unchanged.*
+  replacement in every version; the rest of each file is unchanged; a row starting with
+  `#` replaces its line; `\t` in a replacement reads as a tab and `\\` as one backslash.*
 - **C7.8 Claude prepares the rewrite.** Claude writes `map.tsv`, `lines.tsv`, the message
   rules and the identity, then runs `rewrite` on a scratch clone with a copy of the config.
   It checks that `history` there reports nothing, that every changed script still parses,
