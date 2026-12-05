@@ -88,7 +88,9 @@ first `2.0.0-alpha1` creates `release/<pkg>-v2.x`.
   one — ask the user (patch/minor/major) if it isn't obvious from what's being
   released; there's no changelog to infer it from.
 - Write the new version to `packages/<pkg>/VERSION` and commit as
-  `Bump <pkg> to X.Y.Z`, matching the wording already in this repo's history.
+  `<pkg> X.Y.Z: <what the release changes>`, naming the behaviour the release gives,
+  such as `git-scrub 1.2.0: a lines.tsv row starting with # is an entry`. git-scrub's
+  commit check refuses a subject that only says a version was bumped.
 - Confirm, then `git push origin main`.
 
 ## 3. Move the release branch onto the new commit
