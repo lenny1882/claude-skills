@@ -707,7 +707,7 @@ lines every run and clause match is held, so only the paraphrase matches remain.
 and `history` check that text itself and keep every match. Those lines are real wording
 findings, for item 9's replacement review.
 
-## 45. Commands, allowed lines and space-separated sweep answers — C3.1, C3.8, C4.2
+## 45. Commands, allowed lines, space-separated sweep answers, addresses after `:-` — C1.4, C3.1, C3.8, C4.2
 
 A wording finding can fall on a line that is not typed wording: usage
 lines matching prompts run as `!` commands, quoted error messages, and code. A rewrite
@@ -717,9 +717,13 @@ Code: `prompt_rows` skips a prompt whose first non-space character is `!` (C3.1)
 `wording` leaves out every line equal, trimmed, to one in `allow-lines.txt`, read from
 `all/` and then the repo's folder (C3.8). The sweep's answer parser takes the location and
 category from the two words after `FINDING` when the model writes spaces for tabs (C4.2);
-a parser reading tabs alone gives such a finding the location `?`.
+a parser reading tabs alone gives such a finding the location `?`. The email label
+does not start a match at `-` or `.` (C1.4): in a shell default such as `${base:-address}`,
+a match starting at the `-` would take it in, and an allowed address would not
+clear it.
 
-Tests: `test/wording-tests.sh` Q1 to Q4; `test/sweep-tests.sh` Z1. With the `!` rule
+Tests: `test/wording-tests.sh` Q1 to Q4; `test/sweep-tests.sh` Z1; `test/stage1-tests.sh`
+J1 and J2. With the `!` rule
 alone, `git scrub tree` does not report a line matching only a `!` command, such as
 a usage line or an install path.
 
@@ -728,3 +732,4 @@ a usage line or an install path.
 | no `!` rule | Q1 |
 | no `allow-lines.txt` | both Q3 checks |
 | the tab-only answer parser | Z1; the live S1 to S5 and S7 to S9 |
+| the email label starting at any of `._%+-` | J1, J2 |

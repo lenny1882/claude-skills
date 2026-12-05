@@ -66,6 +66,16 @@ printf '%s\n' "Ask JOSÉ FERREIRA today." > "$R/cases/B8.md"; git -C "$R" add ca
 got=$(cd "$R" && env -i PATH="$PATH" HOME="$HOME" TMPDIR="${TMPDIR:-/tmp}" CLAUDE_DIR="$CLAUDE_DIR" "$GS" staged 2>&1 | /usr/bin/grep -c 'B8.md:1  \[real value\]  JOSÉ FERREIRA')
 [ "$got" = 1 ] && ok "B8 (C1.6): JOSÉ FERREIRA found under env -i" || no "B8 (C1.6): JOSÉ FERREIRA found under env -i" "matches: $got"
 git -C "$R" rm -q --cached cases/B8.md
+# J1 (C1.4): an address after a shell default's :- starts at its first letter, so the
+# allowed address clears it; J2: without the allow entry it is found, without the hyphen.
+addr="git@""host2.example"
+printf '%s\n' "$addr" > "$cfg/allow.txt"
+got=$(cd "$R" && printf 'x.sh:1\tbase=${base:-%s:team/}\n' "$addr" | "$GS" text 2>&1 | /usr/bin/grep -c 'email address')
+[ "$got" = 0 ] && ok "J1 (C1.4): an allowed address after :- passes" || no "J1 (C1.4): an allowed address after :- passes" "found $got time(s)"
+: > "$cfg/allow.txt"
+got=$(cd "$R" && printf 'x.sh:1\tbase=${base:-%s:team/}\n' "$addr" | "$GS" text 2>&1 | /usr/bin/grep -c "\[email address\]  $addr\$")
+[ "$got" = 1 ] && ok "J2 (C1.4): the address is found without the hyphen" || no "J2 (C1.4): the address is found without the hyphen" "found $got time(s)"
+rm -f "$cfg/allow.txt"
 
 printf '%s\n' $'public=0\nfigures=1' > "$cfg/settings"
 got=$(cd "$R" && "$GS" staged 2>&1 | by_case | gawk -F'\t' '$1 ~ /^L1[456]$/' | wc -l)
