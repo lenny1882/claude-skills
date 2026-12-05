@@ -59,8 +59,11 @@ test fixtures, which must keep looking like what it catches, `Bump <package> to 
 subjects, which the release skill names, and lines one run flags and the next passes.
 
 Still to do:
-1. Each GitHub release's tarball is rebuilt from its rewritten tag, or the release goes: a
-   tarball built before the rewrite holds the old text.
+1. A release whose tarball predates the rewrite holds the old text, so each is rebuilt from
+   its rewritten tag or removed. To rebuild one, its release is deleted with the tag kept and
+   the tag pushed again, three or fewer per push, so the release workflow builds it and
+   updates `versions.txt`. Deleting a release needs a GitHub token or the web UI. Rebuilding
+   only each package's latest release leaves `update.sh --version` without older versions.
 2. GitHub purges cached views and old commits, which stay reachable by hash until then.
 3. The backup bundles in `.git/scrub/` go once the pushed refs are checked.
 
