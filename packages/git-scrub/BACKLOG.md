@@ -42,10 +42,11 @@ the labels in words. The other packages' tests do the same for session links, te
 addresses and the `getty` unit. So no label example is allowed in this repo, and every
 label stays on.
 
-The current tree passes stage 1 apart from 4 close-to-wording lines: the root
-`BACKLOG.md` lines 93-94, and repo-remote-control-server's `DESIGN.md` line 497 and its
-SessionStart hook line 49. `history --map` at stage 1 gives 35 values for `map.tsv` and 77
-lines for `lines.tsv`, 44 of them in the current tree.
+`git scrub tree` at stage 1 reports 47 findings in the current tree, all wording: 43 as
+wording and 4 as close to wording (the root `BACKLOG.md` lines 93-94, and
+repo-remote-control-server's `DESIGN.md` line 497 and its SessionStart hook line 49), on 44
+distinct lines. `history --map` at stage 1 gives 35 values for `map.tsv` and 77 lines for
+`lines.tsv`; the 44 of them in the current tree are the same 44 lines (item 44).
 
 Still to do, in order:
 1. `git scrub history --sweep`: 16,648 distinct lines in 817 blobs, about 42 batches to
@@ -85,10 +86,3 @@ rewrites. Without such a copy, this cannot be run on this machine.
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
 `shellcheck` is not installed on this machine, so D9 has not run.
-
-## 44. History flags lines the tree check passes — **OPEN** for C3.1, C7.3
-
-`git scrub history --map` lists 44 lines as wording or close to wording that are still in
-the current tree, and `git scrub tree` and `git scrub text` over the same files report only
-4 of them. Some of the 44 are quoted messages, others are install paths and usage lines.
-Which check is right for each, and why they differ, is not yet known.

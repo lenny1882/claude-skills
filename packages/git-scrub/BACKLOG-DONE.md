@@ -700,3 +700,16 @@ matching it, so with the name allowed the first-name label never fired. `state/a
 holds the first-name label (case-sensitive), the surname label and the export-path label.
 With them in place, `git scrub tree` in claude-skills reports the first-name label on the two
 lines that held it, and reports nothing for it with the name in `allow.txt`.
+
+## 44. History and tree flag the same lines — C3.1, C3.7, C7.3
+
+`git scrub history --map` and `git scrub tree` agree on the current tree. With 1.1.0 at
+`cd692db`, `tree` reports 47 findings (43 wording, 4 close to wording) on 44 distinct lines,
+and the 44 lines of `lines.tsv` still in the tree are exactly those lines.
+
+`git scrub text` over the same files reports only the 4 close-to-wording findings. That is
+C3.7: `text`, `staged` and `message` drop a run or clause match that a line of HEAD's
+tracked text already holds, since it was checked when it was committed. Over HEAD's own
+lines every run and clause match is held, so only the paraphrase matches remain. `tree`
+and `history` check that text itself and keep every match. No fix follows: the 44 lines
+are real wording findings and go to item 9's replacement review.
