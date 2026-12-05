@@ -755,3 +755,17 @@ replacements": the `#` row, `\t`, and `\\` with other backslashes kept.
 | rows starting with `#` skipped | the `#` row |
 | replacements read byte for byte | `\t`; `\\` and other backslashes |
 | `\t` decoded, `\\` not | `\\` and other backslashes |
+
+## 47. A push leaves out commits already on any remote branch — C2.1
+
+A branch moved onto commits another remote branch already holds, such as a release branch
+fast-forwarded to `main`, sends none of them, so the push checks none of them. A ref's new
+commits are `<tip> --not <remote sha> --remotes`, the same exclusion a new branch gets.
+
+Code: the `push` case in `skill/bin/git-scrub`.
+
+Tests: `test/e8-tests.sh`, "a push leaves out commits already on the remote".
+
+| Fault | Checks that fail |
+|---|---|
+| `--not <remote sha>` without `--remotes` | moving a branch onto commits another remote branch holds |

@@ -111,7 +111,8 @@ goes through. A branch deletion is not checked.*
   lines, message, author and committer. The tip's tree is read only as C2.4 says: every
   line in it came in through some commit, which was checked at commit time, at an earlier
   push, or as a new commit here. New commits are `<tip> --not
-  <remote sha>`, or `<tip> --not --remotes` for a new branch. A deleted ref is skipped.
+  <remote sha> --remotes`, or `<tip> --not --remotes` for a new branch, so a commit already
+  on any remote branch is not checked again. A deleted ref is skipped.
   `git scrub push [<tip> <rev-list args>]` runs the same by hand. Figures (E5) are
   checked at commit only: at push, HEAD already holds the figures being pushed.
 - **C2.4 A value already in the tree is refused at push.** A push is refused while the

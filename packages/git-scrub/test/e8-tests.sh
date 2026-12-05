@@ -36,6 +36,18 @@ git -C "$R" checkout -q main
 [ "$rc" = 0 ] && ok "a branch deletion is not checked" || no "a branch deletion is not checked" "exit $rc: $(cat "$TMP/p.out")"
 git -C "$R" branch -q -D throwaway
 
+echo "a push leaves out commits already on the remote (C2.1)"
+R=$TMP/e8r; cfg=$(new_repo "$R" "$settings_id"); SRC5=$TMP/e8r-remote.git; rm -rf "$SRC5"; git init -q --bare "$SRC5"
+git -C "$R" remote add origin "$SRC5"; (cd "$R" && "$GS" enable) >/dev/null
+git -C "$R" branch -q rel; (cd "$R" && git push -q origin main rel) >/dev/null 2>&1
+printf 'A clean line.\n' > "$R/r.md"; git -C "$R" add r.md
+(cd "$R" && GIT_AUTHOR_EMAIL=someone@''example.com git commit -q --no-verify -m "Add r")
+(cd "$R" && git push -q --no-verify origin main) >/dev/null 2>&1
+git -C "$R" fetch -q . main:rel
+(cd "$R" && git push -q origin rel) > "$TMP/r5.out" 2>&1; rc=$?
+[ "$rc" = 0 ] && ok "C2.1: moving a branch onto commits another remote branch already holds checks none of them again" \
+  || no "C2.1: commits already on the remote are left out" "exit $rc: $(cat "$TMP/r5.out")"
+
 echo "a value already in the tree (C2.4)"
 R=$TMP/e8t; cfg=$(new_repo "$R" 'public=0'); SRC4=$TMP/e8t-remote.git; rm -rf "$SRC4"; git init -q --bare "$SRC4"
 git -C "$R" remote add origin "$SRC4"; (cd "$R" && "$GS" enable) >/dev/null

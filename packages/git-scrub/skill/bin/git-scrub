@@ -896,7 +896,7 @@ case $sub in
            if [ $# -gt 0 ]; then printf '%s\t%s\n' "$1" "${*:2}" > "$work/refs"
            else
              z=0000000000000000000000000000000000000000
-             gawk -v z="$z" '$2 != z { print $2 "\t" ($4 == z ? "--not --remotes" : "--not " $4) }' > "$work/refs"
+             gawk -v z="$z" '$2 != z { print $2 "\t" ($4 == z ? "--not --remotes" : "--not " $4 " --remotes") }' > "$work/refs"
            fi
            push_check ;;
   history) cfg=$(config_dir) || exit 2; prepare; history_lines > "$work/lines"; scan history "$work/lines"; history_identities
