@@ -804,3 +804,26 @@ Tests: `test/e8-tests.sh`, "a push leaves out commits already on the remote".
 | Fault | Checks that fail |
 |---|---|
 | `--not <remote sha>` without `--remotes` | moving a branch onto commits another remote branch holds |
+
+## 49. A commit hook does not wait on a `claude` that cannot reach the API — C8.9, E10
+
+A commit makes one model sweep: `pre-commit` runs stage 1 and the wording checks on the
+staged lines, and `commit-msg` sweeps the staged lines and the message together. Before
+calling `claude`, the hook sends one request to `ANTHROPIC_BASE_URL`, else
+`https://api.anthropic.com`, with a 5-second limit. Any HTTP answer counts; with none, the
+sweep is left to the push at once, the commit says so and is not marked as passed.
+`GIT_SCRUB_API_URL` replaces the address, for tests with no network.
+
+Code: `api_up()`, `sweep()` and the `staged`, `message`, `hook-pre-commit` and
+`hook-commit-msg` cases in `skill/bin/git-scrub`.
+
+Tests: `test/sweep-tests.sh`, "C8.9: with the API not answering and claude hanging, a
+clean commit calls no claude, finishes in under 5 s, says the sweep did not run and is not
+passed", "C8.9: a commit makes one sweep, of its staged lines and its message together,
+and is passed", "C8.9: a sweep finding in a staged line refuses the commit at commit-msg".
+
+| Fault | Checks that fail |
+|---|---|
+| the API check always passes | "an API that does not answer skips the sweep at once" |
+| `pre-commit` still sweeps | "one sweep per commit" |
+| `commit-msg` sweeps the message alone | "one sweep per commit" |

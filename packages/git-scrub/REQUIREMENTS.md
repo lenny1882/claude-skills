@@ -495,12 +495,19 @@ commit the push sends is checked again.*
   are kept in the repo's `.git/scrub/`; the config folder is only read. From a commit hook,
   a model sweep whose `claude` cannot run (no network to the API) is left to `git scrub
   sweep` or the push: the other checks still run and refuse as before, the commit is made
-  with a line saying the sweep did not run, and it is not marked as passed.
+  with a line saying the sweep did not run, and it is not marked as passed. A commit makes
+  one model sweep, in `commit-msg`, over its staged lines and its message together. Before
+  calling `claude`, the hook sends one request to the API (`ANTHROPIC_BASE_URL`, else
+  `https://api.anthropic.com`) with a 5-second limit; when nothing answers, the sweep is
+  left to the push at once, with no `claude` call.
   *Acceptance: with the config folder read-only, a clean commit is made, logged and listed
   as passed in `.git/scrub/`, and a commit adding a value is refused; with `claude`
   failing, a clean commit is made, says the sweep did not run, and is not on the passed
   list, a commit adding a value is refused, the push refuses while `claude` fails and
-  passes once it answers; with `core.hooksPath` set only in the environment, `enable`
+  passes once it answers; with the API not answering and `claude` hanging, a clean commit
+  calls no `claude`, finishes in under 5 seconds, says the sweep did not run and is not
+  passed; with `claude` answering, a commit calls it once, with its staged lines and its
+  message, and a finding in a staged line refuses the commit; with `core.hooksPath` set only in the environment, `enable`
   writes its hooks in the repo's own `.git/hooks`, no hook names the environment's folder,
   and the end-of-reply check still runs.*
 - **C8.10 The model sweep outside git's hooks.** `git scrub sweep [TIP ARGS]` runs stage 1

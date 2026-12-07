@@ -28,16 +28,21 @@ else
 fi
 
 # Every other test gets a fake claude that answers CLEAN, so no test spends usage
-# unless it says so in its label. FAKE_CLAUDE_ANSWER and FAKE_CLAUDE_RC change its answer;
+# unless it says so in its label. FAKE_CLAUDE_ANSWER and FAKE_CLAUDE_RC change its answer,
+# FAKE_CLAUDE_SLEEP holds it back that many seconds;
 # it keeps the last prompt it was sent, for the tests to read.
 mkdir -p "$TMP/fakebin"
 cat > "$TMP/fakebin/claude" <<'FAKE'
 #!/bin/sh
 cat > "$FAKE_CLAUDE_DIR/prompt.$$"; mv "$FAKE_CLAUDE_DIR/prompt.$$" "$FAKE_CLAUDE_DIR/last-prompt"
 echo x >> "$FAKE_CLAUDE_DIR/calls"
+[ -n "${FAKE_CLAUDE_SLEEP:-}" ] && sleep "$FAKE_CLAUDE_SLEEP"
 printf '%b\n' "${FAKE_CLAUDE_ANSWER:-CLEAN}"; exit "${FAKE_CLAUDE_RC:-0}"
 FAKE
 chmod 755 "$TMP/fakebin/claude"; export FAKE_CLAUDE_DIR=$TMP; export PATH="$TMP/fakebin:$PATH"
+# The commit hooks' API check (C8.9) passes with no network; a test sets an address that
+# refuses to make it fail.
+export GIT_SCRUB_API_URL=file:///dev/null
 
 . "$REPO/test/stage1-tests.sh"
 . "$REPO/test/e9-tests.sh"

@@ -96,6 +96,24 @@ printf 'Ask Varga.\n' > "$R/v.md"; git -C "$R" add v.md
 (cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' git commit -qm "Add v") >/dev/null 2>&1; rc=$?
 [ "$rc" = 1 ] && [ "$(git -C "$R" rev-parse HEAD)" = "$c" ] && ok "C8.9: with claude unreachable, a commit adding a value is still refused" || no "C8.9: values refused without the sweep" "exit $rc"
 git -C "$R" reset -q; rm -f "$R/v.md"
+printf 'The parser keeps one cache per run.\n' > "$R/u.md"; git -C "$R" add u.md; rm -f "$TMP/calls"; t0=$(date +%s%N)
+(cd "$R" && GIT_SCRUB_API_URL=http://127.0.0.1:9 FAKE_CLAUDE_SLEEP=60 git commit -qm "Add u") > "$TMP/sw9u.out" 2>&1; rc=$?
+ms=$(( ($(date +%s%N) - t0) / 1000000 )); c=$(git -C "$R" rev-parse HEAD)
+[ "$rc" = 0 ] && [ "$(git -C "$R" log -1 --format=%s)" = "Add u" ] && [ ! -e "$TMP/calls" ] && [ "$ms" -lt 5000 ] \
+  && [ "$(/usr/bin/grep -c 'model sweep did not run' "$TMP/sw9u.out")" = 1 ] && ! /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" 2>/dev/null \
+  && ok "C8.9: with the API not answering and claude hanging, a clean commit calls no claude, finishes in under 5 s, says the sweep did not run and is not passed" \
+  || no "C8.9: an API that does not answer skips the sweep at once" "exit $rc in $ms ms, claude calls $(wc -l < "$TMP/calls" 2>/dev/null): $(cat "$TMP/sw9u.out")"
+printf 'The parser keeps one index per run.\n' > "$R/w.md"; git -C "$R" add w.md; rm -f "$TMP/calls" "$TMP/last-prompt"
+(cd "$R" && git commit -qm "Add the index note") >/dev/null 2>&1; rc=$?; c=$(git -C "$R" rev-parse HEAD)
+[ "$rc" = 0 ] && [ "$(wc -l < "$TMP/calls")" = 1 ] && /usr/bin/grep -q 'one index per run' "$TMP/last-prompt" && /usr/bin/grep -q 'Add the index note' "$TMP/last-prompt" \
+  && /usr/bin/grep -q "^$c	" "$R/.git/scrub/passed" \
+  && ok "C8.9: a commit makes one sweep, of its staged lines and its message together, and is passed" \
+  || no "C8.9: one sweep per commit" "exit $rc, claude calls $(wc -l < "$TMP/calls" 2>/dev/null)"
+printf 'The parser keeps one log per run.\n' > "$R/y.md"; git -C "$R" add y.md; c=$(git -C "$R" rev-parse HEAD)
+(cd "$R" && FAKE_CLAUDE_ANSWER='FINDING\ty.md:1\tNarrative\ta story' git commit -qm "Add y") > "$TMP/sw9y.out" 2>&1; rc=$?
+[ "$rc" = 1 ] && [ "$(git -C "$R" rev-parse HEAD)" = "$c" ] && /usr/bin/grep -q 'y.md:1' "$TMP/sw9y.out" \
+  && ok "C8.9: a sweep finding in a staged line refuses the commit at commit-msg" || no "C8.9: staged lines swept at commit-msg" "exit $rc: $(cat "$TMP/sw9y.out")"
+git -C "$R" reset -q; rm -f "$R/y.md"
 
 echo "hooks that cannot write the repo, as under a remote workstation's git-hook sandbox, and git scrub sweep (C8.9, C8.10)"
 # A remote workstation runs a git hook with every file read-only and no network. A read-only .git

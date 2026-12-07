@@ -115,21 +115,6 @@ Needed:
 - Step 2 reads an index of what each session produced, built once and extended as
   transcripts grow, not every transcript on every check.
 
-## 49. A commit hook does not wait on a `claude` that cannot reach the API — **OPEN** for C8.9, E10
-
-`staged` (pre-commit) and `message` (commit-msg) each call `sweep` when stage 1 and
-wording find nothing, so a commit calls `claude -p` twice. Where `claude` cannot reach the
-API, as in Claude Code's Bash sandbox with the repo writable, each call exits non-zero
-after about 3 minutes, inside its 600 s `timeout`, and only then does the hook take C8.9's
-path: the sweep is left to the push and the commit is not recorded as passed.
-
-Needed:
-- One reachability check per commit, before any `claude` call, with a short timeout; when
-  it fails, both hooks take C8.9's path at once.
-- A commit calls `claude` at most once.
-- A test with a fake `claude` that hangs: the commit finishes within E10's budget and is
-  not recorded as passed.
-
 ## 50. The commit hooks do not repeat the end-of-reply check — **OPEN** for E10, C8.6
 
 The end-of-reply check (E12) checks each line Claude writes with Edit or Write and keeps

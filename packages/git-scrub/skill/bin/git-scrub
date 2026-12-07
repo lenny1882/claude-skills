@@ -475,6 +475,11 @@ scan() { # MODE LINES
 # E4: the model sweep over LINES that passed stage 1. Batches of 400, the prompt on stdin
 # (C4.1), an unusable answer blocking with exit 2 while the other batches still run (C4.2).
 sweep_failed=0; sweep_deferred=0; sweep_skipped=0
+# C8.9: whether the API answers at all, one request with a 5 s limit; any HTTP answer
+# counts. GIT_SCRUB_API_URL replaces the address, for tests run with no network.
+api_up() {
+  curl -s -o /dev/null --max-time 5 "${GIT_SCRUB_API_URL:-${ANTHROPIC_BASE_URL:-https://api.anthropic.com}}" 2>/dev/null
+}
 sweep() { # LINES
   local lines=$1 cats public n i first last prompt out rc said
   [ -s "$lines" ] || return 0
@@ -484,6 +489,11 @@ sweep() { # LINES
   public=$(setting public 0)
   cats=$( { [ "$public" = 1 ] && cat "$LIB/public-categories.md"; both categories.md; } 2>/dev/null )
   [ -n "$cats" ] || return 0
+  # C8.9: from a commit hook, an API that does not answer leaves the sweep to the push at
+  # once, with no claude call.
+  if [ -n "${GIT_SCRUB_HOOK:-}" ] && ! api_up; then
+    echo "$(date -u +%FT%TZ) stage 2 left to the push: the API did not answer" | logline; sweep_deferred=1; return 0
+  fi
   # Every prompt, for the owner's wording in the sweep's own prompt; read only when the
   # sweep runs.
   [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"
@@ -918,11 +928,17 @@ post_commit() {
 work=$(mktemp -d) || die "no temp directory"
 trap 'rm -rf "$work"' EXIT
 case $sub in
+  # C8.9: in a commit, pre-commit leaves the sweep to commit-msg, which sweeps the staged
+  # lines and the message together, so a commit makes one sweep.
   staged)  cfg=$(config_dir) || exit 2; prepare; staged_lines > "$work/lines"; scan staged "$work/lines"
-           [ -s "$work/found" ] || sweep "$work/lines"; report staged ;;
+           [ -s "$work/found" ] || [ "${GIT_SCRUB_HOOK:-}" = pre-commit ] || sweep "$work/lines"; report staged ;;
   message) [ -f "${1:-}" ] || die "usage: git scrub message FILE"
            cfg=$(config_dir) || exit 2; prepare; message_lines "$1" > "$work/lines"; scan message "$work/lines"
-           [ -s "$work/found" ] || sweep "$work/lines"; report message ;;
+           if [ ! -s "$work/found" ]; then
+             if [ "${GIT_SCRUB_HOOK:-}" = commit-msg ]; then { staged_lines; cat "$work/lines"; } > "$work/both"; sweep "$work/both"
+             else sweep "$work/lines"; fi
+           fi
+           report message ;;
   text)    cfg=$(config_dir) || exit 2; prepare; cat > "$work/lines"; scan text "$work/lines"; report text ;;
   tree)    cfg=$(config_dir) || exit 2; prepare; c=$(git rev-parse --verify "${1:-HEAD}^{commit}") || die "no commit ${1:-HEAD}"
            tree_lines "$c" > "$work/lines"; scan tree "$work/lines"; report tree ;;
@@ -942,13 +958,14 @@ case $sub in
            report history ;;
   rewrite) cfg=$(config_dir) || exit 2; rewrite ;;
   hook-pre-commit)
-           # Exit 3: passed, but the sweep left to the push (C8.9), so no passed mark.
-           if [ "$LOCKED" = 1 ]; then GIT_SCRUB_HOOK=1 "$self" staged; rc=$?; [ "$rc" = 3 ] && exit 0; exit $rc; fi
-           p=$(mark); rm -f "$p"; GIT_SCRUB_HOOK=1 "$self" staged; rc=$?
+           # The sweep is commit-msg's (C8.9). Exit 3: passed, but the sweep left to the push,
+           # so no passed mark.
+           if [ "$LOCKED" = 1 ]; then GIT_SCRUB_HOOK=pre-commit "$self" staged; rc=$?; [ "$rc" = 3 ] && exit 0; exit $rc; fi
+           p=$(mark); rm -f "$p"; GIT_SCRUB_HOOK=pre-commit "$self" staged; rc=$?
            [ "$rc" = 3 ] && exit 0; [ "$rc" = 0 ] || exit $rc
            cfg=$(config_dir) || exit 2; printf '%s\t-\t%s\n' "$(git write-tree)" "$(config_hash)" > "$p" ;;
   hook-commit-msg)
-           GIT_SCRUB_HOOK=1 "$self" message "${1:-}"; rc=$?
+           GIT_SCRUB_HOOK=commit-msg "$self" message "${1:-}"; rc=$?
            [ "$LOCKED" = 1 ] && { [ "$rc" = 3 ] && exit 0; exit $rc; }
            [ "$rc" = 3 ] && { rm -f "$(mark)"; exit 0; }; [ "$rc" = 0 ] || exit $rc
            p=$(mark); [ -f "$p" ] && gawk -F'\t' -v OFS='\t' '{ $2 = "ok"; print }' "$p" > "$p.new" && mv "$p.new" "$p" ;;
