@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Rewrite tests (E7, C7.1 to C7.5, and E8's after-a-rewrite case). Sourced by
 # run-tests.sh after stage1-tests.sh, whose new_repo and paths it uses.
 

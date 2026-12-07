@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Model sweep tests (E4, C4.1 to C4.4). Sourced by run-tests.sh after stage1-tests.sh,
 # whose new_repo and paths it uses. Most use the fake claude; the ones labelled
 # "(real claude)" call the real one, with the real HOME for its login.
@@ -28,7 +29,7 @@ printf 'public=1\n' > "$cfg/settings"
 [ "$rc" = 2 ] && ok "X1 (C4.2): a claude that exits 1 blocks with exit 2" || no "X1: a failing claude exits 2" "exit $rc"
 # C4.1: each batch is shown the typed clauses sharing words with its own lines. Batch 1 is
 # 400 lines of parser notes, batch 2 one line about a kestrel; the fake keeps batch 2's.
-R2=$TMP/sw2; cfg2=$(new_repo "$R2" $'public=1\nwording=1'); mkdir -p "$R2/cases"
+R2=$TMP/sw2; new_repo "$R2" $'public=1\nwording=1' >/dev/null; mkdir -p "$R2/cases"
 { seq 1 400 | gawk '{ print "Line " $1 " of the parser notes." }'; echo 'The kestrel watches the granary roof.'; } > "$R2/cases/b.md"
 for t in 'the kestrel circles the granary at dusk' 'the parser notes list every line'; do
   jq -nc --arg t "$t" '{display: $t, pastedContents: {}, project: "/work/proj-a", sessionId: "s-z", timestamp: 1767600100000}' >> "$CLAUDE_DIR/history.jsonl"
@@ -159,3 +160,10 @@ out=$(printf '{"session_id":"s10","cwd":"%s","hook_event_name":"Stop","stop_hook
 jq -e '.decision == "block"' >/dev/null 2>&1 <<< "$out" && /usr/bin/grep -q 'git scrub sweep' <<< "$(jq -r .reason <<< "$out")" \
   && ! /usr/bin/grep -q "^$c3	" "$R/.git/scrub/passed" 2>/dev/null \
   && ok "C8.10: a commit the end-of-reply sweep refuses is reported to Claude and not recorded" || no "C8.10: the end-of-reply sweep reports a finding" "$out"
+git -C "$R" reset -q --hard "$c2"
+printf 'One line.\n' > "$R/p.md"; printf 'First line.\nThe second line tells a story.\n' > "$R/q.md"
+git -C "$R" add p.md q.md; git -C "$R" commit -qm "Add p and q" --no-verify; c4=$(git -C "$R" rev-parse HEAD)
+out=$(printf '{"session_id":"s10","cwd":"%s","hook_event_name":"Stop","stop_hook_active":false}' "$R" \
+  | FAKE_CLAUDE_ANSWER="FINDING\t${c4:0:12} q.md:2\tNarrative\ta story" "$GS" write-hook 2>/dev/null)
+/usr/bin/grep -qx -- "- ${c4:0:12} q.md:2  \[sweep: Narrative\]" <<< "$(jq -r .reason <<< "$out")" \
+  && ok "C8.10: the end-of-reply sweep names a finding's commit, file and line" || no "C8.10: the finding's file and line" "$out"

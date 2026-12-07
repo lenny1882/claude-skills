@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Wording tests (E3, C3) over the planted cases. Sourced by run-tests.sh after
 # stage1-tests.sh, whose new_repo, by_case, same_set and paths it uses.
 
@@ -16,7 +17,7 @@ git -C "$R" add cases
 (cd "$R" && "$GS" staged) 2> "$TMP/w.err" >/dev/null; rc=$?
 [ "$rc" = 1 ] && ok "staged exits 1 on wording" || no "staged exits 1 on wording" "exit $rc: $(head -3 "$TMP/w.err")"
 by_case < "$TMP/w.err" > "$TMP/wgot.tsv"
-while IFS=$'\t' read -r id req where text expect checker note; do
+while IFS=$'\t' read -r id req _ _ expect _ _; do
   got=$(gawk -F'\t' -v i="$id" '$1 == i { print $2 }' "$TMP/wgot.tsv"); got=${got:-pass}
   same_set "$got" "$expect" && ok "$id ($req): $expect" || no "$id ($req): $expect" "got: $got"
 done < <(wording_rows)

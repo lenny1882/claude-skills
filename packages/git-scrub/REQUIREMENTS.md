@@ -515,7 +515,7 @@ commit the push sends is checked again.*
   what a push would send) that is not on the passed list under the config's current hash,
   and when all of them are clean records each as passed; a finding records none and exits
   1. The end-of-reply check (C12.1) runs it in every enabled repo when such a commit
-  exists, and shows Claude any finding. A hook that cannot write the repo's git folder
+  exists, and shows Claude any finding with its commit, file and line. A hook that cannot write the repo's git folder
   writes nothing there and calls no `claude`: the commit hook runs stage 1 and the wording
   checks and refuses as before, and the push hook refuses each pushed commit not on the
   passed list with "run git scrub sweep, then push again". A workstation's git-hook sandbox
@@ -549,7 +549,8 @@ text. The value and description go to the terminal only.*
 *Acceptance, with a large prompt log and transcript
 directory, timed with the transcripts in the page cache: stage 1 on a 200-line staged diff with no wording hit, reading every input
 afresh, finishes in under 3 seconds; the same diff with hits, including C3.2's one lookup
-pass for all of them, in under 5. The write hook (E12) runs once per reply, as the same
+pass for all of them, in under 5; a staged diff of 100 or more lines of Markdown none of
+which is in HEAD yet, so every rule sees them as new, in under 5. The write hook (E12) runs once per reply, as the same
 check on the lines the reply changed, so these budgets are its own. The paraphrase rule
 (C3.3) is timed on its own and recorded. `git scrub tree` has no budget.*
 
@@ -611,6 +612,8 @@ not counted.
 
 ### E11. Both existing checkers are replaced with nothing lost
 
+Each replacement is made in its own repo.
+
 *Acceptance: D3 passes; the public repo's `.git/hooks/sanitise/` and its two hook files are
 replaced by git-scrub with its values, categories and allowlist moved to config; the private
 repo's push checker becomes a wrapper calling `git scrub push` and `git scrub private` that
@@ -668,6 +671,15 @@ finishes within E10's 3-second budget.*
   it stays.
 - **C12.4 Its state.** The last-seen diff per session is kept under the repo's git
   directory, mode 0600, and removed when the session ends.
+- **C12.5 The lines it passed.** Each line the check passes is kept, as its path and text,
+  in `.git/scrub/cleared`, mode 0600, under the hash of the config it passed under. The
+  file is rewritten at each check from the lines still in the working tree's diff, so it
+  holds no text the diff does not. `staged` does not check a line kept there under the
+  current config; the commit's model sweep still sweeps it.
+  *Acceptance: a line the end-of-reply check passed is not checked by `staged`, and the
+  line it reported is; the file is mode 0600 and holds no reported line; after the config
+  changes, `staged` checks the passed line again; a line changed in the working tree
+  leaves the file.*
 
 ---
 
@@ -723,4 +735,7 @@ finishes within E10's 3-second budget.*
   checkers gone, with a row in `INVENTORY.md`.
 - **D8 Documented.** README, SKILL.md and the claude-skills README row describe what
   shipped; every BACKLOG item is done or moved to a later version with a reason.
-- **D9 Lint.** `shellcheck` passes on every script.
+- **D9 Lint.** `shellcheck` passes on every script the package owns, with the checks
+  `.shellcheckrc` turns off for the forms the scripts use on purpose, each named there with
+  its reason. The files in `.kit/files` are claude-package-kit's copies and are checked in
+  that kit.

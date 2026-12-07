@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Push, tree, hooks and config lookup tests (E2, E6's tree, E8, C2, C6.2, C6.3, C8.3, C8.6,
 # C8.7). Sourced by run-tests.sh after stage1-tests.sh, whose new_repo and paths it uses.
 

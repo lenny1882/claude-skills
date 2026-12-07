@@ -1,0 +1,16 @@
+# D9: shellcheck over every script. Each check turned off here is a form these scripts
+# use on purpose:
+# SC2015  `test && ok ... || no ...`, where the middle command cannot fail.
+# SC1090  a file sourced from a path built at run time (the package, a test's temp dir).
+# SC2016  single-quoted text that another shell, awk or jq expands: hook bodies,
+#         settings.json commands, awk programs.
+# SC2088  a `~` kept literal in a command written to settings.json, for the shell that
+#         runs it to expand.
+# SC2191  `-v name=value` arguments to awk, held in an array.
+# SC2018, SC2019  `tr 'A-Z' 'a-z'` under LC_ALL=C, ASCII on purpose.
+# SC2013  `for x in $(...)` over words that hold no space (ids, numbers).
+# SC1004  a backslash and newline inside an awk program, which awk reads as a
+#         continuation.
+# SC2030, SC2031  variables set for one subshell only.
+# SC2012, SC2129, SC2143  style alternatives with the same result.
+disable=SC2015,SC1090,SC2016,SC2088,SC2191,SC2018,SC2019,SC2013,SC1004,SC2030,SC2031,SC2012,SC2129,SC2143

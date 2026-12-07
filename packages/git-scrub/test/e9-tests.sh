@@ -1,7 +1,8 @@
+# shellcheck shell=bash
 # A block tells me what and where (E9). Sourced by run-tests.sh after stage1-tests.sh.
 
 echo "findings output (E9)"
-R=$TMP/e9; cfg=$(new_repo "$R" 'public=0')
+R=$TMP/e9; new_repo "$R" 'public=0' >/dev/null
 seq 1 250 | gawk '{ print "Ask Varga about item " $1 "." }' > "$R/many.md"; git -C "$R" add many.md
 (cd "$R" && "$GS" staged) 2> "$TMP/e9.err" >/dev/null; rc=$?
 n=$(/usr/bin/grep -c '^  many.md:[0-9]*  \[real value\]  Varga$' "$TMP/e9.err")

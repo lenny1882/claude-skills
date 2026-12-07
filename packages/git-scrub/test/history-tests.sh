@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # history tests (E6, C6.1, C6.5). Sourced by run-tests.sh after stage1-tests.sh, whose
 # new_repo and paths it uses.
 

@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Uninstall keeps the config (C8.5, E8). Sourced by run-tests.sh; the installer tests
 # have already shown install.sh and uninstall.sh work into $CLAUDE_DIR.
 

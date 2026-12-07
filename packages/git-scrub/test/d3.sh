@@ -81,7 +81,7 @@ echo "part 1: the planted set"
 ) || true
 got() { gawk -F'\t' -v i="$2" '$1 == i { print $2 }' "$1" | paste -sd,; }
 same=0; intended=0
-while IFS=$'\t' read -r id req where text expect checker note; do
+while IFS=$'\t' read -r id req _ _ expect checker _; do
   [ "$checker" = - ] || [ "$expect" = sweep ] && continue
   g=$(set_of "$(got "$T/p-gs" "$id")"); c=$(set_of "$(got "$T/p-checker" "$id")")
   g=${g:-pass}; c=${c:-pass}
@@ -135,6 +135,7 @@ for mode in tree history; do
   og=$(comm -13 "$T/$mode-checker" "$T/$mode-gs" | /usr/bin/grep -v -E "	(close to )?($apart)" | wc -l)
   echo "  $mode: $m findings from both; outside the new wording rules, $oc only from the commit checker and $og only from git-scrub"
   for side in checker gs; do
+    # shellcheck disable=SC2046  # the option is one word
     comm -$([ $side = checker ] && echo 23 || echo 13) "$T/$mode-checker" "$T/$mode-gs" | cut -f2 | sort | uniq -c | sort -rn \
       | sed "s/^/      only $side: /"
   done

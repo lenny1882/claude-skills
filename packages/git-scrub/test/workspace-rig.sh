@@ -52,6 +52,7 @@ docker exec -u "$ME" "$BOX" bash -c 'command -v gawk >/dev/null && command -v jq
 
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/gs-rig/pkg" "$t/gs-rig/cases"
+# shellcheck disable=SC2046  # PAYLOAD lists paths with no spaces, one per word
 ( cd "$pkg" && tar -cf - $(cat PAYLOAD) ) | ( cd "$t/gs-rig/pkg" && tar -xf - )
 . "$here/cases/expand.sh"; expand_cases "$here/cases/sources" "$t/gs-rig/cases/sources"
 tar -C "$t" -cf "$t/gs-rig.tar" gs-rig

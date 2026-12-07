@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Write hook tests (E12, C12.1 to C12.4). Sourced by run-tests.sh after
 # wording-tests.sh, which put the planted prompt log and transcripts in $CLAUDE_DIR.
 
@@ -38,9 +39,25 @@ t0=$(date +%s%N); out=$(hook s2); t=$(( ($(date +%s%N) - t0) / 1000000 ))
 [ "$t" -lt 3000 ] && ok "a 200-line change is checked in ${t} ms, inside E10's 3 s" || no "200 lines within 3 s" "${t} ms"
 printf 'public=0\n' > "$cfg/settings"; printf 'Quillon Varga\n' > "$R/v.md"
 first=$(hook s3)
-best=99999; for i in 1 2 3 4 5; do t0=$(date +%s%N); out=$(hook s3); t=$(( ($(date +%s%N) - t0) / 1000000 )); [ "$t" -lt "$best" ] && best=$t; done
+best=99999; for _ in 1 2 3 4 5; do t0=$(date +%s%N); out=$(hook s3); t=$(( ($(date +%s%N) - t0) / 1000000 )); [ "$t" -lt "$best" ] && best=$t; done
 out="$first$out"
 [ -z "$out" ] && [ "$best" -lt 50 ] && ok "in a repo not marked public the hook says nothing, in ${best} ms" || no "not public: nothing within 50 ms" "${best} ms: $out"
 R=$TMP/wh2; rm -rf "$R"; git init -q "$R"; printf 'Quillon Varga\n' > "$R/v.md"
-first=$(hook s4); best=99999; for i in 1 2 3 4 5; do t0=$(date +%s%N); out=$(hook s4); rc=$?; t=$(( ($(date +%s%N) - t0) / 1000000 )); [ "$t" -lt "$best" ] && best=$t; done
+first=$(hook s4); best=99999; for _ in 1 2 3 4 5; do t0=$(date +%s%N); out=$(hook s4); rc=$?; t=$(( ($(date +%s%N) - t0) / 1000000 )); [ "$t" -lt "$best" ] && best=$t; done
 out="$first$out"; [ -z "$out" ] && [ "$rc" = 0 ] && [ "$best" -lt 50 ] && ok "in a repo not enabled the hook says nothing and exits 0, in ${best} ms" || no "not enabled: nothing within 50 ms" "${best} ms, exit $rc: $out"
+
+echo "the end-of-reply check's passed lines (C12.5)"
+R=$TMP/wh5; cfg=$(new_repo "$R" $'public=1'); (cd "$R" && "$GS" enable) >/dev/null; hook s5 >/dev/null
+printf 'The parser reads one line at a time.\n' > "$R/a.md"; printf 'Quillon Varga\n' > "$R/b.md"; hook s5 >/dev/null
+git -C "$R" add a.md b.md; (cd "$R" && "$GS" staged) >/dev/null 2>&1; rc=$?
+[ "$rc" = 1 ] && tail -1 "$R/.git/scrub/log" | /usr/bin/grep -q 'staged: 1 line(s), 1 finding(s)' \
+  && ok "C12.5: staged skips a line the end-of-reply check passed and still checks the one it reported" \
+  || no "C12.5: passed lines skipped at commit" "exit $rc: $(tail -1 "$R/.git/scrub/log")"
+[ "$(stat -c %a "$R/.git/scrub/cleared")" = 600 ] && ! /usr/bin/grep -q 'Quillon' "$R/.git/scrub/cleared" \
+  && ok "C12.5: the passed lines are kept under .git, mode 0600, without the reported line" || no "C12.5: the passed-lines file" "$(cat "$R/.git/scrub/cleared")"
+printf 'The parser reads two lines at a time.\n' > "$R/a.md"; git -C "$R" add a.md; hook s5 >/dev/null; hook s5 >/dev/null
+/usr/bin/grep -q 'reads two lines' "$R/.git/scrub/cleared" && ! /usr/bin/grep -q 'reads one line' "$R/.git/scrub/cleared" \
+  && ok "C12.5: a line no longer in the working tree's diff is dropped from the passed lines" || no "C12.5: the passed lines follow the diff" "$(cat "$R/.git/scrub/cleared")"
+printf 'kestrel\n' >> "$cfg/values.txt"; (cd "$R" && "$GS" staged) >/dev/null 2>&1
+tail -1 "$R/.git/scrub/log" | /usr/bin/grep -q 'staged: 2 line(s)' \
+  && ok "C12.5: after the config changes, staged checks the passed line again" || no "C12.5: a config change drops the passed lines" "$(tail -1 "$R/.git/scrub/log")"

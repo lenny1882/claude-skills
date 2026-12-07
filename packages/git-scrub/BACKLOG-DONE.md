@@ -357,7 +357,7 @@ command and is stopped by its task id.
 
 ## 24. `tree` speed, the parts built — E10
 
-The open part is item 24 in `BACKLOG.md`.
+The open part is item 48 in `BACKLOG.md`.
 
 - `skill/lib/labelfn.awk` writes `lmatch(i, s)` from the run's labels file, each label's
   ERE as a regex literal; `stage1.awk` calls it in `check()` and `redact()`.
@@ -422,7 +422,7 @@ its own lines".
 
 ## 25. Check speed: start from the lines being checked — E10, C6.4
 
-The open part is item 24 in `BACKLOG.md`. No cache (C3.4).
+The open part is item 48 in `BACKLOG.md`. No cache (C3.4).
 
 Code:
 - `skill/lib/prompt-keys.awk` and `prompts LINES`: the prompt log's display fields are
@@ -827,3 +827,69 @@ and is passed", "C8.9: a sweep finding in a staged line refuses the commit at co
 | the API check always passes | "an API that does not answer skips the sweep at once" |
 | `pre-commit` still sweeps | "one sweep per commit" |
 | `commit-msg` sweeps the message alone | "one sweep per commit" |
+
+## 41. `shellcheck` over every script — D9
+
+`shellcheck` passes on every script the package owns. `.shellcheckrc` turns off the checks
+for forms the scripts use on purpose, each named there with its reason, and each
+deliberate word split carries a directive with its reason. The files in `.kit/files` are
+claude-package-kit's copies and are linted in that kit.
+
+Code: `.shellcheckrc`. Tests: `test/lint-tests.sh`, "D9: shellcheck passes on every
+script".
+
+| Fault | Checks that fail |
+|---|---|
+| an unused local variable in `skill/bin/git-scrub` | "D9: shellcheck passes on every script" |
+
+## 48. The wording check on prose — E10, C3.2, C3.3, C3.4
+
+E10 times a staged diff of 100 or more lines of Markdown that HEAD does not hold yet, so
+every rule, the paraphrase included, sees each line as new; it is within the 5-second
+budget. At commit, `staged` skips lines the end-of-reply check passed (C12.5). C3.2's step 2
+searches every transcript and keeps no index of them (C3.4).
+
+Code: `test/measure-e10.sh`, measurement 5.
+
+Slower than reading every line, for the same lines found:
+- searching the prompt log by two rare words, a second grep for any second-rarest word, or
+  a per-line word test before `prompt-keys.awk`'s filter: each keeps the same lines;
+- reading only HEAD's lines that hold a wanted word: most lines hold one, and a
+  case-insensitive `git grep` for 400 words is slower than reading every line.
+
+## 50. The commit hooks do not repeat the end-of-reply check — C12.5, E10, C8.6
+
+The end-of-reply check keeps each line it passes, as its path and text, in
+`.git/scrub/cleared`, mode 0600, under the config's hash, rewritten at each check from the
+lines still in the working tree's diff. `staged` does not check a line kept there under the
+current config; the commit's model sweep still sweeps it. The end-of-reply check reads
+lines written through Bash too, as it diffs the working tree (C12.1).
+
+Code: `cleared_update()`, `uncleared()`, `write_hook()` and the `staged` case in
+`skill/bin/git-scrub`.
+
+Tests: `test/write-hook-tests.sh`, "C12.5: staged skips a line the end-of-reply check
+passed and still checks the one it reported", "C12.5: the passed lines are kept under
+.git, mode 0600, without the reported line", "C12.5: a line no longer in the working
+tree's diff is dropped from the passed lines", "C12.5: after the config changes, staged
+checks the passed line again".
+
+| Fault | Checks that fail |
+|---|---|
+| `staged` checks every line | "passed lines skipped at commit" |
+| a reported line kept as passed | "passed lines skipped at commit", "the passed-lines file" |
+| the config hash not compared | "a config change drops the passed lines" |
+| lines kept after they leave the diff | "the passed lines follow the diff" |
+
+## 51. A sweep finding at the end of a reply names its file and line — C8.10, E9
+
+The end-of-reply hook's reason gives each sweep finding's commit, file and line, as `git
+scrub sweep` locates it.
+
+Code: `write_hook()` in `skill/bin/git-scrub`. Tests: `test/sweep-tests.sh`, "C8.10: the
+end-of-reply sweep names a finding's commit, file and line".
+
+| Fault | Checks that fail |
+|---|---|
+| the reason keeps only the commit | "the finding's file and line" |
+

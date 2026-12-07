@@ -9,7 +9,10 @@ set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-REAL_HOME=$HOME; REAL_CLAUDE=${GIT_SCRUB_TEST_CLAUDE-$(command -v claude || true)}   # for E4's live sweep checks only; empty skips them as a FAIL
+# shellcheck disable=SC2034  # read by sweep-tests.sh, which this file sources
+REAL_HOME=$HOME
+# shellcheck disable=SC2034  # read by sweep-tests.sh, which this file sources
+REAL_CLAUDE=${GIT_SCRUB_TEST_CLAUDE-$(command -v claude || true)}   # for E4's live sweep checks only; empty skips them as a FAIL
 export HOME="$TMP/home"; mkdir -p "$HOME"
 export CLAUDE_DIR="$TMP/claude"; mkdir -p "$CLAUDE_DIR"
 export KIT_SKIP_MACHINE_HOOKS=1   # pre_install and post_install change the real machine, not $HOME
@@ -55,6 +58,7 @@ export GIT_SCRUB_API_URL=file:///dev/null
 . "$REPO/test/sweep-tests.sh"
 . "$REPO/test/uninstall-tests.sh"
 . "$REPO/test/private-tests.sh"
+. "$REPO/test/lint-tests.sh"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

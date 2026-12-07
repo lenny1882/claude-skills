@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Lists every repo shares (C8.8): the state/all/ folder, read before each repo's own.
 # Sourced by run-tests.sh after e8-tests.sh, whose new_repo and paths it uses. Removes
 # state/all/ when done, so the later tests see no shared lists.

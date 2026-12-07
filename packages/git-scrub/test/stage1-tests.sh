@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Stage 1 tests (E1, C1, E5, C7.5) over the planted-case set. Sourced by run-tests.sh,
 # which sets REPO, TMP, HOME, CLAUDE_DIR and the ok/no counters.
 
@@ -47,7 +48,7 @@ git -C "$R" add cases
 (cd "$R" && "$GS" staged) 2> "$TMP/staged.err" >/dev/null; rc=$?
 [ "$rc" = 1 ] && ok "staged exits 1 on findings" || no "staged exits 1 on findings" "exit $rc"
 by_case < "$TMP/staged.err" > "$TMP/got.tsv"
-while IFS=$'\t' read -r id req where text expect checker note; do
+while IFS=$'\t' read -r id req _ text expect _ _; do
   got=$(gawk -F'\t' -v i="$id" '$1 == i { print $2 }' "$TMP/got.tsv"); got=${got:-pass}
   same_set "$got" "$expect" && ok "$id ($req): $expect" || no "$id ($req): $expect" "got: $got"
 done < <(stage1_rows)

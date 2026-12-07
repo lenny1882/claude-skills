@@ -7,6 +7,7 @@
 #   2. the same diff with one 6-word run quoted from a real prompt (budget 5 s)
 #   3. the write hook on the same 200 lines, at the end of a reply (budget 3 s), ten calls
 #   4. the commit check over the repo's last 30 commits' added lines, the median
+#   5. stage 1 and wording on a staged diff of 100 or more lines of Markdown (budget 5 s)
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 GS="$here/../skill/bin/git-scrub"
@@ -56,4 +57,13 @@ for c in $(git -C "$R" rev-list -30 HEAD); do
   t0=$(date +%s%N); (cd "$R" && "$GS" text < "$T/added") >/dev/null 2>&1; times+=("$(ms "$t0")")
 done
 echo "4. commit check, last 30 commits: median $(printf '%s\n' "${times[@]}" | sort -n | sed -n 15p) ms, range $(printf '%s\n' "${times[@]}" | sort -n | sed -n '1p;$p' | paste -sd-) ms"
+# Prose: the newest commit adding 100 or more lines of Markdown, its .md changes staged on
+# its parent, so none of them is in HEAD yet (C3.7) and every rule, paraphrase included,
+# sees them as new.
+for c in $(git -C "$R" rev-list -200 HEAD); do
+  n=$(git -C "$R" diff --numstat "$c~1" "$c" -- '*.md' 2>/dev/null | gawk '{ n += $1 } END { print n + 0 }')
+  [ "$n" -ge 100 ] && break
+done
+git -C "$R" checkout -q "$c~1" && git -C "$R" diff "$c~1" "$c" -- '*.md' | git -C "$R" apply --cached
+for i in 1 2 3; do t0=$(date +%s%N); (cd "$R" && "$GS" staged) >/dev/null 2>&1; echo "5. $n lines of Markdown from $(git -C "$R" rev-parse --short "$c"): $(ms "$t0") ms, $(findings)"; done
 echo "measure-e10: done"

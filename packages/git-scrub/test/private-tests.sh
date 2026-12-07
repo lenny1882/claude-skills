@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Visibility check tests (C2.3). Sourced by run-tests.sh. A fake curl on PATH answers
 # with FAKE_CURL_CODE and keeps the URL and arguments it was given.
 
