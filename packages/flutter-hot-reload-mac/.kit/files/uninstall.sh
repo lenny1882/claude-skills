@@ -5,6 +5,7 @@
 #   ./uninstall.sh --yes           no prompts
 #   ./uninstall.sh --keep-settings leave settings.json alone
 #   ./uninstall.sh --keep-state    keep the package's state for a later reinstall
+#   ./uninstall.sh --keep-folder   a mod: leave this directory in place
 
 set -euo pipefail
 
@@ -14,13 +15,14 @@ SETTINGS="$CLAUDE_DIR/settings.json"
 LIB_DIR="$HOME/.local/share/flutter-hot-reload-mac"
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}/flutter-hot-reload-mac"
 
-ASSUME_YES=0; KEEP_SETTINGS=0; KEEP_STATE=0
+ASSUME_YES=0; KEEP_SETTINGS=0; KEEP_STATE=0; KEEP_FOLDER=0
 for a in "$@"; do
   case "$a" in
     --yes|-y)        ASSUME_YES=1 ;;
     --keep-settings) KEEP_SETTINGS=1 ;;
     --keep-state)    KEEP_STATE=1 ;;
-    -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --keep-folder)   KEEP_FOLDER=1 ;;
+    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 2 ;;
   esac
 done
@@ -34,8 +36,8 @@ confirm() {
   case "$reply" in [Nn]*) return 1 ;; *) return 0 ;; esac
 }
 
-FILES=(); DIRS=(); STATE_DIRS=()
-# shellcheck source=manifest.sh
+FILES=(); DIRS=(); STATE_DIRS=(); MOD=""
+# shellcheck source=/dev/null  # manifest.sh, linted on its own
 . "$REPO/manifest.sh"
 
 # A package's state: state/ inside a skill's installed directory, and
@@ -47,7 +49,7 @@ PKG_STATE="$CLAUDE_DIR/$PKG"
 # Claude Code's own directories, and other tools', under ~/.claude. A package
 # with one of these names would have its state at that path, and removing it
 # would take their data with it. new-package.sh refuses these names; this is
-# the backstop for a package created without that check.
+# the backstop for a package named before it did.
 RESERVED=" agents auth-recipes backups bin bridge-spawn cache commands daemon
   debug dev-mods downloads feedback file-history hooks ide jobs local logs
   memory output-styles paste-cache plugins projects reference rules routines
@@ -65,6 +67,27 @@ if declare -F pre_uninstall >/dev/null; then
   if [ "${KIT_SKIP_MACHINE_HOOKS:-0}" = 1 ]; then ok "pre_uninstall skipped (KIT_SKIP_MACHINE_HOOKS=1)"
   elif pre_uninstall; then ok "pre_uninstall"
   else echo "pre_uninstall failed — nothing removed." >&2; exit 1; fi
+fi
+
+# A mod comes out of Claude Code's plugin system first: the plugin, then the
+# marketplace this directory was added as. Either being gone already is fine.
+if [ -n "$MOD" ]; then
+  step "Unregistering the plugin from Claude Code"
+  if ! command -v claude >/dev/null 2>&1; then
+    warn "claude is not on PATH — run: claude plugin uninstall $MOD@$MARKETPLACE && claude plugin marketplace remove $MARKETPLACE"
+  else
+    [ "$CLAUDE_DIR" = "$HOME/.claude" ] || export CLAUDE_CONFIG_DIR="$CLAUDE_DIR"
+    if claude plugin list --json 2>/dev/null | jq -e --arg id "$MOD@$MARKETPLACE" 'any(.[]; .id == $id)' >/dev/null; then
+      if claude plugin uninstall "$MOD@$MARKETPLACE" --scope user >/dev/null 2>&1; then ok "uninstalled $MOD@$MARKETPLACE"
+      else warn "claude plugin uninstall $MOD@$MARKETPLACE failed"; fi
+    else ok "$MOD@$MARKETPLACE not installed"; fi
+    if claude plugin marketplace list --json 2>/dev/null | jq -e --arg m "$MARKETPLACE" 'any(.[]; .name == $m)' >/dev/null; then
+      if claude plugin marketplace remove "$MARKETPLACE" >/dev/null 2>&1; then ok "removed marketplace $MARKETPLACE"
+      else warn "claude plugin marketplace remove $MARKETPLACE failed"; fi
+    else ok "no marketplace $MARKETPLACE"; fi
+  fi
+  rm -f "$REPO/.claude-plugin/marketplace.json"
+  rmdir "$REPO/.claude-plugin" 2>/dev/null || true
 fi
 
 step "Removing files"
@@ -110,6 +133,7 @@ elif confirm "  Remove this package's hook entries?"; then
     } | sort -u | jq -R . | jq -s .
   )
   tmp=$(mktemp)
+  # shellcheck disable=SC2088  # a literal ~, as install.sh wrote it into settings.json
   jq --argjson owns "$owns_json" --arg notice "~/.local/share/$PKG/update-check.sh session-start" '
     def ours: (.command // "") as $c
       | $c == $notice
@@ -142,6 +166,15 @@ if declare -F post_uninstall >/dev/null; then
     printf '\n%s\n' "Finished with problems — see the warning above."
     exit 1
   fi
+fi
+
+# A mod's installed copy is this directory, unpacked from its release. A git
+# checkout is never removed: it is someone's working copy, not an install.
+if [ -n "$MOD" ]; then
+  step "This directory"
+  if [ "$KEEP_FOLDER" -eq 1 ]; then ok "left in place (--keep-folder)"
+  elif [ -e "$REPO/.git" ]; then ok "left in place: $REPO is a git checkout"
+  else rm -rf "$REPO"; ok "removed $REPO"; fi
 fi
 
 printf '\n%s\n' "Done."

@@ -1,3 +1,11 @@
+# A skill's state, kept in its installed directory. With install.sh --link that
+# directory is skill/ in this checkout. The pattern matches at any depth, so it
+# covers packages/<name>/skill/state/ in a monorepo too.
+**/skill/state/
+
+# update.sh's record of the files the installed release unpacked here.
+.release-files
+
 # Editor and OS noise
 *.bak
 *.bak-*
@@ -10,5 +18,6 @@
 !.claude/skills/
 .mcp.json
 
-# Added by claude-package-kit upgrade-package.sh
-**/skill/state/
+# A mod's install.sh writes this, naming plugin/ as the marketplace's one
+# plugin; it is made per install, never committed.
+**/.claude-plugin/marketplace.json

@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2034  # read by the installer, which sources this file
 # What this package installs. Sourced by install.sh and uninstall.sh.
 #
 # Three skills and one hook. skill/ is mate itself; aliases/bruv and
