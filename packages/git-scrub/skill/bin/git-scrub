@@ -193,9 +193,14 @@ history_lines() {
 # E6: every author and committer, checked against the values (not the labels, since every
 # identity holds an email address) and, where the repo names any, the identities (C2.2).
 history_identities() {
-  git log --all --format='%H%x09%an <%ae>%x09%cn <%ce>' | gawk -F'\t' '{ h = substr($1, 1, 8); print "commit " h " author\t" $2; print "commit " h " committer\t" $3 }' > "$work/ids"
+  git log --all --format='%H%x09%an <%ae>%x09%cn <%ce>' > "$work/idlog"
+  gawk -F'\t' '{ h = substr($1, 1, 8); print "commit " h " author\t" $2; print "commit " h " committer\t" $3 }' "$work/idlog" > "$work/ids"
   scan identity "$work/ids"
-  local c; for c in $(git rev-list --all); do identity "$c"; done
+  # C2.2 over every commit in one read, as identity() checks each one.
+  [ -n "$(gawk -F= '$1 == "identity"' "$cfg/settings" 2>/dev/null)" ] || return 0
+  gawk -F'\t' 'ARGIND == 1 { if (substr($0, 1, 9) == "identity=") ok[substr($0, 10)] = 1; next }
+    { c = substr($1, 1, 12); if (!($2 in ok)) print c " author\tidentity\t" $2; if (!($3 in ok)) print c " committer\tidentity\t" $3 }' \
+    "$cfg/settings" "$work/idlog" >> "$work/found"
 }
 
 message_lines() { # FILE [PREFIX]
@@ -328,23 +333,42 @@ wording() { # LINES [MODE]
        [ -s "$work/cands" ] || return 0 ;;
   esac
   : > "$work/ruled"
-  local pid ms session files key pat k sep
+  local pid ms session key pat k sep
   # 1. Each prompt's own session and its subagents. The keys it leaves go to step 2.
+  # One listing of the transcripts serves every prompt and step 2, and each session file
+  # is decoded once, however many prompts share it; each prompt then keeps the strings
+  # of its own files produced before it, in the order produced() would give them.
   : > "$work/left.all"
-  for pid in $(cut -f6 "$work/cands" | sort -un); do
-    IFS=$'\t' read -r ms session _ < <(sed -n "${pid}p" "$work/wprompts")
+  cut -f6 "$work/cands" | sort -un > "$work/pids"
+  gawk -F'\t' 'ARGIND == 1 { want[$1] = 1; next } FNR in want { print FNR "\t" $1 "\t" $2 }' "$work/pids" "$work/wprompts" > "$work/psess"
+  find "$PROJ" -name '*.jsonl' -type f -print0 2>/dev/null > "$work/tfiles"
+  mapfile -d '' -t tfiles < "$work/tfiles"
+  # A file is a session's own when it is <session>.jsonl or under <session>/subagents/.
+  gawk -F'\t' 'ARGIND == 1 { s[$1] = $3; next }
+    { for (p in s) { a = "/" s[p] ".jsonl"; b = "/" s[p] "/subagents/"
+        if ((length($0) > length(a) && substr($0, length($0) - length(a) + 1) == a) || (index($0, b) && $0 ~ /\.jsonl$/)) print p "\t" $0 } }' \
+    "$work/psess" RS='\0' "$work/tfiles" | sort -u > "$work/ownall"
+  while read -r pid; do
+    gawk -F'\t' -v p="$pid" '$1 == p { print substr($0, length($1) + 2) }' "$work/ownall" | sort -u > "$work/own.$pid"
+  done < "$work/pids"
+  # Each file's strings go to a file of their own, os.<n>, n its place in the sorted list,
+  # so a prompt reads only its own files' strings.
+  cut -f2- "$work/ownall" | sort -u > "$work/ownfiles"
+  gawk '{ f = $0; while ((getline l < f) > 0) print f "\t" l; close(f) }' "$work/ownfiles" | produced_tagged \
+    | gawk -F'\t' -v d="$work" 'ARGIND == 1 { n[$0] = FNR; next } { o = d "/os." n[$1]; if (o != last) { if (last != "") close(last); last = o }; print substr($0, length($1) + 2) >> o }' "$work/ownfiles" -
+  while IFS=$'\t' read -r pid ms session; do
     gawk -F'\t' -v p="$pid" '$6 == p { print $4 "\t" $5 }' "$work/cands" | sort -u > "$work/keys"
-    find "$PROJ" \( -path "*/$session.jsonl" -o -path "*/$session/subagents/*.jsonl" \) -type f 2>/dev/null | sort -u > "$work/own.$pid"
-    mapfile -t files < "$work/own.$pid"
-    { [ ${#files[@]} -eq 0 ] || produced "$ms" "${files[@]}"; } | gawk -f "$LIB/lookup.awk" "$work/keys" "$LIB/stop.txt" - > "$work/held"
+    gawk -v d="$work" 'ARGIND == 1 { n[$0] = FNR; next } ($0 in n) { print d "/os." n[$0] }' "$work/ownfiles" "$work/own.$pid" \
+      | while read -r f; do [ -f "$f" ] && cat "$f"; done \
+      | gawk -F'\t' -v ms="$ms" '$1 + 0 < ms + 0 { print substr($0, length($1) + 2) }' \
+      | gawk -f "$LIB/lookup.awk" "$work/keys" "$LIB/stop.txt" - > "$work/held"
     gawk -F'\t' -v p="$pid" '{ print p "\t" $0 }' "$work/held" >> "$work/ruled"
     gawk -F'\t' -v p="$pid" 'ARGIND == 1 { held[$0] = 1; next } !($0 in held) { print p "\t" $0 }' "$work/held" "$work/keys" >> "$work/left.all"
-  done
+  done < "$work/psess"
   [ -s "$work/left.all" ] || { wording_found; return 0; }
   # 2. For the keys step 1 left, the transcript lines that could hold them, so jq reads
   # only those: one search for every run and clause key at once, each key's words with
   # punctuation or escaped newlines between them.
-  mapfile -d '' -t tfiles < <(find "$PROJ" -name '*.jsonl' -type f -print0 2>/dev/null)
   sep='([^a-z0-9'"'"']|\\[nt])+'
   cut -f2,3 "$work/left.all" | gawk -F'\t' '$1 != "para"' | sort -u | cut -f2 \
     | while IFS= read -r key; do printf '%s\n' "${key// /$sep}"; done > "$work/pats"
@@ -370,18 +394,23 @@ wording() { # LINES [MODE]
     done
     gawk -f "$LIB/lookup-runs.awk" "$work/jobs" "$work/own" "$work/runstrings" >> "$work/ruled"
   fi
+  : > "$work/pmkeys"
+  # Each paraphrase key's matched lines, in key order: one pass over the lines, each
+  # lower-cased once and tried against every key, into a file per key, pm.<k>.
+  [ -s "$work/parapids" ] && gawk -F'\t' '$2 == "para" { print $1 "\t" $3 }' "$work/left.all" \
+    | LC_ALL=C gawk -v d="$work" 'ARGIND == 1 { t = index($0, "\t"); p = substr($0, 1, t - 1); m = split(substr($0, t + 1), x, " "); if (!m) next
+        nk++; kp[nk] = p; kn[nk] = m; for (j = 1; j <= m; j++) kw[nk, j] = x[j]; next }
+      { low = tolower(substr($0, index($0, "\t") + 1))
+        for (k = 1; k <= nk; k++) { for (j = 1; j <= kn[k]; j++) if (!index(low, kw[k, j])) break; if (j > kn[k]) print kp[k] "\t" $0 > (d "/pm." k) } }
+      END { for (k = 1; k <= nk; k++) print k "\t" kp[k] > (d "/pmkeys") }' - "$work/paralines"
   for pid in $(cat "$work/parapids"); do
     IFS=$'\t' read -r ms session _ < <(sed -n "${pid}p" "$work/wprompts")
     gawk -F'\t' -v p="$pid" '$1 == p { print $2 "\t" $3 }' "$work/left.all" > "$work/left"
     { gawk -F'\t' '$1 != "para"' "$work/left" | /usr/bin/grep -q . \
         && gawk -F'\t' -v ms="$ms" 'ARGIND == 1 { own[$0] = 1; next } !($1 in own) && $2 + 0 < ms + 0 { print substr($0, length($1) + length($2) + 3) }' "$work/own.$pid" "$work/runstrings"
-      while IFS=$'\t' read -r k key; do
-        [ "$k" = para ] || continue
-        [ -n "${key// /}" ] || continue
-        LC_ALL=C gawk -v w="$key" 'BEGIN { n = split(w, x, " ") } { t = tolower(substr($0, index($0, "\t") + 1)); for (i = 1; i <= n; i++) if (!index(t, x[i])) next; print }' "$work/paralines" \
-          | gawk -F'\t' 'ARGIND == 1 { own[$0] = 1; next } !($1 in own) { print substr($0, length($1) + 2) }' "$work/own.$pid" - \
-          | produced "$ms"
-      done < "$work/left"; } \
+      gawk -F'\t' -v p="$pid" -v d="$work" '$2 == p { print d "/pm." $1 }' "$work/pmkeys" | while read -r f; do [ -f "$f" ] && cat "$f"; done \
+        | gawk -F'\t' 'ARGIND == 1 { own[$0] = 1; next } { r = substr($0, length($1) + 2); t = index(r, "\t"); if (!(substr(r, 1, t - 1) in own)) print substr(r, t + 1) }' \
+          "$work/own.$pid" - | produced "$ms"; } \
       | gawk -f "$LIB/lookup.awk" "$work/left" "$LIB/stop.txt" - \
       | gawk -F'\t' -v p="$pid" '{ print p "\t" $0 }' >> "$work/ruled"
   done
@@ -460,13 +489,18 @@ sweep() { # LINES
   [ -s "$work/prompts" ] || [ "$words" != 1 ] || prompts > "$work/prompts"
   gawk -F'\t' 'index($0, "\t") && $2 ~ /[^[:space:]]/' "$lines" > "$work/sw"
   n=$(wc -l < "$work/sw")
+  # Every batch's typed clauses from one read of the prompts, redacted in one pass.
+  : > "$work/said"
+  if [ "$words" = 1 ]; then
+    gawk -v per=400 -f "$LIB/sweep-wording.awk" "$LIB/stop.txt" "$work/sw" "$work/prompts" > "$work/saidraw"
+    cut -f2- "$work/saidraw" | gawk '{ print "x\t" $0 }' | gawk -v mode=redact -f "$LIB/stage1.awk" -f "$work/labels.awk" "$work/values" "$work/dict" "$work/common" \
+      "$work/allow" "$work/labels" /dev/null /dev/null - | paste <(cut -f1 "$work/saidraw") - > "$work/said"
+  fi
   for ((i = 1; i <= n; i += 400)); do
     sed -n "${i},$((i + 399))p" "$work/sw" > "$work/batch"
     said=""
     if [ "$words" = 1 ]; then
-      said=$(gawk -f "$LIB/sweep-wording.awk" "$LIB/stop.txt" "$work/batch" "$work/prompts" \
-        | gawk '{ print "x\t" $0 }' | gawk -v mode=redact -f "$LIB/stage1.awk" -f "$work/labels.awk" "$work/values" "$work/dict" "$work/common" \
-            "$work/allow" "$work/labels" /dev/null /dev/null - | sed 's/^/- /')
+      said=$(gawk -F'\t' -v b=$(( (i - 1) / 400 + 1 )) '$1 == b { print "- " substr($0, length($1) + 2) }' "$work/said")
     fi
     prompt="You check text that is about to be committed to a git repository.
 The repository's owner has had the following categories removed from it and they must

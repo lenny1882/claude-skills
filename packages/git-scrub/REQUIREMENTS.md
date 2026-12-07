@@ -577,7 +577,10 @@ transcript strings with jq's `@tsv`, not `gsub`, whose time grows much faster th
 string in jq 1.6; `lookup.awk` builds clauses only for a paraphrase key; `wording.awk`
 tries a clause only where a typed clause's first 5 words begin; one search covers every
 paraphrase key's longest word; and one lookup pass serves every prompt with no
-paraphrase key.
+paraphrase key. Step 1 decodes each own session file once for every prompt sharing it,
+and the paraphrase filter lower-cases each matched line once for every key. `history`
+checks identities in one read of `git log`, and a sweep's typed clauses come from one read
+of the prompts for every batch.
 
 `tree` has no budget because nothing waits on it but a user who runs it by hand: no hook,
 neither the write hook nor a push, calls it, and a push reads only its new commits (C2.1).

@@ -26,6 +26,18 @@ printf 'public=1\n' > "$cfg/settings"
   && ok "X1 (C4.2): an unusable answer blocks with exit 2 and names the batch's lines" || no "X1 (C4.2): unusable answer exits 2" "exit $rc: $(cat "$TMP/sw.err")"
 (cd "$R" && FAKE_CLAUDE_RC=1 FAKE_CLAUDE_ANSWER='' "$GS" staged) >/dev/null 2>&1; rc=$?
 [ "$rc" = 2 ] && ok "X1 (C4.2): a claude that exits 1 blocks with exit 2" || no "X1: a failing claude exits 2" "exit $rc"
+# C4.1: each batch is shown the typed clauses sharing words with its own lines. Batch 1 is
+# 400 lines of parser notes, batch 2 one line about a kestrel; the fake keeps batch 2's.
+R2=$TMP/sw2; cfg2=$(new_repo "$R2" $'public=1\nwording=1'); mkdir -p "$R2/cases"
+{ seq 1 400 | gawk '{ print "Line " $1 " of the parser notes." }'; echo 'The kestrel watches the granary roof.'; } > "$R2/cases/b.md"
+for t in 'the kestrel circles the granary at dusk' 'the parser notes list every line'; do
+  jq -nc --arg t "$t" '{display: $t, pastedContents: {}, project: "/work/proj-a", sessionId: "s-z", timestamp: 1767600100000}' >> "$CLAUDE_DIR/history.jsonl"
+done
+git -C "$R2" add cases; rm -f "$TMP/calls" "$TMP/last-prompt"
+(cd "$R2" && "$GS" staged) >/dev/null 2>&1; rc=$?
+[ "$rc" = 0 ] && [ "$(wc -l < "$TMP/calls")" = 2 ] && /usr/bin/grep -q '^- the kestrel circles the granary at dusk$' "$TMP/last-prompt" \
+  && ! /usr/bin/grep -q 'the parser notes list every line' "$TMP/last-prompt" \
+  && ok "C4.1: each batch is shown the typed clauses that share words with its own lines" || no "C4.1: each batch's own clauses" "exit $rc, $(wc -l < "$TMP/calls" 2>/dev/null) call(s): $(/usr/bin/grep '^- ' "$TMP/last-prompt" 2>/dev/null)"
 seq 1 450 | gawk '{ print "Line " $1 " of the parser notes." }' > "$R/cases/long.md"; git -C "$R" add cases/long.md; rm -f "$TMP/calls"
 (cd "$R" && FAKE_CLAUDE_ANSWER='garbled' "$GS" staged) 2> "$TMP/sw.err" >/dev/null; rc=$?
 [ "$(wc -l < "$TMP/calls")" = 2 ] && [ "$(/usr/bin/grep -c 'could not be checked' "$TMP/sw.err")" = 2 ] \

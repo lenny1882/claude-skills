@@ -385,6 +385,41 @@ reported.
 |---|---|
 | `lookup-runs.awk` holds nothing | O3's first check |
 
+### Reads done once
+
+- C3.2's step 1 lists the transcripts once for every prompt and for step 2, and decodes
+  each of the prompts' own session files once, however many prompts share it, into a file
+  per session file; each prompt reads its own files' strings and keeps those produced
+  before it.
+- The paraphrase keys' filter reads the matched transcript lines once, lower-casing each
+  line once and trying every key on it, into a file per key.
+- `history` checks every commit's author and committer against the identities (C2.2) in
+  one read of `git log`.
+- `sweep-wording.awk` picks every sweep batch's typed clauses in one read of the prompts,
+  and they are redacted in one pass.
+
+Each gives the same findings, in the same order, as one read per prompt, key, commit or
+batch: `text` over lines quoting a prompt log and transcripts, `history` over a repo with
+an identity set, and `sweep-wording.awk` over four batches. E10's measured checks do not
+reach these paths.
+
+Tests: `test/wording-tests.sh` O4, one session serving two prompts that typed the same
+sentence, with Claude's copy of it between them: reported while the earlier prompt is in
+the log, not reported with only the later one. `test/history-tests.sh`, "C2.2: history
+reports each author and committer not among the identities, and only those".
+`test/sweep-tests.sh`, "C4.1: each batch is shown the typed clauses that share words with
+its own lines".
+
+| Fault | Fails |
+|---|---|
+| step 1 keeps a session's strings from after the prompt | O4's first check |
+| step 1's per-file strings written nowhere | O4's second check, O1 |
+| the paraphrase filter's per-key files written nowhere | P1's "not reported" and "s-c1 read" |
+| `history` compares the committer against the author's identity | C2.2's history check |
+| `history` skips the identity check | C2.2's history check |
+| every line in sweep batch 1 | C4.1's batch check |
+| every batch shown every batch's clauses | C4.1's batch check |
+
 ## 25. Check speed: start from the lines being checked — E10, C6.4
 
 The open part is item 24 in `BACKLOG.md`. No cache (C3.4).

@@ -78,20 +78,17 @@ Still to do:
 ## 24. `tree` and check speed — **LATER**, for E10
 
 E10 is met with the transcripts in the page cache, and no hook calls `tree` (C2.1), so
-none of these blocks a requirement. E10 has the timings.
+none of these blocks a requirement. E10 has the timings. The parts built are in
+`BACKLOG-DONE.md` item 24.
 - `prompt-keys.awk`'s filter takes most of a 200-line check's time on a large prompt log
   as the words searched for are each in some prompts and
   together in most, so the search returns most of the log. Searching by two
   rare words, a second grep for any second-rarest word, or a per-line word test before the
   filter each keep the same lines and none is faster.
-- The paraphrase keys' filter lower-cases the matched lines once per key; one filter for
-  every key at once removes most of that time.
-- C3.2's step 1 finds each prompt's session with a `find` over every transcript and
-  decodes the whole session.
-- `history_identities` runs four processes per commit; `sweep-wording.awk` reads every
-  prompt once per 400-line batch.
 - Reading only HEAD's lines that hold a wanted word does not pay: most lines hold one, and
   a case-insensitive `git grep` for 400 words is slower than reading every line.
+- With a wording-heavy check, most of the time is C3.2's step 2: the search over every
+  transcript, and jq decoding the matched lines.
 
 ## 35. The rewrite in the differential test — **OPEN** for D3
 
@@ -103,3 +100,54 @@ holds them.
 ## 41. `shellcheck` over every script — **OPEN** for D9
 
 D9 needs `shellcheck` run over every script.
+
+## 48. The wording check meets E10's budget on prose — **OPEN** for E10, C3.2, C3.3
+
+C3.3's paraphrase rule makes a line a candidate when it shares 4 content words with one
+clause of any typed prompt, so prose about the subjects the prompts discuss yields more
+candidates than code. C3.2's step 1 rules a candidate out only from its own prompt's
+session, before that prompt; any other candidate goes to step 2, which, with no index of
+the transcripts, is a `grep` over every transcript file and jq over every matching line.
+
+Needed:
+- E10 measures a diff of prose as well as code, and the prose diff meets the same budget.
+- Lines the end-of-reply check (E12) has already cleared are not searched for again.
+- Step 2 reads an index of what each session produced, built once and extended as
+  transcripts grow, not every transcript on every check.
+
+## 49. A commit hook does not wait on a `claude` that cannot reach the API — **OPEN** for C8.9, E10
+
+`staged` (pre-commit) and `message` (commit-msg) each call `sweep` when stage 1 and
+wording find nothing, so a commit calls `claude -p` twice. Where `claude` cannot reach the
+API, as in Claude Code's Bash sandbox with the repo writable, each call exits non-zero
+after about 3 minutes, inside its 600 s `timeout`, and only then does the hook take C8.9's
+path: the sweep is left to the push and the commit is not recorded as passed.
+
+Needed:
+- One reachability check per commit, before any `claude` call, with a short timeout; when
+  it fails, both hooks take C8.9's path at once.
+- A commit calls `claude` at most once.
+- A test with a fake `claude` that hangs: the commit finishes within E10's budget and is
+  not recorded as passed.
+
+## 50. The commit hooks do not repeat the end-of-reply check — **OPEN** for E10, C8.6
+
+The end-of-reply check (E12) checks each line Claude writes with Edit or Write and keeps
+no record of the result, so pre-commit checks the same lines again. Lines Claude writes
+through Bash are not checked at the end of the reply.
+
+Needed:
+- The end-of-reply check records each line it passed, under the config's hash, and
+  `staged` skips a line recorded as passed.
+- Lines written through Bash are checked at the end of the reply too, from the repo's
+  working-tree diff.
+
+## 51. A sweep finding at the end of a reply names its file and line — **OPEN** for C8.10, E9
+
+`git scrub sweep` locates each finding as the commit, file and line (`commit_lines`), but
+the end-of-reply hook's reason keeps only the first word of each finding, the commit, so
+the lines to amend cannot be found from it.
+
+Needed:
+- The reason gives each finding's commit, file and line.
+- A test: a sweep finding in a commit's second file is reported with that file and line.

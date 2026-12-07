@@ -79,6 +79,20 @@ read_s s-b1 && ok "O3 (C3.2): the other session's transcript is read" || no "O3 
 rm "$CLAUDE_DIR/projects/-work-proj-b/s-b1.jsonl"
 got=$(o O3 "$o3line")
 [ "$got" = "wording" ] && ok "O3 (C3.6): with no transcript holding it, reported as wording" || no "O3 (C3.6): reported as wording" "got: ${got:-pass}"
+# O4: one session's transcript serves two prompts typing the same sentence, Claude's
+# copy of it falling between them. It rules out the later prompt, not the earlier one.
+o4='The ropemaker splices every mooring line by lamplight on Thursdays.'
+jq -nc --arg t "$o4" '{type: "assistant", isSidechain: false, sessionId: "s-a1", timestamp: "2026-01-06T11:50:00.000Z", message: {role: "assistant", content: [{type: "text", text: $t}]}}' >> "$CLAUDE_DIR/projects/-work-proj-a/s-a1.jsonl"
+cp "$CLAUDE_DIR/history.jsonl" "$TMP/history.o4"
+for ts in 1767700000000 1767700400000; do
+  jq -nc --arg t "$o4" --argjson ts "$ts" '{display: $t, pastedContents: {}, project: "/work/proj-a", sessionId: "s-a1", timestamp: $ts}' >> "$CLAUDE_DIR/history.jsonl"
+done
+got=$(o O4 "$o4")
+[ -n "$got" ] && ok "O4 (C3.2): text its session produced after a prompt does not rule that prompt out" || no "O4 (C3.2): the earlier prompt is reported" "got: pass"
+cp "$TMP/history.o4" "$CLAUDE_DIR/history.jsonl"
+jq -nc --arg t "$o4" '{display: $t, pastedContents: {}, project: "/work/proj-a", sessionId: "s-a1", timestamp: 1767700400000}' >> "$CLAUDE_DIR/history.jsonl"
+got=$(o O4 "$o4")
+[ -z "$got" ] && ok "O4 (C3.2): text its session produced before a prompt rules it out" || no "O4 (C3.2): the later prompt alone is not reported" "got: $got"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases
 mv "$TMP/history.keep" "$CLAUDE_DIR/history.jsonl"; mv "$TMP/s-a1.keep" "$CLAUDE_DIR/projects/-work-proj-a/s-a1.jsonl"; rm -rf "$CLAUDE_DIR/projects/-work-proj-b"
 

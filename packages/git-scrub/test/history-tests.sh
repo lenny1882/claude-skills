@@ -24,6 +24,14 @@ n=$(/usr/bin/grep -c '\[real value\]  trellisfold' "$TMP/h.err")
 /usr/bin/grep -q 'blob.bin' "$TMP/h.err" && no "a binary blob is skipped" "found" || ok "a binary blob is skipped"
 /usr/bin/grep -q 'commit [0-9a-f]\{8\}:1  \[real value\]  zarnok-tide' "$TMP/h.err" && ok "a value in a commit message is found" || no "a message value" "$(cat "$TMP/h.err")"
 /usr/bin/grep -q 'commit [0-9a-f]\{8\} author  \[real value\]  Quillon Varga' "$TMP/h.err" && ok "a value in an author name is found" || no "an author value" "$(cat "$TMP/h.err")"
+R=$TMP/h3; cfg=$(new_repo "$R" 'public=0')
+printf 'identity=%s\n' "$(git -C "$R" log -1 --format='%an <%ae>')" >> "$cfg/settings"
+printf 'z\n' > "$R/z.md"; git -C "$R" add z.md
+GIT_AUTHOR_NAME="Other Hand" GIT_AUTHOR_EMAIL='other@'$'example.invalid' git -C "$R" commit -qm "Add z"
+(cd "$R" && "$GS" history) 2> "$TMP/h3.err" >/dev/null; rc=$?
+n=$(/usr/bin/grep -c '\[identity\]' "$TMP/h3.err")
+[ "$rc" = 1 ] && [ "$n" = 1 ] && /usr/bin/grep -q '^  [0-9a-f]\{12\} author  \[identity\]  Other Hand <other@' "$TMP/h3.err" \
+  && ok "C2.2: history reports each author and committer not among the identities, and only those" || no "C2.2: history's identity check" "exit $rc, $n identity finding(s): $(cat "$TMP/h3.err")"
 R=$TMP/h2; cfg=$(new_repo "$R" 'public=1'); printf 'wording=0\n' >> "$cfg/settings"
 printf 'The parser reads one line.\nThe parser reads one line.\n' > "$R/a.md"; git -C "$R" add a.md; git -C "$R" commit -qm "Add a"
 rm -f "$TMP/calls"; (cd "$R" && "$GS" history) >/dev/null 2>&1
