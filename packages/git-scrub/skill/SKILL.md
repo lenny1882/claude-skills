@@ -79,6 +79,13 @@ which sweeps it outside git's hooks and records it as passed. A push refused wit
 `claude`, such as under a remote workstation's git-hook sandbox: run `git scrub sweep` where
 `claude` can reach the API (Claude's Bash, the user's terminal, or `!`), then push again.
 
+From Claude's sandboxed Bash, every `git commit`, `git push` and `git scrub` command that
+runs the model sweep lists `api.anthropic.com` in the call's `allowed_domains`; without it
+the proxy refuses the API and the sweep is left to the push. The sweep reads the Claude
+Code sign-in from `~/.claude/.credentials.json`, which the sandbox's credentials preset
+blocks unless that path is in `sandbox.filesystem.allowRead` in `~/.claude/settings.json`;
+that entry is the user's to add.
+
 ## Auditing and rewriting
 
 - `git scrub tree [COMMIT]` checks every tracked line at a commit (HEAD by default).
