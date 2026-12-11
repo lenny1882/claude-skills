@@ -65,3 +65,52 @@ loading nvm is about half a second.
    - An SDK added later needs only an export in the box's `~/.bashrc` or
      `~/.profile`, then `rrcd restart-all`.
 
+
+## 2. Servers and sessions run under a chosen login
+
+Covers repo-remote-control-session too: the shared parts are in its
+`lib/rrc-lib.sh`.
+
+**Problem.** Both packages assume one login, in `~/.claude` and
+`~/.claude.json`. A machine can run several: each login is a config folder,
+`~/.claude-<name>`, picked with `CLAUDE_CONFIG_DIR`, and keeps its own
+`.claude.json` there. `~/.claude` then holds only the files every login shares,
+and nobody signs in to it (claude-sync's `docs/multi-login.md`). Remote Control
+belongs to the account that starts it, so a server or session has to run under
+a login, and today neither can be told which:
+
+- Trust goes into `CLAUDE_JSON=${RRC_CLAUDE_JSON:-$HOME/.claude.json}`
+  (`rrc-lib.sh:33`). With `CLAUDE_CONFIG_DIR` set, Claude reads
+  `$CLAUDE_CONFIG_DIR/.claude.json` instead, so the repo stays untrusted and
+  the start waits out `WAIT` on "Workspace not trusted".
+- `rrc-server@.service` runs `rrcd serve` with no `CLAUDE_CONFIG_DIR`, so
+  every server runs as `~/.claude` itself: signed in to the shared folder, or
+  not signed in at all.
+- `rrc session` inherits the caller's environment, so a session started from a
+  login's Claude gets that login's `CLAUDE_CONFIG_DIR`; only its trust write
+  goes to the wrong file.
+- State is keyed by repo alone (`repos/<inst>.env`, `sessions/<inst>.pid`,
+  `logs/`), so two logins serving one repo would share an env file, a pid file
+  and a log.
+
+**The change.**
+
+1. `rrc-lib.sh`: `CLAUDE_JSON` defaults to `$CLAUDE_CONFIG_DIR/.claude.json`
+   when the variable is set, else `~/.claude.json`. The lock stays in
+   `$CLAUDE_DIR`, the shared folder, so it covers every login's file.
+2. `rrcd start --login <name>` (default: the caller's `CLAUDE_CONFIG_DIR`, so
+   `rrcd start` from a login's Claude needs no option) records
+   `RRC_CONFIG_DIR` in the repo's env file, and `rrcd serve` exports it as
+   `CLAUDE_CONFIG_DIR` before starting `claude remote-control`. No login
+   recorded and none in the environment: start as today, with `~/.claude`.
+3. Key state by login and repo: `repos/<login>/<inst>.env`,
+   `sessions/<login>/<inst>.pid`, `logs/<login>/`, and the unit instance name
+   with it. Existing files, which have no login, move to the default login's
+   folder on the first run after upgrading, or stay where they are and are
+   read as "no login".
+4. `rrcd list` and `rrc list` show each server's or session's login.
+
+**Open.** Whether Remote Control refuses a folder that another account is
+already serving ("already served" is seen today for one account, after a
+restart), and whether the environment names clash in the app when two
+accounts serve one repo.
