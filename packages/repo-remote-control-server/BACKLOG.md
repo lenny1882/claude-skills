@@ -108,6 +108,26 @@ a login, and today neither can be told which:
    with it. Existing files, which have no login, stay where they are and are
    read as "no login" until the server is started again with `--login`.
 4. `rrcd list` and `rrc list` show each server's or session's login.
+5. Pass the login's settings. Settings that differ per login are in
+   `~/.claude/login-settings/<login>.json`, in the shared folder, and a login's
+   alias passes that file with `claude --settings`; there is no environment
+   variable for it, so a server or session gets it only if it is passed.
+   `claude remote-control` takes its own `--settings <file>` for the sessions
+   it starts. With a login recorded and its file present, `rrcd serve` adds
+   `--settings <that file>` to `claude remote-control`, and so does
+   `rrc session`. From `claude remote-control --help` (Claude Code 2.1.345):
+   - The file is read once, at start: after it changes, no session starts until
+     the server restarts. `rrcd` notices a change to the file (its mtime,
+     checked by `rrcd list` and the update watcher) and says to run
+     `rrcd restart`, or restarts it itself the way it does after a Claude
+     update.
+   - With `--settings`, sessions started from a project no longer get
+     auto-compact, or auto mode ahead of the machine's own settings, which
+     Remote Control otherwise turns on for them. A login's file used here has
+     to set those itself; `rrcd start` warns when the file sets neither.
+   - The help says to keep the file where sessions can't write. The shared
+     folder is writable by sessions, as its `settings.json` already is; that
+     is accepted.
 
 **Open.** Whether Remote Control refuses a folder that another account is
 already serving ("already served" is seen today for one account, after a
