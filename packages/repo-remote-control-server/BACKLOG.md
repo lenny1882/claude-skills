@@ -110,7 +110,7 @@ a login, and today neither can be told which:
 4. `rrcd list` and `rrc list` show each server's or session's login.
 5. Pass the login's settings. Settings that differ per login are in
    `~/.claude/login-settings/<login>.json`, in the shared folder, and a login's
-   alias passes that file with `claude --settings`; there is no environment
+   launcher (`~/.local/bin/claude-<login>`) passes that file with `claude --settings`; there is no environment
    variable for it, so a server or session gets it only if it is passed.
    `claude remote-control` takes its own `--settings <file>` for the sessions
    it starts. With a login recorded and its file present, `rrcd serve` adds
