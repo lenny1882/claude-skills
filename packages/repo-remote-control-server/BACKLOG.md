@@ -129,6 +129,13 @@ a login, and today neither can be told which:
      folder is writable by sessions, as its `settings.json` already is; that
      is accepted.
 
+6. Refuse, with a clear message, to start in a repo where another login's
+   session or server is live. With `projects/` shared between logins, every
+   login reads the project's `bridge-pointer.json`, and Remote Control resumes
+   the session recorded there; `clearPointer` (`rrc:111`) keeps a pointer that a
+   live process holds, so a second login's start would try to resume the first
+   login's session and fail. Name the login holding it, and how to stop it.
+
 **Open.** Whether Remote Control refuses a folder that another account is
 already serving ("already served" is seen today for one account, after a
 restart), and whether the environment names clash in the app when two
