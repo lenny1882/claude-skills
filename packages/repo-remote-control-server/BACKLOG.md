@@ -105,9 +105,8 @@ a login, and today neither can be told which:
    recorded and none in the environment: start as today, with `~/.claude`.
 3. Key state by login and repo: `repos/<login>/<inst>.env`,
    `sessions/<login>/<inst>.pid`, `logs/<login>/`, and the unit instance name
-   with it. Existing files, which have no login, move to the default login's
-   folder on the first run after upgrading, or stay where they are and are
-   read as "no login".
+   with it. Existing files, which have no login, stay where they are and are
+   read as "no login" until the server is started again with `--login`.
 4. `rrcd list` and `rrc list` show each server's or session's login.
 
 **Open.** Whether Remote Control refuses a folder that another account is
