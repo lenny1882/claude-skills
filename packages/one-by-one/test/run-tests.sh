@@ -58,5 +58,19 @@ for n in individually separately; do
     && grep -q 'skills/one-by-one/SKILL.md' "$f" && ok "/$n points at one-by-one" || no "/$n points at one-by-one" "$f"
 done
 
+# The per-item format is kept word for word in again, one-by-one and mate, so
+# that each package still installs on its own. A change to one copy fails
+# every package's tests until the other two match it.
+item_format(){ awk '/^<!-- item-format/ {on=1} on {print} /^<!-- \/item-format -->/ {exit}' "$1"; }
+mine=$(item_format "$S")
+[ -n "$mine" ] && ok "has the shared item format block" || no "has the shared item format block" "no <!-- item-format --> block in $S"
+for other in again one-by-one mate; do
+  o="$REPO/../$other/skill/SKILL.md"
+  [ -f "$o" ] || continue   # outside the monorepo
+  [ "$(cd "$(dirname "$o")" && pwd -P)" = "$(cd "$(dirname "$S")" && pwd -P)" ] && continue
+  [ "$(item_format "$o")" = "$mine" ] && ok "item format matches $other's" \
+    || no "item format matches $other's" "$(diff <(printf '%s\n' "$mine") <(item_format "$o") | head -4 | tr '\n' ' ')"
+done
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

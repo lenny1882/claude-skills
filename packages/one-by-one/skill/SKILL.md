@@ -28,6 +28,7 @@ the answer was, in that same line.
 Give only the current item, headed with where it sits: "2 of 5 — <what it
 is>". For that item:
 
+<!-- item-format: kept word for word in again, one-by-one and mate; each package's tests fail if the copies differ -->
 - **What it is** — in full sentences: what it concerns, and which file,
   package, phase or system it is about. Every id or reference written out.
 - **Now** — what happens today, checked rather than remembered: read the file,
@@ -35,6 +36,7 @@ is>". For that item:
 - **Options** — each option with what it changes and what it rules out later.
   Mark the recommended one and give the reason in one line. A point that is
   information, not a choice, gets what it means for the user instead.
+<!-- /item-format -->
 
 Then stop. Do not give the next item, or a preview of it, in the same reply.
 

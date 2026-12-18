@@ -1,12 +1,12 @@
 # shellcheck shell=bash disable=SC2034  # read by the installer, which sources this file
 # What this package installs. Sourced by install.sh and uninstall.sh.
 #
-# Three skills and one hook. skill/ is mate itself; aliases/bruv and
-# aliases/dude are thin skills that point at it, because /<name> only resolves
-# when a skill directory of that name exists and its frontmatter name matches.
-# hooks/mate-bare-word.sh is the UserPromptSubmit hook that turns a message of
-# only "mate", "bruv" or "dude" into the skill: see its header for why it
-# injects the skill text rather than calling the Skill tool.
+# Three skills and one hook. skill/ is mate (several things at once), bruv/
+# is a tangent, dude/ an answer that was not plain: each its own skill, so
+# each checks for one fault. hooks/mate-bare-word.sh is the UserPromptSubmit
+# hook that turns a message of only "mate", "bruv" or "dude" into that
+# word's skill: see its header for why it injects the skill text rather than
+# calling the Skill tool.
 
 PKG="mate"
 # Matched as a whole word against hook commands. "mate" alone would also be
@@ -15,8 +15,8 @@ OWNS="mate-bare-word"
 
 DIRS=(
   "skill:$CLAUDE_DIR/skills/mate"
-  "aliases/bruv:$CLAUDE_DIR/skills/bruv"
-  "aliases/dude:$CLAUDE_DIR/skills/dude"
+  "bruv:$CLAUDE_DIR/skills/bruv"
+  "dude:$CLAUDE_DIR/skills/dude"
 )
 FILES=(
   "hooks/mate-bare-word.sh:$CLAUDE_DIR/hooks/mate-bare-word.sh"
@@ -40,7 +40,7 @@ REGISTRATIONS=(
 )
 
 # Each skill is well formed and typed-only, its name matching its directory,
-# and the hook turns a bare "bruv" into the mate skill's text while leaving an
+# and the hook turns a bare "bruv" into the bruv skill's text while leaving an
 # ordinary message alone.
 verify_probe() {
   local n f out
@@ -52,7 +52,7 @@ verify_probe() {
     grep -qx 'disable-model-invocation: true' "$f" || return 1
   done
   out=$(printf '{"prompt":"bruv"}' | CLAUDE_DIR="$CLAUDE_DIR" "$CLAUDE_DIR/hooks/mate-bare-word.sh") || return 1
-  printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext | contains("Name the fault")' >/dev/null || return 1
+  printf '%s' "$out" | jq -e '.hookSpecificOutput.additionalContext | contains("Name the tangent")' >/dev/null || return 1
   out=$(printf '{"prompt":"mate, why is that?"}' | CLAUDE_DIR="$CLAUDE_DIR" "$CLAUDE_DIR/hooks/mate-bare-word.sh") || return 1
   [ -z "$out" ]
 }
