@@ -15,12 +15,12 @@ that are each versioned, released and installed on their own.
 
 ## What you actually see
 
-`/again` (or just `again`) in a Claude Code session, or `/again <which one>` to pick an earlier
-set. Claude re-presents the most recent question set or list with the original
-numbering, so answers already given still line up. Each item says what it is,
-the current behaviour, and the options with a recommendation. Answered items
-stay in, marked with their answer. F-numbers, `1b`-style answers, decision and
-requirement ids are written out where they appear.
+`/again` (or just `again`) in a Claude Code session, or `/again <which one>` to
+pick an earlier set. Claude re-presents the most recent question set or list
+with the original numbering, so answers already given still line up. Each item
+says what it is, the current behaviour, and the options with a recommendation.
+Answered items stay in, marked with their answer. F-numbers, `1b`-style
+answers, decision and requirement ids are written out where they appear.
 
 ## Install
 
@@ -66,10 +66,10 @@ tarball as well as a clone — no git needed.
 
 One `SKILL.md`, installed to `~/.claude/skills/again/`. Its frontmatter sets
 `disable-model-invocation: true`, so Claude loads it only when you type
-`/again` or a message of only `again`. The installer's live check fails if that line or the `name: again`
-line goes missing. Relies on Claude Code reading `disable-model-invocation`
-from skill frontmatter; if an update stops honouring it, the symptom is Claude
-re-presenting lists nobody asked for.
+`/again` or a message of only `again`. The installer's live check fails if that
+line or the `name: again` line goes missing. Relies on Claude Code reading
+`disable-model-invocation` from skill frontmatter; if an update stops honouring
+it, the symptom is Claude re-presenting lists nobody asked for.
 
 A bare word without the slash — `again` as the whole message, any case,
 trailing punctuation allowed — is caught by `hooks/again-bare-word.sh` on
