@@ -15,7 +15,7 @@ that are each versioned, released and installed on their own.
 
 ## What you actually see
 
-`/again` in a Claude Code session, or `/again <which one>` to pick an earlier
+`/again` (or just `again`) in a Claude Code session, or `/again <which one>` to pick an earlier
 set. Claude re-presents the most recent question set or list with the original
 numbering, so answers already given still line up. Each item says what it is,
 the current behaviour, and the options with a recommendation. Answered items
@@ -66,10 +66,20 @@ tarball as well as a clone — no git needed.
 
 One `SKILL.md`, installed to `~/.claude/skills/again/`. Its frontmatter sets
 `disable-model-invocation: true`, so Claude loads it only when you type
-`/again`. The installer's live check fails if that line or the `name: again`
+`/again` or a message of only `again`. The installer's live check fails if that line or the `name: again`
 line goes missing. Relies on Claude Code reading `disable-model-invocation`
 from skill frontmatter; if an update stops honouring it, the symptom is Claude
 re-presenting lists nobody asked for.
+
+A bare word without the slash — `again` as the whole message, any case,
+trailing punctuation allowed — is caught by `hooks/again-bare-word.sh` on
+`UserPromptSubmit`. A hook cannot rewrite the prompt, and Claude cannot call a
+`disable-model-invocation` skill through the Skill tool, so the hook adds the
+skill's text, frontmatter removed, as `additionalContext`. A message that only
+contains the word, such as "again, the second one", is left alone, and so is
+anything after the word: the bare word acts like the slash command with nothing
+named after it. The hook fails open: no `jq`, no skill file or unreadable input
+lets the message through as typed.
 
 ## Tests
 

@@ -67,5 +67,28 @@ grep -qx 'name: side-by-side' "$REPO/aliases/side-by-side/SKILL.md" \
 grep -qx 'name: compare' "$REPO/skill/SKILL.md" && grep -qx 'disable-model-invocation: true' "$REPO/skill/SKILL.md" \
   && ok "compare is typed-only" || no "compare is typed-only" "frontmatter"
 
+# A message that is only one of the skill's words runs it, through the
+# UserPromptSubmit hook; anything else passes through untouched.
+HOOK="$REPO/hooks/compare-bare-word.sh"
+SK="$TMP/hooktest"; mkdir -p "$SK/skills"; ln -s "$REPO/skill" "$SK/skills/compare"
+ctx(){ jq -n --arg p "$1" '{prompt:$p}' | CLAUDE_DIR="$SK" "$HOOK" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
+for p in 'compare' 'Compare!' '  COMPARE?  ' 'side-by-side' 'Side-by-side!' '  SIDE-BY-SIDE?  ' $'compare\n'; do
+  case "$(ctx "$p")" in *"Name each difference"*) ok "bare word $(printf '%q' "$p") runs the skill" ;;
+    *) no "bare word $(printf '%q' "$p") runs the skill" "no skill text in the context" ;; esac
+done
+case "$(ctx side-by-side)" in *'only "side-by-side", which runs the compare skill'*) ok "context names the word typed" ;;
+  *) no "context names the word typed" "$(ctx side-by-side | head -1)" ;; esac
+case "$(ctx compare)" in *"disable-model-invocation"*) no "frontmatter left out of context" "frontmatter present" ;;
+  *) ok "frontmatter left out of context" ;; esac
+for p in 'compare the drafts' 'compare, why?' '/compare' 'side by side' ""; do
+  out=$(jq -n --arg p "$p" '{prompt:$p}' | CLAUDE_DIR="$SK" "$HOOK"); rc=$?
+  if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "passes through $(printf '%q' "$p")"
+  else no "passes through $(printf '%q' "$p")" "rc=$rc out=${out:0:80}"; fi
+done
+out=$(printf 'not json' | CLAUDE_DIR="$SK" "$HOOK"); rc=$?
+if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "bad input fails open"; else no "bad input fails open" "rc=$rc"; fi
+out=$(printf '{"prompt":"compare"}' | CLAUDE_DIR="$TMP/nowhere" "$HOOK"); rc=$?
+if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "missing skill fails open"; else no "missing skill fails open" "rc=$rc"; fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

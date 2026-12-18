@@ -14,8 +14,8 @@ that are each versioned, released and installed on their own.
 
 ## What you actually see
 
-`/one-by-one` (or `/individually`, or `/separately`) takes the most recent
-list; `/one-by-one the decisions` or `/one-by-one F9-F12` names one. The first
+`/one-by-one` (or `/individually`, or `/separately`, each with or without
+the slash) takes the most recent list; `/one-by-one the decisions` or `/one-by-one F9-F12` names one. The first
 reply says which list it is and how many items it has, then gives item 1 only,
 headed "1 of 5 — <what it is>": what it is, what happens today (checked, not
 remembered), and each option with what it changes, the recommended one marked.
@@ -69,10 +69,20 @@ tarball as well as a clone — no git needed.
 A typed-only skill (`disable-model-invocation`), so Claude never loads it
 uninvited. `/individually` and `/separately` are two more skills that tell
 Claude to follow `/one-by-one`'s; a slash command only resolves when a skill
-directory of that name exists. It is instructions only: no hook, no script, no
+directory of that name exists. It is instructions only, plus the bare-word hook below: no script, no
 state. Where it has got to in the list lives in the conversation, so a
 `/compact` or `/clear` midway loses the place; type `/one-by-one` again to pick
 up from the items not yet answered.
+
+A bare word without the slash — `one-by-one`, `individually` or `separately` as the whole message, any case,
+trailing punctuation allowed — is caught by `hooks/one-by-one-bare-word.sh` on
+`UserPromptSubmit`. A hook cannot rewrite the prompt, and Claude cannot call a
+`disable-model-invocation` skill through the Skill tool, so the hook adds the
+skill's text, frontmatter removed, as `additionalContext`. A message that only
+contains the word, such as "one-by-one, the second one", is left alone, and so is
+anything after the word: the bare word acts like the slash command with nothing
+named after it. The hook fails open: no `jq`, no skill file or unreadable input
+lets the message through as typed.
 
 ## Tests
 

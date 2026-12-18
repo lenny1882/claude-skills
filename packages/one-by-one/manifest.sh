@@ -1,8 +1,9 @@
 # shellcheck shell=bash disable=SC2034  # read by the installer, which sources this file
 # What this package installs. Sourced by install.sh and uninstall.sh.
 #
-# This is the skill variant: a directory under ~/.claude/skills. Skills need no
-# settings.json entry — Claude Code reads anything under skills/ at startup.
+# The skill, a directory under ~/.claude/skills, and hooks/one-by-one-bare-word.sh,
+# the UserPromptSubmit hook that turns a message of only the skill's word into
+# the skill.
 
 PKG="one-by-one"
 OWNS="one-by-one"
@@ -16,18 +17,30 @@ DIRS=(
   "aliases/individually:$CLAUDE_DIR/skills/individually"
   "aliases/separately:$CLAUDE_DIR/skills/separately"
 )
-FILES=()
+FILES=(
+  "hooks/one-by-one-bare-word.sh:$CLAUDE_DIR/hooks/one-by-one-bare-word.sh"
+)
 # Other directories uninstall.sh removes. Not for state: uninstall.sh already
 # removes the skill's state/ (unless --keep-state) and ~/.local/share/one-by-one.
 # See reference/layout.md.
 STATE_DIRS=()
 
-# No settings entries for a skill. Leaving this undefined is what tells
-# install.sh to skip settings.json entirely.
-# settings_merge() { :; }
+# A message that is only "one-by-one" or "individually" or "separately" runs
+# the skill: see the hook's header for why it injects the skill text. No
+# matcher: UserPromptSubmit has none, and the script itself decides whether
+# the message is a bare word.
+settings_merge() {
+  jq --arg cmd "~/.claude/hooks/one-by-one-bare-word.sh" '
+    .hooks //= {}
+    | .hooks.UserPromptSubmit = ((.hooks.UserPromptSubmit // []) + [
+        { hooks: [{ type: "command", command: $cmd }] }
+      ])
+  '
+}
 
 REGISTRATIONS=(
-  "skills/one-by-one, skills/individually, skills/separately (no settings entry needed)"
+  "skills/one-by-one, skills/individually, skills/separately"
+  "UserPromptSubmit: hooks/one-by-one-bare-word.sh"
 )
 
 # Each skill is well formed and still typed-only. A name must match its
@@ -42,6 +55,11 @@ verify_probe() {
     grep -qx "name: $n" "$f" && grep -q '^description:' "$f" || return 1
     grep -qx 'disable-model-invocation: true' "$f" || return 1
   done
+  local hout h="$CLAUDE_DIR/hooks/one-by-one-bare-word.sh"
+  hout=$(printf '{"prompt":"separately"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
+  printf '%s' "$hout" | jq -e '.hookSpecificOutput.additionalContext | contains("One item per reply")' >/dev/null || return 1
+  hout=$(printf '{"prompt":"one-by-one, why?"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
+  [ -z "$hout" ]
 }
 
 # Optional. Run by the release workflow at the tag, in this directory, with $1

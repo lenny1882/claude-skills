@@ -1,10 +1,12 @@
 # shellcheck shell=bash disable=SC2034  # read by the installer, which sources this file
 # What this package installs. Sourced by install.sh and uninstall.sh.
 #
-# Two skills. skill/ is compare itself, with bin/side-by-side.py, which does
+# Two skills and one hook. skill/ is compare itself, with bin/side-by-side.py, which does
 # the column layout so it is never done by hand. aliases/side-by-side is a thin
 # skill pointing at it, because /<name> only resolves when a skill directory
-# of that name exists and its frontmatter name matches. No settings entries.
+# of that name exists and its frontmatter name matches.
+# hooks/compare-bare-word.sh is the UserPromptSubmit hook that turns a message
+# of only "compare" or "side-by-side" into the skill.
 
 PKG="compare"
 OWNS="compare"
@@ -13,11 +15,27 @@ DIRS=(
   "skill:$CLAUDE_DIR/skills/compare"
   "aliases/side-by-side:$CLAUDE_DIR/skills/side-by-side"
 )
-FILES=()
+FILES=(
+  "hooks/compare-bare-word.sh:$CLAUDE_DIR/hooks/compare-bare-word.sh"
+)
 STATE_DIRS=()
 
+# A message that is only "compare" or "side-by-side" runs the skill: see the
+# hook's header for why it injects the skill text. No matcher:
+# UserPromptSubmit has none, and the script itself decides whether the message
+# is a bare word.
+settings_merge() {
+  jq --arg cmd "~/.claude/hooks/compare-bare-word.sh" '
+    .hooks //= {}
+    | .hooks.UserPromptSubmit = ((.hooks.UserPromptSubmit // []) + [
+        { hooks: [{ type: "command", command: $cmd }] }
+      ])
+  '
+}
+
 REGISTRATIONS=(
-  "skills/compare, skills/side-by-side (no settings entry needed)"
+  "skills/compare, skills/side-by-side"
+  "UserPromptSubmit: hooks/compare-bare-word.sh"
 )
 
 # Both skills are well formed and typed-only, with names matching their
@@ -36,7 +54,12 @@ verify_probe() {
   printf 'same\nold\n' >"$d/a"; printf 'same\nnew\n' >"$d/b"
   out=$(python3 "$CLAUDE_DIR/skills/compare/bin/side-by-side.py" "$d/a" "$d/b" 2>/dev/null)
   rm -rf "$d"
-  printf '%s\n' "$out" | grep -q '^old  *\* new$'
+  printf '%s\n' "$out" | grep -q '^old  *\* new$' || return 1
+  local hout h="$CLAUDE_DIR/hooks/compare-bare-word.sh"
+  hout=$(printf '{"prompt":"side-by-side"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
+  printf '%s' "$hout" | jq -e '.hookSpecificOutput.additionalContext | contains("Name each difference")' >/dev/null || return 1
+  hout=$(printf '{"prompt":"compare, why?"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
+  [ -z "$hout" ]
 }
 
 # Optional. Run by the release workflow at the tag, in this directory, with $1
