@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # UserPromptSubmit: a message that is only "mate", "bruv" or "dude" runs the
-# mate skill.
+# skill of that name. Each word is its own skill: mate for several things at
+# once, bruv for a tangent, dude for an answer that was not plain.
 #
 # Why this exists: a bare word, with no slash, is a common way to call the
-# skill after an answer that misses the point. Without
+# skills after an answer that misses the point. Without
 # this hook a bare word is an ordinary message and Claude guesses at it.
 #
 # Why it injects the skill's text instead of telling Claude to call the Skill
-# tool: the skill is disable-model-invocation, so Claude cannot load it, and
+# tool: each skill is disable-model-invocation, so Claude cannot load it, and
 # that flag stays on so the skill is never pulled in uninvited mid-answer. A
 # hook cannot rewrite the prompt either; additionalContext is the only route.
 #
@@ -29,7 +30,7 @@ case "$word" in
   *) exit 0 ;;
 esac
 
-skill="${CLAUDE_DIR:-$HOME/.claude}/skills/mate/SKILL.md"
+skill="${CLAUDE_DIR:-$HOME/.claude}/skills/$word/SKILL.md"
 [ -f "$skill" ] || exit 0
 # The body only: the frontmatter is for Claude Code's skill loader.
 body=$(awk 'NR==1 && /^---$/ {fm=1; next} fm && /^---$/ {fm=0; next} !fm' "$skill")
@@ -37,6 +38,6 @@ body=$(awk 'NR==1 && /^---$/ {fm=1; next} fm && /^---$/ {fm=0; next} !fm' "$skil
 jq -n --arg w "$word" --arg body "$body" '{
   hookSpecificOutput: {
     hookEventName: "UserPromptSubmit",
-    additionalContext: ("The user'"'"'s message is only \"" + $w + "\", which runs the mate skill. Follow these instructions now:\n\n" + $body)
+    additionalContext: ("The user'"'"'s message is only \"" + $w + "\", which runs the " + $w + " skill. Follow these instructions now:\n\n" + $body)
   }
 }'

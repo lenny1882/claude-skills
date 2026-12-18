@@ -1,11 +1,14 @@
 # mate
 
 Type `mate`, `bruv` or `dude` after an answer that missed the point, and
-Claude names how it missed and answers again.
+Claude answers again with that fault fixed. Each word is its own skill for one
+kind of miss, so Claude checks for that fault alone:
 
-The skill handles four ways an answer misses: going off on a tangent,
-a page for a yes/no question, the mechanism when the question asks
-about the outcome, and several decisions bundled into one reply.
+- **`mate`** — several questions or decisions bundled into one reply.
+- **`bruv`** — off on a tangent: out of the session's mode or subject.
+- **`dude`** — not a plain answer: a page for a yes/no question, or the
+  mechanism when the question asks about the outcome.
+
 One word asks for the redo, in place of several messages.
 
 Part of [claude-skills](https://github.com/lenny1882/claude-skills), which holds several packages
@@ -14,18 +17,20 @@ that are each versioned, released and installed on their own.
 ## What you actually see
 
 `mate`, `bruv` or `dude` as the whole message, with or without a slash, any
-case, trailing punctuation allowed. The reply's first line names the fault, for
-example "That went off into build work; the question was what is left to
-plan." Then:
+case, trailing punctuation allowed. The reply's first line names what went
+wrong, for example "That went off into build work; the question was what is
+left to plan." Then:
 
-- **Tangent:** the answer to the question, inside the session's mode. If the
+- **`mate`:** the first question or decision only, laid out as what it is,
+  what happens now, and the options with a recommendation. Claude waits for
+  your answer before giving the next. A run of commands meant to be pasted
+  together is never split. The item layout is the same as `/again`'s and
+  `/one-by-one`'s, kept in step by the tests.
+- **`bruv`:** the answer to the question, inside the session's mode. If the
   tangent changed files or ran commands, they are listed first; nothing is
   undone unless you say so.
-- **Overkill:** the yes/no or the fact, plus at most one line on why.
-- **Technical:** the outcome in plain words.
-- **Several in one:** the first question or decision only, with its context.
-  Claude waits for your answer before giving the next. A run of commands meant
-  to be pasted together is never split.
+- **`dude`:** the yes/no or the fact, plus at most one line on why; or, for
+  an answer that explained the mechanism, the outcome in plain words.
 
 A message that merely contains the word — "thanks mate", "mate, why?" — is
 left alone.
@@ -72,15 +77,15 @@ tarball as well as a clone — no git needed.
 
 ## How it works
 
-`/mate` is a skill. `/bruv` and `/dude` are two more skills that tell Claude
-to follow `/mate`'s; a slash command only resolves when a skill directory of
-that name exists. All three are `disable-model-invocation`, so Claude never
-loads them uninvited.
+`/mate`, `/bruv` and `/dude` are three skills, in `skill/`, `bruv/` and
+`dude/`. All three are `disable-model-invocation`, so Claude never loads them
+uninvited.
 
 A bare word without the slash is caught by `hooks/mate-bare-word.sh` on
 `UserPromptSubmit`. A hook cannot rewrite the prompt, and Claude cannot call a
 `disable-model-invocation` skill through the Skill tool, so the hook adds the
-skill's text, frontmatter removed, as `additionalContext`. If Claude Code stops
+text of the skill for the word typed, frontmatter removed, as
+`additionalContext`. If Claude Code stops
 accepting `additionalContext` from `UserPromptSubmit`, the symptom is a bare
 `mate` getting an ordinary reply instead of a named fault; `/mate` still works.
 The hook fails open: no `jq`, no skill file or unreadable input lets the

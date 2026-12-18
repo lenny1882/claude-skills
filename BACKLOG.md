@@ -42,11 +42,16 @@ out.
 Built as `packages/mate`.
 The bare-word hook ships in the same package as `hooks/mate-bare-word.sh`.
 
-**What.** One skill, reached three ways: `/mate`, `/bruv`, `/dude`, or a
-message that is only one of those words. A bare word needs a
-`UserPromptSubmit` hook that expands it into the skill. The skill checks the
-last answer against the session's context and the question it answered, names
-which of four faults it has, and redoes the answer to fix that fault:
+**What.** Three skills, one per kind of miss: `/mate` for several things at
+once (fault 4), `/bruv` for a tangent (fault 1), `/dude` for an answer that
+was not plain (faults 2 and 3). Each is also reached by a message that is only
+its word, through a `UserPromptSubmit` hook that expands the word into that
+skill. They started as one skill reached three ways, checking for all four
+faults; that was too much to weigh at once, and the redo often fixed the wrong
+fault. Each skill now checks the last answer against the session's context
+and the question it answered for its own fault only, and redoes it. `/mate`
+keeps the per-item format word for word with `/again` and `/one-by-one`; each
+package's tests fail if the copies differ. The four faults:
 
 1. **Off on a tangent.** The answer left the session's mode or subject: it
    built or changed things during planning or discussion, worked in another
@@ -68,8 +73,8 @@ which of four faults it has, and redoes the answer to fix that fault:
 This covers item 5's splitting when the bundling is a fault; `/one-by-one`
 (item 5) is for lists where it is not.
 
-**Why.** One word fixes any of the four faults in a single redo. The
-faults in detail:
+**Why.** One word fixes a fault in a single redo, and the word says which
+fault, so the redo cannot pick the wrong one. The faults in detail:
 
 - *Tangent:* the reply does work outside the session's task.
 - *Overkill:* the reply is long, or a table, where the question takes a

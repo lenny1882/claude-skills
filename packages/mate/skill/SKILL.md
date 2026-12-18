@@ -1,74 +1,58 @@
 ---
 name: mate
-description: Redo the previous answer because it missed the point — name which of four faults it has (off on a tangent, overkill, technical instead of an answer, several things in one) and give the answer again with that fault fixed. Use only when the user types /mate, /bruv or /dude, or a message that is only one of those words.
+description: Redo the previous answer because it asked or bundled several things at once — say so in one line, then give only the first question or decision, in full, and wait for the answer before the next. Use only when the user types /mate, or a message that is only "mate".
 disable-model-invocation: true
 ---
 
-# mate — redo the last answer that missed the point
+# mate — that was several things at once
 
-The user typed `mate`, `bruv` or `dude` because the previous answer did not
-answer what they asked. Work out which way it missed, say so in one line, and
-give the answer again. The word is the instruction to redo it — do not ask
+The user typed `mate` because the previous answer bundled separate questions
+or decisions, so answering it would mean answering all of them in one message.
+Take them one at a time. The word is the instruction to redo it — do not ask
 whether to.
 
-## 1. Find the question and the mode
+## 1. Find what was bundled
 
-The question is the user's last message before the word, read together with
-what the session is doing: planning, discussing, executing a phase, in the
-middle of a test, reviewing. That mode is part of the question. "What's left"
-asked during planning means what is left to plan, not to build.
+It is the previous answer, read together with the user's message before it
+and what the session is doing: planning, discussing, executing a phase,
+reviewing. List to yourself every separate question or decision the answer
+asked the user to settle, in the order they depend on each other — one whose
+answer changes another goes first.
 
-If the user's last message held an instruction as well as a question, both
-count.
+## 2. Name it in one line
 
-## 2. Name the fault
+The first line says what was bundled, in plain words, e.g. "That asked four
+things at once; here is the first." No apology, no account of why it happened.
 
-Check the previous answer against the question and pick the fault that fits
-best. More than one can apply; name each that does, the main one first.
+## 3. Give only the first one
 
-1. **Off on a tangent.** The answer left the session's mode or subject. It
-   built or changed things during planning or discussion, worked in another
-   repo or package, reached for a different workflow mid-execution, or raised
-   items the user had parked or dropped.
-2. **Overkill.** The question took a yes/no or a single fact, and the answer
-   gave a page, a table, or the right "Yes." followed by paragraphs. Length is
-   judged against the question, not on its own: 150 words is overkill for
-   "yes or no?".
-3. **Technical instead of an answer.** The question asks about an outcome —
-   whether something is protected, whether behaviour changed, what a change
-   does — and the answer explains the mechanism, such as policy paths, TTLs or what
-   git means by "revert".
-4. **Several things in one.** The answer bundled separate questions or
-   decisions, so the user would have to answer all of them in one message.
+Head it with where it sits: "1 of 4 — <what it is>". For that item:
 
-The first line of the reply names the fault in plain words, e.g. "That went
-off into build work; the question was what is left to plan." No apology, no
-account of why it happened.
+<!-- item-format: kept word for word in again, one-by-one and mate; each package's tests fail if the copies differ -->
+- **What it is** — in full sentences: what it concerns, and which file,
+  package, phase or system it is about. Every id or reference written out.
+- **Now** — what happens today, checked rather than remembered: read the file,
+  run the status command.
+- **Options** — each option with what it changes and what it rules out later.
+  Mark the recommended one and give the reason in one line. A point that is
+  information, not a choice, gets what it means for the user instead.
+<!-- /item-format -->
 
-## 3. Redo it, by fault
+Then stop, and say in one line how many are still to come. Do not give the
+next one, or a preview of it, in the same reply.
 
-- **Tangent.** Go back to the question and answer it inside the session's
-  mode. If the tangent ran commands, wrote files, committed or changed state,
-  first list each change: file, command, commit. Undo nothing unless told to.
-  Do not carry on the tangent's work.
-- **Overkill.** Give the yes/no or the fact, plus at most one line on why.
-  Nothing else: no table, no list, no follow-on points.
-- **Technical.** Answer the outcome in plain words, for a reader with some
-  technical background who wants the result, not the workings. "Yes, except
-  the admin export, which still sends the token in the URL." If something is
-  not covered, say what it is.
-- **Several in one.** Give only the first question or decision, with its
-  context: what it is about, what happens today, what each option changes,
-  which one is recommended and why. Then stop and wait for the answer before
-  giving the next. Say how many are still to come, in one line.
+## 4. Move on when the user answers
+
+The user's reply answers the current item. Act on it only as far as it tells
+you to, then give the next item in the next reply. If the answer makes a later
+item moot or changes its options, say so when that item comes up.
 
 ## The part that is easy to get wrong
 
-- **Repeating the fault in the redo.** A redo of an overkill answer that
-  explains at length why the first one was overkill is overkill again. A redo
-  of a tangent that finishes the tangent's work first is the tangent again.
-- **Splitting a sequence of steps.** Fault 4 is about questions and decisions
-  the user has to answer. A run of commands meant to be pasted as one, or a
-  set of steps to run in order, stays together, as one command.
-- **Undoing a tangent's changes unasked.** Listing them is the job; reverting
-  them is the user's call, and an unasked revert is a second tangent.
+- **Splitting a sequence of steps.** This is about questions and decisions the
+  user has to answer. A run of commands meant to be pasted as one, or a set of
+  steps to run in order, stays together, as one command.
+- **Two items in one reply.** "And while we're here…" is the bundle `mate`
+  was typed to break up. One item, then stop.
+- **Explaining the fault at length.** One line names it; the rest of the reply
+  is the first item.

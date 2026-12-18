@@ -21,11 +21,15 @@ user named one (`/again F4`, `/again the decisions`), use that one.
 Keep the original numbering, so answers already given still map to the right
 item. For each item:
 
-- **What it is** — in full sentences: what it concerns and which file, package,
-  phase or system it is about.
-- **Now** — the current behaviour or state, as checked, not as remembered.
-- **Options** — each option with what it does and what it rules out later.
-  Mark the recommended one and give its reason in one line.
+<!-- item-format: kept word for word in again, one-by-one and mate; each package's tests fail if the copies differ -->
+- **What it is** — in full sentences: what it concerns, and which file,
+  package, phase or system it is about. Every id or reference written out.
+- **Now** — what happens today, checked rather than remembered: read the file,
+  run the status command.
+- **Options** — each option with what it changes and what it rules out later.
+  Mark the recommended one and give the reason in one line. A point that is
+  information, not a choice, gets what it means for the user instead.
+<!-- /item-format -->
 
 Include every item, answered ones too. Mark an answered item as answered and
 give the answer, so the set stays complete. Add no new items and drop none.
