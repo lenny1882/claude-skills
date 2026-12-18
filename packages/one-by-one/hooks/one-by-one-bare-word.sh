@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# UserPromptSubmit: a message that is only "one-by-one", "individually" or
-# "separately" runs the one-by-one skill (the last list one item per reply).
+# UserPromptSubmit: a message that is only "one-by-one", "individually",
+# "separately" or "obo" runs the one-by-one skill (the last list one item per reply).
 #
 # Why this exists: a bare word, with no slash, is a common way to call the
 # skill. Without this hook a bare word is an ordinary message and Claude
@@ -25,7 +25,7 @@ prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null) || exit 0
 word=$(printf '%s' "$prompt" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
   -e 's/[[:punct:]]*$//' | tr '[:upper:]' '[:lower:]')
 case "$word" in
-  one-by-one|individually|separately) ;;
+  one-by-one|individually|separately|obo) ;;
   *) exit 0 ;;
 esac
 

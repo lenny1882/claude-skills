@@ -9,13 +9,14 @@ PKG="one-by-one"
 OWNS="one-by-one"
 
 # A skill installs as a whole directory. install.sh copies or symlinks it.
-# aliases/individually and aliases/separately are thin skills pointing at
-# one-by-one, because /<name> only resolves when a skill directory of that
-# name exists and its frontmatter name matches.
+# aliases/individually, aliases/separately and aliases/obo are thin skills
+# pointing at one-by-one, because /<name> only resolves when a skill directory
+# of that name exists and its frontmatter name matches.
 DIRS=(
   "skill:$CLAUDE_DIR/skills/one-by-one"
   "aliases/individually:$CLAUDE_DIR/skills/individually"
   "aliases/separately:$CLAUDE_DIR/skills/separately"
+  "aliases/obo:$CLAUDE_DIR/skills/obo"
 )
 FILES=(
   "hooks/one-by-one-bare-word.sh:$CLAUDE_DIR/hooks/one-by-one-bare-word.sh"
@@ -25,8 +26,8 @@ FILES=(
 # See reference/layout.md.
 STATE_DIRS=()
 
-# A message that is only "one-by-one" or "individually" or "separately" runs
-# the skill: see the hook's header for why it injects the skill text. No
+# A message that is only "one-by-one", "individually", "separately" or "obo"
+# runs the skill: see the hook's header for why it injects the skill text. No
 # matcher: UserPromptSubmit has none, and the script itself decides whether
 # the message is a bare word.
 settings_merge() {
@@ -39,7 +40,7 @@ settings_merge() {
 }
 
 REGISTRATIONS=(
-  "skills/one-by-one, skills/individually, skills/separately"
+  "skills/one-by-one, skills/individually, skills/separately, skills/obo"
   "UserPromptSubmit: hooks/one-by-one-bare-word.sh"
 )
 
@@ -48,7 +49,7 @@ REGISTRATIONS=(
 # disable-model-invocation Claude would load it uninvited mid-answer.
 verify_probe() {
   local n f
-  for n in one-by-one individually separately; do
+  for n in one-by-one individually separately obo; do
     f="$CLAUDE_DIR/skills/$n/SKILL.md"
     [ -f "$f" ] || return 1
     head -1 "$f" | grep -q '^---$' || return 1
@@ -56,7 +57,7 @@ verify_probe() {
     grep -qx 'disable-model-invocation: true' "$f" || return 1
   done
   local hout h="$CLAUDE_DIR/hooks/one-by-one-bare-word.sh"
-  hout=$(printf '{"prompt":"separately"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
+  hout=$(printf '{"prompt":"obo"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
   printf '%s' "$hout" | jq -e '.hookSpecificOutput.additionalContext | contains("One item per reply")' >/dev/null || return 1
   hout=$(printf '{"prompt":"one-by-one, why?"}' | CLAUDE_DIR="$CLAUDE_DIR" "$h") || return 1
   [ -z "$hout" ]
