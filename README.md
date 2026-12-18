@@ -23,7 +23,7 @@ shipped without touching the rest.
 | [`repo-remote-control-server`](packages/repo-remote-control-server/) | `rrcd` runs a Remote Control server per repo as a systemd user unit that survives reboots and claude updates; needs `repo-remote-control-session` |
 | [`mate`](packages/mate/) | Three words that redo the last answer that missed the point, one per fault: `mate` when it asked several things at once (gives the first, waits for the answer), `bruv` when it went off on a tangent, `dude` when it was overkill or technical instead of a plain answer |
 | [`compare`](packages/compare/) | `/compare` or `/side-by-side`, with or without the slash, lays things already in the conversation out as level columns, both sides verbatim, and names each difference |
-| [`one-by-one`](packages/one-by-one/) | `/one-by-one`, `/individually` or `/separately`, with or without the slash, goes through a list already given one item per reply, each in full, waiting for your answer before the next |
+| [`one-by-one`](packages/one-by-one/) | `/one-by-one`, `/individually`, `/separately` or `/obo`, with or without the slash, goes through a list already given one item per reply, each in full, waiting for your answer before the next |
 | [`git-scrub`](packages/git-scrub/) | `git scrub` checks each commit, push and the whole history for names, ids, emails, your wording and other values kept in per-repo config outside the tree, with a model sweep for what patterns miss; `git scrub rewrite` replaces them, whole lines and whole commit messages through history after a bundle backup, dropping commits left empty; in a public repo, Claude is told at the end of a reply that wrote such a line |
 <!-- new-package.sh --monorepo adds a row above this line -->
 

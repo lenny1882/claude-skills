@@ -52,7 +52,7 @@ has "marks the recommended option" "Mark the recommended one"
 has "handles skip, next and back" '"skip", "next" or "back"'
 has "closing list of every answer" "one closing list"
 has "never splits a run of commands" "A run of commands meant to be pasted together"
-for n in individually separately; do
+for n in individually separately obo; do
   f="$REPO/aliases/$n/SKILL.md"
   grep -qx "name: $n" "$f" && grep -qx 'disable-model-invocation: true' "$f" \
     && grep -q 'skills/one-by-one/SKILL.md' "$f" && ok "/$n points at one-by-one" || no "/$n points at one-by-one" "$f"
@@ -77,7 +77,7 @@ done
 HOOK="$REPO/hooks/one-by-one-bare-word.sh"
 SK="$TMP/hooktest"; mkdir -p "$SK/skills"; ln -s "$REPO/skill" "$SK/skills/one-by-one"
 ctx(){ jq -n --arg p "$1" '{prompt:$p}' | CLAUDE_DIR="$SK" "$HOOK" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
-for p in 'one-by-one' 'One-by-one!' '  ONE-BY-ONE?  ' 'individually' 'Individually!' '  INDIVIDUALLY?  ' 'separately' 'Separately!' '  SEPARATELY?  ' $'one-by-one\n'; do
+for p in 'one-by-one' 'One-by-one!' '  ONE-BY-ONE?  ' 'individually' 'Individually!' '  INDIVIDUALLY?  ' 'separately' 'Separately!' '  SEPARATELY?  ' 'obo' 'OBO!' $'one-by-one\n'; do
   case "$(ctx "$p")" in *"One item per reply"*) ok "bare word $(printf '%q' "$p") runs the skill" ;;
     *) no "bare word $(printf '%q' "$p") runs the skill" "no skill text in the context" ;; esac
 done
@@ -85,7 +85,7 @@ case "$(ctx separately)" in *'only "separately", which runs the one-by-one skill
   *) no "context names the word typed" "$(ctx separately | head -1)" ;; esac
 case "$(ctx one-by-one)" in *"disable-model-invocation"*) no "frontmatter left out of context" "frontmatter present" ;;
   *) ok "frontmatter left out of context" ;; esac
-for p in 'one by one' 'separately, please' '/one-by-one' 'do them separately' ""; do
+for p in 'one by one' 'separately, please' '/one-by-one' 'do them separately' 'obo F3' 'oboe' ""; do
   out=$(jq -n --arg p "$p" '{prompt:$p}' | CLAUDE_DIR="$SK" "$HOOK"); rc=$?
   if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "passes through $(printf '%q' "$p")"
   else no "passes through $(printf '%q' "$p")" "rc=$rc out=${out:0:80}"; fi
