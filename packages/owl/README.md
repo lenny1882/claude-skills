@@ -14,7 +14,7 @@ that are each versioned, released and installed on their own.
 
 ## What you actually see
 
-`/owl` in a Claude Code session. Claude checks where things stand, then lists
+`/owl` (or just `owl`) in a Claude Code session. Claude checks where things stand, then lists
 every step to finish the task, in order. Each step says where it runs (Claude's
 Bash, `!` in Claude Code, or your own terminal), the exact command, how to get
 any short-lived or single-use key or login it needs, what to capture, and the
@@ -64,11 +64,21 @@ tarball as well as a clone — no git needed.
 ## How it works
 
 One `SKILL.md`, installed to `~/.claude/skills/owl/`. Its frontmatter sets
-`disable-model-invocation: true`, so Claude loads it only when you type `/owl`,
-never on its own judgement. The installer's live check fails if that line or
-the `name: owl` line goes missing. Relies on Claude Code reading
+`disable-model-invocation: true`, so Claude loads it only when you type `/owl`
+or a message of only `owl`, never on its own judgement. The installer's live
+check fails if that line or the `name: owl` line goes missing. Relies on Claude Code reading
 `disable-model-invocation` from skill frontmatter; if an update stops honouring
 it, the symptom is Claude redoing answers nobody asked it to redo.
+
+A bare word without the slash — `owl` as the whole message, any case,
+trailing punctuation allowed — is caught by `hooks/owl-bare-word.sh` on
+`UserPromptSubmit`. A hook cannot rewrite the prompt, and Claude cannot call a
+`disable-model-invocation` skill through the Skill tool, so the hook adds the
+skill's text, frontmatter removed, as `additionalContext`. A message that only
+contains the word, such as "owl, the second one", is left alone, and so is
+anything after the word: the bare word acts like the slash command with nothing
+named after it. The hook fails open: no `jq`, no skill file or unreadable input
+lets the message through as typed.
 
 ## Tests
 

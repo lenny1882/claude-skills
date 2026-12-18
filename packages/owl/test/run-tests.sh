@@ -50,5 +50,28 @@ has "excludes long-standing accounts" "Long-standing accounts"
 has "runs the steps rather than asking" "do not ask whether to start"
 has "ends on one line for the user" "single command left for the user, on one line"
 
+# A message that is only one of the skill's words runs it, through the
+# UserPromptSubmit hook; anything else passes through untouched.
+HOOK="$REPO/hooks/owl-bare-word.sh"
+SK="$TMP/hooktest"; mkdir -p "$SK/skills"; ln -s "$REPO/skill" "$SK/skills/owl"
+ctx(){ jq -n --arg p "$1" '{prompt:$p}' | CLAUDE_DIR="$SK" "$HOOK" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null; }
+for p in 'owl' 'Owl!' '  OWL?  ' $'owl\n'; do
+  case "$(ctx "$p")" in *"List every step, in order"*) ok "bare word $(printf '%q' "$p") runs the skill" ;;
+    *) no "bare word $(printf '%q' "$p") runs the skill" "no skill text in the context" ;; esac
+done
+case "$(ctx owl)" in *'only "owl", which runs the owl skill'*) ok "context names the word typed" ;;
+  *) no "context names the word typed" "$(ctx owl | head -1)" ;; esac
+case "$(ctx owl)" in *"disable-model-invocation"*) no "frontmatter left out of context" "frontmatter present" ;;
+  *) ok "frontmatter left out of context" ;; esac
+for p in 'night owl' 'owl, why?' '/owl' 'owls' ""; do
+  out=$(jq -n --arg p "$p" '{prompt:$p}' | CLAUDE_DIR="$SK" "$HOOK"); rc=$?
+  if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "passes through $(printf '%q' "$p")"
+  else no "passes through $(printf '%q' "$p")" "rc=$rc out=${out:0:80}"; fi
+done
+out=$(printf 'not json' | CLAUDE_DIR="$SK" "$HOOK"); rc=$?
+if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "bad input fails open"; else no "bad input fails open" "rc=$rc"; fi
+out=$(printf '{"prompt":"owl"}' | CLAUDE_DIR="$TMP/nowhere" "$HOOK"); rc=$?
+if [ "$rc" = 0 ] && [ -z "$out" ]; then ok "missing skill fails open"; else no "missing skill fails open" "rc=$rc"; fi
+
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" = 0 ]

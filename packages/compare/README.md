@@ -15,7 +15,7 @@ that are each versioned, released and installed on their own.
 
 ## What you actually see
 
-`/compare` alone compares the two most recent comparable things;
+`/compare` alone, or just `compare` as the whole message, compares the two most recent comparable things;
 `/compare the two drafts` or `/compare F3 F4` names them. The reply is a code
 fence 99 columns wide, 48 per side with a 3-column gutter, both sides verbatim:
 
@@ -83,6 +83,16 @@ most emoji) count as two columns. Needs `python3` (3.8 or later).
 `/side-by-side` is a second skill that tells Claude to follow `/compare`'s; a
 slash command only resolves when a skill directory of that name exists. Both
 are `disable-model-invocation`, so Claude never loads them uninvited.
+
+A bare word without the slash — `compare` or `side-by-side` as the whole message, any case,
+trailing punctuation allowed — is caught by `hooks/compare-bare-word.sh` on
+`UserPromptSubmit`. A hook cannot rewrite the prompt, and Claude cannot call a
+`disable-model-invocation` skill through the Skill tool, so the hook adds the
+skill's text, frontmatter removed, as `additionalContext`. A message that only
+contains the word, such as "compare, the second one", is left alone, and so is
+anything after the word: the bare word acts like the slash command with nothing
+named after it. The hook fails open: no `jq`, no skill file or unreadable input
+lets the message through as typed.
 
 ## Tests
 
