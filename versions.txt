@@ -4,7 +4,7 @@ flutter-hot-reload-mac 2.0.0
 git-scrub 1.2.1
 mate 1.1.0
 one-by-one 1.1.0
-owl 1.0.1
+owl 1.1.0
 phase-worktrees 1.1.0
 repo-remote-control-server 2.0.4
 repo-remote-control-session 1.0.2
