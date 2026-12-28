@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# E10's acceptance timing, against the running user's prompt log and transcripts, which
+# E10's acceptance timing, against the running user's prompt logs and transcripts, which
 # are only read. Checks a clone of claude-skills, marked public so wording is on, with the
 # model sweep skipped. Prints timings and finding counts, never a finding's text. Logs to
 # ${TMPDIR:-/tmp}/measure-e10.log.
@@ -20,7 +20,9 @@ mkdir -p "$HOME"
 R=$T/repo; git clone -q "$src" "$R"
 mkdir -p "$GIT_SCRUB_STATE/$(git -C "$R" rev-list --max-parents=0 HEAD | tail -1)"
 cfg=$(cd "$R" && "$GS" id | cut -f2); printf 'public=1\n' > "$cfg/settings"
-echo "prompt log: $(wc -l < "$CLAUDE_DIR/history.jsonl") prompts, $(du -h "$CLAUDE_DIR/history.jsonl" | cut -f1); transcripts: $(du -sh "$CLAUDE_DIR/projects" | cut -f1)"
+logs=(); for f in "$CLAUDE_DIR/history.jsonl" "$CLAUDE_DIR"-*/history.jsonl; do [ -s "$f" ] && logs+=("$f"); done   # C3.1
+[ ${#logs[@]} -gt 0 ] || { echo "no prompt log in $CLAUDE_DIR or $CLAUDE_DIR-*"; exit 2; }
+echo "prompt logs: ${#logs[@]}, $(cat "${logs[@]}" | wc -l) prompts, $(du -ch "${logs[@]}" | tail -1 | cut -f1); transcripts: $(du -sh "$CLAUDE_DIR/projects" | cut -f1)"
 echo "HEAD: $(git -C "$R" grep -I -h -c -e . HEAD | gawk -F: '{ n += $NF } END { print n }') text lines, at $(git -C "$R" rev-parse --short HEAD)"
 ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
 findings() { tail -1 "$R/.git/scrub/log" | /usr/bin/grep -o '[0-9]* finding(s)' || echo '? finding(s)'; }
@@ -32,7 +34,7 @@ git -C "$R" add e10-plain.md
 for i in 1 2 3; do t0=$(date +%s%N); (cd "$R" && "$GS" staged) >/dev/null 2>&1; echo "1. 200 lines of code: $(ms "$t0") ms, $(findings)"; done
 
 # The same with one line quoting the first 6 words of the longest typed prompt of 8+ words.
-quote=$(jq -r 'select(.display | type == "string") | .display' "$CLAUDE_DIR/history.jsonl" 2>/dev/null \
+quote=$(jq -r 'select(.display | type == "string") | .display' "${logs[@]}" 2>/dev/null \
   | gawk '{ n = split($0, w, " "); if (n >= 8 && n > best && $0 ~ /^[A-Za-z ,]+$/) { best = n; q = w[1] " " w[2] " " w[3] " " w[4] " " w[5] " " w[6] } } END { print q }')
 printf 'Seen in the notes: %s, and more.\n' "$quote" >> "$R/e10-plain.md"; git -C "$R" add e10-plain.md
 for i in 1 2 3; do t0=$(date +%s%N); (cd "$R" && "$GS" staged) >/dev/null 2>&1; echo "2. 201 lines, one quoted run: $(ms "$t0") ms, $(findings)"; done

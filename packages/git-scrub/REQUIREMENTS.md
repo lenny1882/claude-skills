@@ -154,13 +154,14 @@ lines that quotes none of them, the false hits of the 6-word runs and of the 5-w
 rule (C3.5) are counted, logged and recorded in BACKLOG-DONE.md beside the pass, with the run
 length and the floor kept or changed on that count.*
 
-- **C3.1 Where the owner's wording comes from.** `~/.claude/history.jsonl`: the `display` field of
-  each entry, which holds what the owner typed in every project, with pasted text kept apart in
+- **C3.1 Where the owner's wording comes from.** `history.jsonl` in `~/.claude` and in every
+  `~/.claude-*` folder that has one (Claude Code keeps one per config folder, so one per
+  account), each read once however many paths lead to it: the `display` field of each entry, which holds what the owner typed in every project, with pasted text kept apart in
   `pastedContents` and never read; the `[Pasted text #N]` markers left in `display` are
-  removed. The file is never trimmed, and one pass over it
+  removed. The files are never trimmed, and one pass over them
   takes well under a second. Wording typed in one project's session is often quoted in
   another repo's docs, so every project's prompts count, not just this repo's. Any other
-  prompt files listed in config are read the same way. A prompt whose first non-space
+  prompt files listed in config (`prompt_logs`) are read the same way. A prompt whose first non-space
   character is `!` is a shell command run from the prompt, not wording, and is skipped:
   usage lines and commands quoted in docs match such prompts.
 - **C3.2 What rules wording out.** A run or clause from C3.1 is not the owner's when it
@@ -440,8 +441,8 @@ commit the push sends is checked again.*
 - **C8.4 No config found fails closed.** In an enabled repo where no step of C8.3 finds a
   config, or step 3 cannot reach the remote, every check refuses with exit 2 and names
   each step it tried and why it failed. It never passes with an empty list. The same goes
-  for the owner's wording: with E3 on, if `history.jsonl` or the transcript directory is missing,
-  unreadable or empty, as when the encrypted directory holding them is locked, every check
+  for the owner's wording: with E3 on, if no prompt log (C3.1) is found, if any log found or listed in `prompt_logs`
+  is unreadable or empty, if a listed one is missing, or if the transcript directory is missing or unreadable, as when the encrypted directory holding them is locked, every check
   refuses with exit 2 and names the path.
 - **C8.6 Checked at commit and at push.** `git scrub enable` installs `pre-commit`,
   `commit-msg`, `post-commit` and `pre-push`. Each clone keeps, in `.git/scrub/passed`, a

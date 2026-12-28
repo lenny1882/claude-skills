@@ -36,6 +36,26 @@ mv "$CLAUDE_DIR/history.jsonl" "$CLAUDE_DIR/history.off"
 printf 'public=1\n' > "$cfg/settings"
 (cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/w2.err"; rc=$?
 [ "$rc" = 2 ] && /usr/bin/grep -q 'prompt log' "$TMP/w2.err" && ok "C8.4: wording on with no prompt log exits 2" || no "C8.4: no prompt log exits 2" "exit $rc: $(cat "$TMP/w2.err")"
+echo "C3.1: a prompt log per config folder"
+# Exit status, then the message, of a staged check of W1 with these settings.
+pl() { printf '%s\n' "$1" > "$cfg/settings"; (cd "$R" && "$GS" staged) >/dev/null 2>"$TMP/pl.err"; echo $?; }
+acct=$CLAUDE_DIR-work; mkdir -p "$acct" "$CLAUDE_DIR-nolog"
+cp "$CLAUDE_DIR/history.off" "$acct/history.jsonl"
+got=$(pl public=1); [ "$got" = 1 ] && /usr/bin/grep -q wording "$TMP/pl.err" && ok "C3.1: only a second config folder has a log: it is read" || no "C3.1: only a second config folder has a log" "exit $got: $(head -3 "$TMP/pl.err")"
+jq -nc '{display: "unrelated filler typed elsewhere", pastedContents: {}, project: "/x", sessionId: "s-pl", timestamp: 1767600000000}' > "$CLAUDE_DIR/history.jsonl"
+got=$(pl public=1); [ "$got" = 1 ] && /usr/bin/grep -q wording "$TMP/pl.err" && ok "C3.1: the second folder's log is read beside the first" || no "C3.1: the second folder's log is read beside the first" "exit $got: $(head -3 "$TMP/pl.err")"
+: > "$acct/history.jsonl"
+got=$(pl public=1); [ "$got" = 2 ] && /usr/bin/grep -qF "$acct/history.jsonl" "$TMP/pl.err" && ok "C8.4: an empty log in a second folder exits 2 and is named" || no "C8.4: an empty log in a second folder" "exit $got: $(head -3 "$TMP/pl.err")"
+rm "$acct/history.jsonl" "$CLAUDE_DIR/history.jsonl"
+got=$(pl "public=1"$'\n'"prompt_logs=$CLAUDE_DIR/history.off"); [ "$got" = 1 ] && /usr/bin/grep -q wording "$TMP/pl.err" && ok "C3.1: prompt_logs alone is enough" || no "C3.1: prompt_logs alone is enough" "exit $got: $(head -3 "$TMP/pl.err")"
+cp "$CLAUDE_DIR/history.off" "$acct/history.jsonl"
+got=$(pl "public=1"$'\n'"prompt_logs=$TMP/no-such-log"); [ "$got" = 2 ] && /usr/bin/grep -qF "$TMP/no-such-log" "$TMP/pl.err" && ok "C8.4: a missing prompt_logs file exits 2 and is named" || no "C8.4: a missing prompt_logs file" "exit $got: $(head -3 "$TMP/pl.err")"
+ln -s "$acct/history.jsonl" "$CLAUDE_DIR/history.jsonl"
+# shellcheck disable=SC2034,SC2329  # read by the function eval defines
+got=$(CDIR=$CLAUDE_DIR; setting() { echo "$acct/history.jsonl"; }; eval "$(sed -n '/^prompt_logs() {/,/^}/p' "$GS")"; prompt_logs | wc -l)
+[ "$got" = 1 ] && ok "C3.1: a log reached by three paths is read once" || no "C3.1: a log reached by three paths is read once" "$got listed"
+rm -r "$CLAUDE_DIR/history.jsonl" "$acct" "$CLAUDE_DIR-nolog"
+printf 'public=1\n' > "$cfg/settings"
 mv "$CLAUDE_DIR/history.off" "$CLAUDE_DIR/history.jsonl"
 /usr/bin/grep -q -i -E 'lamps|flicker|calendar|porter' "$R/.git/scrub/log" && no "E9: the log holds no test prompt words" "test prompt words found in the log" || ok "E9: the log holds no test prompt words"
 

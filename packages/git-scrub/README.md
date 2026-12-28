@@ -103,10 +103,11 @@ patterns, JSON sources, allowlist, labels, common words, sweep categories and fo
 message lines. Each check reads them first, then the repo's own folder. A repo still
 needs a folder of its own to be checked.
 
-Stage 1 is bash, gawk, jq and git. The wording check reads `~/.claude/history.jsonl`
-for what you typed, never its pasted text, and for a line that hits, looks the words up
+Stage 1 is bash, gawk, jq and git. The wording check reads `history.jsonl` in
+`~/.claude` and every `~/.claude-*` folder, plus any file named in the `prompt_logs`
+setting, for what you typed, never its pasted text, and for a line that hits, looks the words up
 in `~/.claude/projects/` to rule out text Claude, a tool or a subagent produced first.
-Both files are Claude Code's own and undocumented; if their layout changes, wording
+These files are Claude Code's own and undocumented; if their layout changes, wording
 checks exit 2 (the log unreadable) or stop ruling Claude's text out (more
 `wording` findings).
 

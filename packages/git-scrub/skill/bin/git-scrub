@@ -207,20 +207,40 @@ message_lines() { # FILE [PREFIX]
   gawk -v pre="${2:-commit }" '{ if ($0 !~ /^#/) print pre "message:" NR "\t" $0 }' "$1"
 }
 
+# C3.1: every prompt log, one path a line: history.jsonl in Claude Code's config folder and
+# in each folder named like it with a suffix (~/.claude-work, one per account), where it
+# exists, then prompt_logs. A log reached by two paths is listed once. A dangling link is
+# listed, so that prompts() refuses on it.
+prompt_logs() {
+  local f extra real seen=$'\n'
+  extra=$(setting prompt_logs "")
+  for f in "$CDIR/history.jsonl" "$CDIR"-*/history.jsonl; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    printf '%s\n' "$f"
+  done | { cat; [ -z "$extra" ] || printf '%s\n' "${extra//,/$'\n'}"; } | while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    real=$(readlink -f -- "$f") || real=$f
+    case $seen in *$'\n'"$real"$'\n'*) continue ;; esac
+    seen+=$real$'\n'
+    printf '%s\n' "$f"
+  done
+}
+
 # E3, C3.1: every typed prompt, as ms<TAB>session<TAB>text, oldest first. Pasted text is
 # never read; newlines become \036. With LINES, only the prompts that could give a wording
 # candidate for them (prompt-keys.awk): the log is searched for each candidate's rarest
 # words, counted in the log first, and only the lines found are read. A run over more
 # than 20,000 lines reads every prompt, as its words would be most of the language.
 prompts() { # [LINES]
-  local f extra filter=0 pk
-  extra=$(setting prompt_logs "")
+  local f filter=0 pk logs
+  mapfile -t logs < <(prompt_logs)
+  [ ${#logs[@]} -gt 0 ] || die "wording is on but no prompt log was found: no $CDIR/history.jsonl, no $CDIR-*/history.jsonl and no prompt_logs in settings"
   pk=(-v runlen="$(setting run_length 6)" -v floor="$(setting clause_floor 5)" -f "$LIB/prompt-keys.awk" "$LIB/stop.txt")
   if [ -n "${1:-}" ] && [ "$(wc -l < "$1")" -le 20000 ]; then
     filter=1
     LC_ALL=C gawk -v mode=words "${pk[@]}" "$1" > "$work/pwords" || die "the prompt filter failed"
   fi
-  for f in "$CDIR/history.jsonl" ${extra//,/ }; do
+  for f in "${logs[@]}"; do
     [ -s "$f" ] && [ -r "$f" ] || die "wording is on but the prompt log $f is missing, unreadable or empty"
     if [ "$filter" = 1 ]; then
       # The log must still hold prompts in the form read here, or a changed format would

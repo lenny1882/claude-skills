@@ -21,7 +21,7 @@ checks by hand: a hand-run grep is not the same check, and misses what it misses
 
 | File | Holds |
 |---|---|
-| `settings` | `key=value` lines: `public=1`, `figures=1`, `wording=0/1`, `sweep=0`, `run_length=6`, `clause_floor=5`, `labels_off=name,name`, `prompt_logs=path,path`, and one `identity=Name <email>` line per allowed author |
+| `settings` | `key=value` lines: `public=1`, `figures=1`, `wording=0/1`, `sweep=0`, `run_length=6`, `clause_floor=5`, `labels_off=name,name`, `prompt_logs=path,path` (absolute; prompt logs besides `history.jsonl` in `~/.claude` and each `~/.claude-*`, which are found without it), and one `identity=Name <email>` line per allowed author |
 | `values.txt` | literal values, one per line, flagged even when they are ordinary words |
 | `patterns.ere` | extended regular expressions, matched case-insensitively |
 | `sources.tsv` | `file<TAB>whole\|people\|always<TAB>jq expression`, for values held in JSON |

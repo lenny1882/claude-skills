@@ -893,3 +893,21 @@ end-of-reply sweep names a finding's commit, file and line".
 |---|---|
 | the reason keeps only the commit | "the finding's file and line" |
 
+
+## 52. A prompt log per config folder — C3.1, C8.4
+
+Claude Code keeps `history.jsonl` in its config folder, so a machine with one folder per
+account may have none in `~/.claude`. The wording check reads the log of `~/.claude` and of
+every `~/.claude-*` folder that has one, then those in `prompt_logs`, each file once. It
+exits 2 when there is none at all, or when one found or listed is empty or unreadable.
+
+Code: `prompt_logs()` and `prompts()` in `skill/bin/git-scrub`. Tests:
+`test/wording-tests.sh`, "a prompt log per config folder", and "C8.4: wording on with no
+prompt log exits 2".
+
+| Fault | Checks that fail |
+|---|---|
+| only `~/.claude/history.jsonl` found | "only a second config folder has a log", "the second folder's log is read beside the first", "an empty log in a second folder" |
+| `prompt_logs` not read | "prompt_logs alone is enough", "a missing prompt_logs file" |
+| an empty or missing log skipped | "an empty log in a second folder", "a missing prompt_logs file" |
+| a log listed once per path | "a log reached by three paths is read once" |
