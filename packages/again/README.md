@@ -19,7 +19,7 @@ that are each versioned, released and installed on their own.
 pick an earlier set. Claude re-presents the most recent question set or list
 with the original numbering, so answers already given still line up. Each item
 says what it is, the current behaviour, and the options with a recommendation.
-Answered items stay in, marked with their answer. F-numbers, `1b`-style
+An answered item stays in, marked with its answer. F-numbers, `1b`-style
 answers, decision and requirement ids are written out where they appear.
 
 ## Install
