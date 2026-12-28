@@ -164,6 +164,11 @@ length and the floor kept or changed on that count.*
   prompt files listed in config (`prompt_logs`) are read the same way. A prompt whose first non-space
   character is `!` is a shell command run from the prompt, not wording, and is skipped:
   usage lines and commands quoted in docs match such prompts.
+  - A built-in command that takes no prose argument (the list is in `prompt_rows`:
+    `/plugin`, `/model`, `/color`, `/config` and others) is skipped whole.
+  - For any other command at the start of a prompt, the name is removed and the arguments
+    are checked. A command name elsewhere in a prompt is ordinary text.
+  - Options (`--name`, `-x`) are removed, and each one ends a run, clause or paraphrase.
 - **C3.2 What rules wording out.** A run or clause from C3.1 is not the owner's when it
   appeared, before the prompt's timestamp, in any of: Claude's reply text; a tool call's
   input (a file Claude wrote or edited, a command it ran); a tool's output; a subagent's

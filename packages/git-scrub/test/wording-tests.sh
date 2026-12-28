@@ -226,5 +226,33 @@ git -C "$R" reset -q --hard HEAD~1
 got=$(o Q4 'Aside: the gulls nest under the pier every spring and leave by the autumn gales.')
 [ -n "$got" ] && ok "Q4 (C3.8): a line not in allow-lines.txt is still reported" || no "Q4 (C3.8): an unlisted line is reported" "got: pass"
 rm -f "$cfg/allow-lines.txt"
+# Q5 to Q11: slash commands and options. Each prompt is typed once, in a session with no
+# transcript, and each line repeats six or more of its words in a row.
+typed() { jq -nc --arg t "$1" --argjson ts "$2" '{display: $t, pastedContents: {}, project: "/work/proj-a", sessionId: "s-x3", timestamp: $ts}' >> "$CLAUDE_DIR/history.jsonl"; }
+typed '/plugin marketplace add tidewater/barnacle-scraper-plugin-for-hulls' 1767700120000
+typed '/quayside:mend the winch handle keeps slipping when the crew hauls the net' 1767700180000
+typed '/moor /berth it is up to you when the morning crowd arrives' 1767700240000
+typed 'fetchtide -s -o /dev/null -w code --retry 3 --max-time 5 harbour.example' 1767700300000
+typed 'tell the skipper that the --ballast option empties both tanks whenever the pump restarts' 1767700360000
+typed 'when the dredger stops please run /anchor and note the depth on the chart' 1767700420000
+got=$(o Q5 'run "sailor plugin marketplace add tidewater/barnacle-scraper-plugin-for-hulls"')
+[ -z "$got" ] && ok "Q5 (C3.1): a built-in command that takes no sentence is not wording" || no "Q5 (C3.1): a built-in command is not wording" "got: $got"
+got=$(o Q6 'Fix: the winch handle keeps slipping when the crew hauls the net.')
+[ -n "$got" ] && ok "Q6 (C3.1): text typed after any other slash command is reported" || no "Q6 (C3.1): text after a slash command is reported" "got: pass"
+got=$(o Q7 'Use quayside:mend the winch handle keeps')
+[ -z "$got" ] && ok "Q7 (C3.1): a slash command's name is not part of a run" || no "Q7 (C3.1): a slash command's name is not part of a run" "got: $got"
+got=$(o Q8 'Use berth it is up to you here')
+[ -z "$got" ] && ok "Q8 (C3.1): nor is a second command's name after it" || no "Q8 (C3.1): a second command's name is not part of a run" "got: $got"
+got=$(o Q9 'code=$(fetchtide -s -o /dev/null -w code --retry 3 --max-time 5 "$url")')
+[ -z "$got" ] && ok "Q9 (C3.1): a run does not cross an option" || no "Q9 (C3.1): a run does not cross an option" "got: $got"
+got=$(o Q10 'The option empties both tanks whenever the pump restarts.')
+[ -n "$got" ] && ok "Q10 (C3.1): the words beside an option are still reported" || no "Q10 (C3.1): the words beside an option are reported" "got: pass"
+got=$(o Q11 'Then please run /anchor and note the depth on the chart.')
+[ -n "$got" ] && ok "Q11 (C3.1): a slash command inside a sentence is part of the sentence" || no "Q11 (C3.1): a slash command inside a sentence" "got: pass"
+# Q12: a log that opens with 200 prompts that are not wording is still read.
+{ for n in $(seq 1 200); do printf '{"display":"/color teal","pastedContents":{},"project":"/work/proj-a","sessionId":"s-x4","timestamp":%d}\n' $((1767500000000 + n)); done; cat "$CLAUDE_DIR/history.jsonl"; } > "$TMP/history.q12"
+mv "$TMP/history.q12" "$CLAUDE_DIR/history.jsonl"
+got=$(o Q12 'Fix: the winch handle keeps slipping when the crew hauls the net.')
+[ -n "$got" ] && ok "Q12 (C8.4): a log opening with 200 commands is read" || no "Q12 (C8.4): a log opening with 200 commands is read" "got: ${got:-nothing}"
 git -C "$R" rm -q --cached -r --ignore-unmatch cases
 mv "$TMP/history.keep" "$CLAUDE_DIR/history.jsonl"

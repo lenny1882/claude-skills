@@ -245,7 +245,8 @@ prompts() { # [LINES]
     if [ "$filter" = 1 ]; then
       # The log must still hold prompts in the form read here, or a changed format would
       # pass every line unread.
-      [ -n "$(head -n 200 -- "$f" | prompt_rows)" ] || die "no prompt could be read from $f"
+      # Any display field counts: the first 200 may all be commands, which give no rows.
+      [ -n "$(head -n 200 -- "$f" | jq -R -r '(fromjson? // empty) | select(type == "object" and (.display | type) == "string") | 1')" ] || die "no prompt could be read from $f"
       # pwords leaves out stop words, so it can be empty while a window of stop words is
       # still to be searched for: ppick decides.
       # Only the display field is ever read, so only it is counted and searched: the JSON
@@ -267,12 +268,19 @@ prompts() { # [LINES]
     fi
   done | sort -s -n -k1,1
 }
+# C3.1: log lines on stdin to rows, one for each piece of a prompt that is wording. A shell
+# command (a leading !) and a built-in command that takes no sentence give none; any other
+# leading slash command loses its name; the rest is split at each option, so no run,
+# clause or paraphrase crosses one.
 prompt_rows() {
   jq -R -r '(fromjson? // empty) | select(type == "object" and (.display | type) == "string")
-    | select(.display | test("^\\s*!") | not)
-    | [(.timestamp | tostring), (.sessionId // "" | tostring),
-       (.display | gsub("\\[Pasted text #[0-9]+[^\\]]*\\]"; " ") | gsub("\t"; " ") | gsub("\n"; "\u001e"))]
-    | join("\t")'
+    | select(.display | test("^\\s*(!|/(add-dir|autocompact|color|config|effort|fast|login|logout|marketplace|mcp|model|permissions|plugins?|sandbox|settings|theme|tui)(\\s|$))") | not)
+    | [(.timestamp | tostring), (.sessionId // "" | tostring)] as $id
+    | .display | gsub("\\[Pasted text #[0-9]+[^\\]]*\\]"; " ")
+    | if test("^\\s*/") then sub("^\\s*(/[A-Za-z][A-Za-z0-9_:-]*(\\s+|$))+"; "") else . end
+    | if test("(^|\\s)--?[A-Za-z]") then splits("(^|\\s)--?[A-Za-z][A-Za-z0-9_-]*") else . end
+    | select(test("[A-Za-z0-9]"))
+    | $id + [gsub("\t"; " ") | gsub("\n"; "\u001e")] | join("\t")'
 }
 
 # C3.2: what Claude, its tools and subagents produced before MS, from the files given,

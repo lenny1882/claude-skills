@@ -911,3 +911,23 @@ prompt log exits 2".
 | `prompt_logs` not read | "prompt_logs alone is enough", "a missing prompt_logs file" |
 | an empty or missing log skipped | "an empty log in a second folder", "a missing prompt_logs file" |
 | a log listed once per path | "a log reached by three paths is read once" |
+
+## 53. Slash commands and options in typed prompts — C3.1, C8.4
+
+Code: `prompt_rows` in `skill/bin/git-scrub` skips the built-in commands that take no
+sentence, drops the name of any other leading slash command, and gives one row for each
+part of a prompt between options. `prompts` tells a log in another format by its `display`
+fields, not by the rows it gives, since a log can open with 200 commands. Tests:
+`test/wording-tests.sh` Q5 to Q12.
+
+A command typed without a `!` that has six or more words in a row and no option among them
+still matches; `allow-lines.txt` clears such a line.
+
+| Fault | Checks that fail |
+|---|---|
+| built-in commands not skipped | Q5 |
+| every slash command skipped | Q6, Q12 |
+| the command name kept | Q7, Q8 |
+| only the first command name dropped | Q8 |
+| no split at options | Q9 |
+| the format check reads `prompt_rows` | Q12 |
